@@ -15,3 +15,5 @@
 ## Mapowanie na pytania (krok 1)
 
 Dla każdej analizy zaproponuj w multi-select tylko jej źródła i narzędzia z tabeli. Pozycje są zawsze zgodne z tabelą powyżej.
+
+Każda analiza z tabeli to osobna opcja (label = `id`). Przy `AskUserQuestion` (max 4 opcje na pytanie) podziel listę na grupy po ≤ 4, np. 4 + 3, zgodnie z sekcją „Pytania” w [workflow-steps.md](workflow-steps.md). Dotyczy to też źródeł i narzędzi, gdy jest ich więcej niż 4.

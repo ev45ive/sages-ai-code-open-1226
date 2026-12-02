@@ -9,7 +9,8 @@ Skill koordynuje workflow. Szczegóły każdego etapu są w `references/` i ład
 
 ## Zasady
 
-- **Pytaj przez ask_user**, nigdy zwykłym tekstem. Każdą decyzję (metoda, źródła, zakres, kolejny krok, zakończenie) zbieraj formularzem.
+- **Pytaj narzędziem do pytań** (`ask_user` albo `AskUserQuestion`, zależnie od tego, które jest dostępne), nigdy zwykłym tekstem. Każdą decyzję (metoda, źródła, zakres, kolejny krok, zakończenie) zbieraj formularzem.
+- **Każda opcja z katalogu osobno.** Nie łącz i nie pomijaj opcji. Limity `AskUserQuestion` (4 opcje, 4 pytania) obchodź dzieleniem na kilka pytań, zgodnie z sekcją „Pytania” w [references/workflow-steps.md](references/workflow-steps.md).
 - **Tylko odczyt.** Analiza nie zmienia kodu, chyba że użytkownik wprost o to poprosi.
 - **Zapisuj na bieżąco.** Po każdym kroku aktualizuj handoff (źródła, wnioski, otwarte pytania, status). Nie zostawiaj zapisu na koniec.
 - **Źródła zapisuj jako** `ścieżka : numer linii, nazwa zasobu/narzędzia`.
@@ -24,7 +25,7 @@ Kroki opisane szczegółowo w [references/workflow-steps.md](references/workflow
 2. **Zakres i kroki.** Zaproponuj zakres i kroki z checklisty analizy (`references/analyses/<id>.md`). Potwierdź.
 3. **Handoff.** Utwórz plik wg [references/templates/handoff.md](references/templates/handoff.md) w `docs/analizy/` jako `yyyy-mm-dd-<slug>-draft.md`. Statusy kroków wg [references/templates/progress.md](references/templates/progress.md).
 4. **Wykonanie kroków.** Dla każdego kroku wykonaj checklistę, zapisz wyniki wg [references/templates/wyniki.md](references/templates/wyniki.md) i zaktualizuj handoff.
-5. **Decyzja po kroku.** Zaproponuj kolejne kroki lub zakończenie (ask_user).
+5. **Decyzja po kroku.** Zaproponuj kolejne kroki lub zakończenie (pytanie do użytkownika).
 6. **Zakończenie.** Uzupełnij podsumowanie i listę dalszych kroków. Zapytaj o zmianę nazwy z `-draft`.
 
 ## Ładowanie referencji (lazy)
