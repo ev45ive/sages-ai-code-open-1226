@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
+    "workshop:setup": "node scripts/workshop-setup.mjs",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {
