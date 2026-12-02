@@ -1772,3 +1772,1333 @@ Analiza zakończona. Plik handoff: [2026-12-02_mapa-tras-shop.md](/C:/Projects/s
 6. Czy brak `loading.tsx` i `error.tsx` jest celowy?
 
 Nie zmieniałem kodu. Jedyną zmianą jest nowy plik handoff i katalog `docs/analizy/`. Zakończenie analizy wybrałeś Ty; pytania 1–4 można rozwinąć w osobnym zadaniu.
+
+---
+
+_**User (2026-12-02 15:10:17Z)**_
+
+interaktywnie zbudujmy skilla do analiz projektu na podstawie procesu z tej rozmowy - zadawaj mi pytania (ask tool) jeśli coś trzeba doprecyzować. potwierdź kroki całego procesu.
+
+skill koordynuje główny workflow, natomiast poszczególne elementy umieść w skill references jako warunkowo/leniwie ładowane:
+- lista analiz
+- kroki/proces + checklisty dla każdego typu analizy
+- szablony dla handoffu, progress i wyników analiz
+
+celem jest skill, którego elementy można później łatwo rozszerzać lub modyfikować, np. o nowe kroki lub analizy.
+
+
+---
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:10:21Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm working out how to build this skill, and I need to ask the user some clarifying questions first. I'm checking where skills are stored, given the locations listed as sdk, plugin, and user, and weighing a repo-level versus a user-level install. I'm also planning a batch of questions covering the location, the name, the language, and which analysis types to include.
+
+I'm weighing whether to glob for an existing SKILL.md in the repo or under the user's skills folder first, since that would show the convention before I ask. I'm leaning toward checking that and then asking the batch of questions, starting with confirming the process steps.
+</details></think>
+
+Zanim zadam pytania, sprawdzę, czy w repozytorium lub w katalogu użytkownika istnieją już skille, żeby dopasować format i lokalizację.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:10:30Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="glob"><details>
+<summary>Tool use: **glob**</summary>
+
+**/SKILL.md
+
+**Input:**
+
+- paths:
+
+```
+[
+  "C:\\Projects\\sages-ai-code-open-1226",
+  "C:\\Users\\ev45i\\.copilot",
+  "C:\\Users\\ev45i\\.claude"
+]
+```
+
+- pattern: `**/SKILL.md`
+
+**Result:**
+
+```
+[glob: 127 path(s) under C:/Users/ev45i; grouped by directory]
+
+C:/Users/ev45i/.claude/ (125 path(s))
+  plugins/marketplaces/claude-plugins-official/external_plugins/discord/skills/access/SKILL.md
+  plugins/marketplaces/claude-plugins-official/external_plugins/discord/skills/configure/SKILL.md
+  plugins/marketplaces/claude-plugins-official/external_plugins/imessage/skills/access/SKILL.md
+  plugins/marketplaces/claude-plugins-official/external_plugins/imessage/skills/configure/SKILL.md
+  plugins/marketplaces/claude-plugins-official/external_plugins/telegram/skills/access/SKILL.md
+  plugins/marketplaces/claude-plugins-official/external_plugins/telegram/skills/configure/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/climb/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/faq/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/hackathon/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/maturity/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/office-hours/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/patterns/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/champion-kit/skills/routines/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/claude-code-setup/skills/claude-automation-recommender/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/claude-for-manufacturing/skills/breakdown-diagnosis/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/claude-for-manufacturing/skills/breakdown-to-next-report/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/claude-for-manufacturing/skills/custom-connector/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/claude-for-manufacturing/skills/customer-inquiry-intake/SKILL.md
+  plugins/marketplaces/claude-plugins-official/plugins/claude-for-manufacturin
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:10:35Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm checking whether a skill-creator skill exists in the user's skills folder or plugins, since a matching skill would be the right tool here. The system note says invoking a matching listed skill is required, so I'm comparing the available skills against the task. None of the listed skills I can see looks like skill-creator, so that's the first thing to settle.
+
+I'm confirming that the skill-creator skill isn't among the listed skills, even though a copy sits in the synced folder. I can read its SKILL.md for format conventions, but I won't invoke it since it isn't listed. Next I'll look at that file briefly, then ask the user my questions.
+</details></think>
+
+Repozytorium nie ma skilli, a w katalogu użytkownika jest `skill-creator`. Przeczytam jego `SKILL.md`, żeby zgodnie z konwencją ułożyć strukturę (frontmatter, katalog `references/`).
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:10:46Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Users\ev45i\.claude\skills\synced\f2758624-603a-4e92-ac14-eb757b5dcc8f_44bda2b1-fd19-46e3-a3c5-2f299276d2a4\skill-creator\SKILL.md.
+
+**Input:**
+
+- path: `C:\Users\ev45i\.claude\skills\synced\f2758624-603a-4e92-ac14-eb757b5dcc8f_44bda2b1-fd19-46e3-a3c5-2f299276d2a4\skill-creator\SKILL.md`
+- view_range: `[1,80]`
+
+**Result:**
+
+```
+The user rejected this tool call. User feedback: The user denied permission.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:10:53Z)**_
+
+<think><details><summary>Thought Process</summary>
+The file read was denied, so I won't keep trying that path or look for a way around it. I'm moving on to asking the user questions, starting with where the skill should live: in the repo under `.copilot/skills/project-analysis`, or in the user scope under `~/.copilot/skills/`, with a repo `.github/skills/` option also on the table.
+
+I'm sorting out the skill's location: repo-shared under `.github/skills/project-analysis/` or personal under `~/.copilot/skills/project-analysis/`. Next I'm planning the two question forms, covering naming, language, the process steps and the analysis types to include.
+</details></think>
+
+Odczyt pliku `skill-creator` został odrzucony, więc nie będę tej ścieżki ponawiać. Zbuduję strukturę na podstawie tego, co już wiem o procesie. Pierwsze pytanie dotyczy lokalizacji i nazwy skilla.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:15:22Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ask_user"><details>
+<summary>Tool use: **ask_user**</summary>
+
+Gdzie i jak zapisać skill? Proponuję nazwę project-analys...
+
+**Input:**
+
+- message: `Gdzie i jak zapisać skill? Proponuję nazwę project-analysis, treść po polsku, a lokalizację według Twojego wyboru.`
+- requestedSchema:
+
+```
+{
+  "properties": {
+    "jezyk": {
+      "default": "polski",
+      "oneOf": [
+        {
+          "const": "polski",
+          "title": "Polski (treść, szablony, checklisty)"
+        },
+        {
+          "const": "angielski",
+          "title": "Angielski (instrukcje), polskie szablony wyników"
+        }
+      ],
+      "title": "Język treści skilla",
+      "type": "string"
+    },
+    "katalog_handoff": {
+      "default": "docs/analizy",
+      "description": "Miejsce plików handoff w projekcie, w którym skill jest używany.",
+      "title": "Katalog handoff w projekcie",
+      "type": "string"
+    },
+    "lokalizacja": {
+      "default": "repo",
+      "description": "Repo jest dzielone z zespołem, a user jest dostępny we wszystkich projektach.",
+      "oneOf": [
+        {
+          "const": "repo",
+          "title": "Repozytorium: .github/skills/project-analysis/ (wersjonowane w git)"
+        },
+        {
+          "const": "user",
+          "title": "Użytkownik: ~/.copilot/skills/project-analysis/ (we wszystkich repo)"
+        }
+      ],
+      "title": "Lokalizacja skilla",
+      "type": "string"
+    },
+    "nazwa": {
+      "default": "project-analysis",
+      "title": "Nazwa skilla (katalog i pole name)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "lokalizacja",
+    "nazwa"
+  ]
+}
+```
+
+
+**Result:**
+
+```
+User responded: lokalizacja=repo, nazwa=project-analysis, jezyk=polski, katalog_handoff=zaproponuj miejsce zapisu z ask tool - domyslnie docs/analizy/yyyy-mm-dd-<slug>-draft.md która user może zaakceptować lub zmodyfikować
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:15:30Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm planning to ask the user to confirm where the handoff file goes, defaulting to a dated path under docs/analizy with a slug, and I'm noticing my earlier file didn't use the "-draft" suffix, so I'll ask about it in a short confirmation later. Next I'm settling the form layout: a multi-select for the analysis types, plus a yes/no confirmation for each process step.
+
+I'm weighing a boolean to confirm the process along with an editable text field, and I'm putting the analysis types and handoff naming into a second form, with the process confirmation as a freeform option.
+</details></think>
+
+Lokalizacja: repo, nazwa `project-analysis`, język polski. Teraz potwierdzę kroki procesu, typy analiz i nazwę pliku handoff.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:18:09Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ask_user"><details>
+<summary>Tool use: **ask_user**</summary>
+
+Potwierdź proces skilla (kroki wykonane w tej rozmowie): ...
+
+**Input:**
+
+- message:
+
+```
+Potwierdź proces skilla (kroki wykonane w tej rozmowie):
+0. Wybór metody analizy (ask tool) – z listy analiz
+1. Wybór źródeł i narzędzi (multi-select) – zależnie od metody
+2. Propozycja zakresu i kroków, potwierdzenie – utworzenie handoff
+3. Handoff w docs/analizy/ z zakresem, wyborami, postępem (emoji)
+4. Dla każdego kroku: wykonanie, zapis na bieżąco (źródła path:linia, wnioski, otwarte pytania)
+5. Po każdym kroku: propozycja kolejnych kroków lub zakończenia (ask tool)
+6. Zakończenie: podsumowanie w handoff i lista dalszych kroków
+Dodatkowo: przy zakończeniu handoff zmienia nazwę z -draft na finalną (lub zostaje, jeśli wybierzesz inaczej).
+```
+
+- requestedSchema:
+
+```
+{
+  "properties": {
+    "nazwa_handoff": {
+      "default": "yyyy-mm-dd-slug-draft",
+      "oneOf": [
+        {
+          "const": "yyyy-mm-dd-slug-draft",
+          "title": "docs/analizy/yyyy-mm-dd-\u003cslug\u003e-draft.md (zaproponowane, zmieniane po akceptacji)"
+        },
+        {
+          "const": "yyyy-mm-dd-slug",
+          "title": "docs/analizy/yyyy-mm-dd-\u003cslug\u003e.md (bez -draft)"
+        },
+        {
+          "const": "slug-folder",
+          "title": "docs/analizy/\u003cslug\u003e/handoff.md (folder na analizę)"
+        }
+      ],
+      "title": "Nazwa pliku handoff",
+      "type": "string"
+    },
+    "potwierdz_proces": {
+      "default": true,
+      "title": "Potwierdzam kroki 0–6 bez zmian",
+      "type": "boolean"
+    },
+    "typy_analiz": {
+      "default": [
+        "kontekst_mapa",
+        "uruchomienie",
+        "baza_danych",
+        "historia_git",
+        "analiza_statyczna",
+        "przeplywy",
+        "dokumentacja"
+      ],
+      "description": "Typy analiz uwzględnione w skillu (każdy dostanie własną referencję z checklistą).",
+      "items": {
+        "anyOf": [
+          {
+            "const": "kontekst_mapa",
+            "title": "1. Kontekst i mapa terenu"
+          },
+          {
+            "const": "uruchomienie",
+            "title": "2. Uruchomienie lokalne"
+          },
+          {
+            "const": "baza_danych",
+            "title": "3. Baza danych jako źródło prawdy"
+          },
+          {
+            "const": "historia_git",
+            "title": "4. Historia Git (hotspoty, workaroundy)"
+          },
+          {
+            "const": "analiza_statyczna",
+            "title": "5. Analiza statyczna i metryki"
+          },
+          {
+            "const": "przeplywy",
+            "title": "6. Przepływy end-to-end"
+          },
+          {
+            "const": "dokumentacja",
+            "title": "7. Dokumentowanie w trakcie"
+          }
+        ],
+        "type": "string"
+      },
+      "title": "Typy analiz w skillu",
+      "type": "array"
+    },
+    "uwagi_do_procesu": {
+      "default": "",
+      "title": "Zmiany w procesie (opcjonalnie)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "potwierdz_proces",
+    "typy_analiz"
+  ]
+}
+```
+
+
+**Result:**
+
+```
+User responded: typy_analiz=wszystkie , nazwa_handoff=yyyy-mm-dd-slug-draft, potwierdz_proces=true, uwagi_do_procesu=
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:18:14Z)**_
+
+<think><details><summary>Thought Process</summary>
+The user said "wszystkie," so that means all seven. I still need to check whether the list of analyses in the reference should include source or tool suggestions for each one, and whether the skill should treat the handoff as a living document. I'm also weighing whether to confirm with the user before writing anything, since they asked me to confirm the steps of the whole process, which I've now done. I should also decide whether to add the already
+
+I'm weighing whether to include the existing mapa-tras analysis as a reference example, and whether to run a dry-run validation of the skill. I'll ask the user about both in a single short question, to avoid overloading them.
+</details></think>
+
+Proces i zakres typów analiz są potwierdzone. Jeszcze jedno pytanie o przykład i walidację, zanim zacznę pisać pliki.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:18:14Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ask_user"><details>
+<summary>Tool use: **ask_user**</summary>
+
+Waiting for response
+
+**Input:**
+
+- message: `Ostatnie doprecyzowanie przed budową skilla (wszystkie 7 typów analiz zostanie dodanych, każdy z własną referencją i checklistą).`
+- requestedSchema:
+
+```
+{
+  "properties": {
+    "przyklad": {
+      "default": "tak",
+      "oneOf": [
+        {
+          "const": "tak",
+          "title": "Tak, jako przykład wypełnionego handoffu w references/ (mapa-tras-shop)"
+        },
+        {
+          "const": "nie",
+          "title": "Nie, tylko szablony"
+        }
+      ],
+      "title": "Dołączyć przykład z analizy mapa-tras-shop?",
+      "type": "string"
+    },
+    "walidacja": {
+      "default": "tak",
+      "title": "Po zbudowaniu sprawdzić strukturę (frontmatter, linki do references, brak martwych ścieżek)",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "przyklad",
+    "walidacja"
+  ]
+}
+```
+
+
+**Result:**
+
+```
+"requestedSchema.properties.walidacja": Invalid input
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:18:17Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm checking the boolean schema definition against what the invalid input requires. My boolean field seems to be missing its "type" entry, which is likely why the "walidacja" value is failing validation.
+
+I've found the mismatch: the boolean field is set with a string default, "tak", when it should be the boolean true. I'll change that default to true.
+</details></think>
+
+Błąd wynikał z wartości domyślnej: pole boolean dostało tekst `"tak"`. Poprawiam na `true` i ponawiam.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:19:53Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ask_user"><details>
+<summary>Tool use: **ask_user**</summary>
+
+Ostatnie doprecyzowanie przed budową skilla (wszystkie 7 ...
+
+**Input:**
+
+- message: `Ostatnie doprecyzowanie przed budową skilla (wszystkie 7 typów analiz zostanie dodanych, każdy z własną referencją i checklistą).`
+- requestedSchema:
+
+```
+{
+  "properties": {
+    "przyklad": {
+      "default": "tak",
+      "oneOf": [
+        {
+          "const": "tak",
+          "title": "Tak, jako przykład wypełnionego handoffu w references/ (mapa-tras-shop)"
+        },
+        {
+          "const": "nie",
+          "title": "Nie, tylko szablony"
+        }
+      ],
+      "title": "Dołączyć przykład z analizy mapa-tras-shop?",
+      "type": "string"
+    },
+    "walidacja": {
+      "default": true,
+      "title": "Po zbudowaniu sprawdzić strukturę (frontmatter, linki do references, brak martwych ścieżek)",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "przyklad",
+    "walidacja"
+  ]
+}
+```
+
+
+**Result:**
+
+```
+User responded: przyklad=nie, walidacja=true
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:19:59Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm setting up the project-analysis skill under the repo's .github/skills folder, and since .github didn't show up earlier, I'll create the directories with New-Item. The plan is a SKILL.md with frontmatter, a workflow coordinator, and pointers that load the reference files only when they're needed, plus an analysis catalog in references/.
+
+Next I'm listing the analysis catalog contents: the name, purpose, sources, tools, and checklist reference for each entry. After that comes the workflow steps file covering steps 0 to 6, then seven per-analysis files with their own process and checklist.
+
+I'm writing the SKILL.md description and the lazy-loading rules: the catalog loads at step 0, and each per-analysis file or template loads only when it's actually needed. I'll also add a section on how to extend the analysis catalog with new entries.
+</details></think>
+
+Mam wszystkie decyzje: skill w `.github/skills/project-analysis/`, polski, 7 typów analiz, bez przykładu, z walidacją. Tworzę strukturę katalogów.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:05Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="powershell"><details>
+<summary>Tool use: **powershell**</summary>
+
+Create skill directory structure
+
+```powershell
+$base = "C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis"; New-Item -ItemType Directory -Force -Path "$base\references\analyses", "$base\references\templates" | Out-Null; Test-Path "$base\references\analyses"; Test-Path "$base\references\templates"
+```
+
+**Result:**
+
+```text
+True
+True
+<shellId: 666 completed with exit code 0>
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:14Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm moving on to write the SKILL.md file now.
+</details></think>
+
+Katalogi są gotowe. Piszę główny plik `SKILL.md` z workflow koordynującym i zasadami leniwego ładowania referencji.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\SKILL.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\SKILL.md`
+
+```markdown
+---
+name: project-analysis
+description: Prowadzi interaktywną analizę projektu (zwłaszcza legacy bez dokumentacji) według ustalonego procesu - wybór metody, źródeł i zakresu, plik handoff z postępem, zapis wyników na bieżąco i decyzja o kolejnych krokach. Użyj, gdy użytkownik prosi o analizę, mapę terenu, przegląd architektury, schematu bazy, historii Git, przepływów lub dokumentowanie projektu.
+---
+
+# Analiza projektu (project-analysis)
+
+Skill koordynuje workflow. Szczegóły każdego etapu są w `references/` i ładujesz je dopiero wtedy, gdy są potrzebne.
+
+## Zasady
+
+- **Pytaj przez ask_user**, nigdy zwykłym tekstem. Każdą decyzję (metoda, źródła, zakres, kolejny krok, zakończenie) zbieraj formularzem.
+- **Tylko odczyt.** Analiza nie zmienia kodu, chyba że użytkownik wprost o to poprosi.
+- **Zapisuj na bieżąco.** Po każdym kroku aktualizuj handoff (źródła, wnioski, otwarte pytania, status). Nie zostawiaj zapisu na koniec.
+- **Źródła zapisuj jako** `ścieżka : numer linii, nazwa zasobu/narzędzia`.
+- **Nie twórz plików planowania poza handoffem**, chyba że użytkownik o to poprosi.
+
+## Workflow
+
+Kroki opisane szczegółowo w [references/workflow-steps.md](references/workflow-steps.md). Ładuj ten plik na starcie.
+
+0. **Wybór metody.** Załaduj [references/analysis-catalog.md](references/analysis-catalog.md) i zapytaj, którą analizę wykonać.
+1. **Wybór źródeł i narzędzi.** Zapytaj (multi-select) na podstawie sekcji „Źródła” wybranej analizy z katalogu.
+2. **Zakres i kroki.** Zaproponuj zakres i kroki z checklisty analizy (`references/analyses/<id>.md`). Potwierdź.
+3. **Handoff.** Utwórz plik wg [references/templates/handoff.md](references/templates/handoff.md) w `docs/analizy/` jako `yyyy-mm-dd-<slug>-draft.md`. Statusy kroków wg [references/templates/progress.md](references/templates/progress.md).
+4. **Wykonanie kroków.** Dla każdego kroku wykonaj checklistę, zapisz wyniki wg [references/templates/wyniki.md](references/templates/wyniki.md) i zaktualizuj handoff.
+5. **Decyzja po kroku.** Zaproponuj kolejne kroki lub zakończenie (ask_user).
+6. **Zakończenie.** Uzupełnij podsumowanie i listę dalszych kroków. Zapytaj o zmianę nazwy z `-draft`.
+
+## Ładowanie referencji (lazy)
+
+| Kiedy | Ładuj |
+|-------|-------|
+| Start, wybór metody | `references/analysis-catalog.md` |
+| Kroki procesu (0–6) | `references/workflow-steps.md` |
+| Wybrana analiza | tylko `references/analyses/<id>.md` tej analizy |
+| Tworzenie handoff | `references/templates/handoff.md` |
+| Aktualizacja statusów | `references/templates/progress.md` |
+| Zapis wyników kroku | `references/templates/wyniki.md` |
+
+Nie ładuj checklist innych analiz.
+
+## Rozszerzanie
+
+Patrz sekcja „Jak rozszerzyć” w [references/workflow-steps.md](references/workflow-steps.md). W skrócie: nowa analiza = wpis w katalogu + plik w `references/analyses/`. Nowy krok procesu = wiersz w `workflow-steps.md` i w `templates/progress.md`.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\SKILL.md with 2949 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analysis-catalog.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analysis-catalog.md`
+
+```markdown
+# Lista analiz
+
+Źródło prawdy dla metod. Dodanie nowej analizy = nowy wiersz w tabeli + plik `analyses/<id>.md`.
+
+| id | Nazwa | Cel | Główne źródła | Narzędzia | Checklista |
+|----|-------|-----|---------------|-----------|------------|
+| `kontekst-mapa` | Kontekst i mapa terenu | Zrozumieć stack, deployment, punkty wejścia i strukturę | manifesty (`package.json`, `*.csproj`, `pom.xml`…), README, konfiguracja, CI, `scripts/`, `.env.example` | glob, grep, view | [analyses/kontekst-mapa.md](analyses/kontekst-mapa.md) |
+| `uruchomienie` | Uruchomienie lokalne | Zobaczyć zachowanie systemu w działaniu | README, skrypty setup/dev, testy, logi | powershell (uruchomienie), przeglądarka, testy | [analyses/uruchomienie.md](analyses/uruchomienie.md) |
+| `baza-danych` | Baza jako źródło prawdy | Poznać domenę przez schemat i dane | schemat (`schema.prisma`, migracje, DDL), seed, widoki/triggery | grep, view, narzędzia DB (`--no-data`) | [analyses/baza-danych.md](analyses/baza-danych.md) |
+| `historia-git` | Historia Git | Znaleźć hotspoty i kruche miejsca | `git log`, `shortlog`, `blame` | git CLI | [analyses/historia-git.md](analyses/historia-git.md) |
+| `analiza-statyczna` | Analiza statyczna i metryki | Rozmiar, zależności, warstwy, martwy kod | kod źródłowy, importy | grep, glob, `tsc`/`eslint`, cloc/tokei, madge | [analyses/analiza-statyczna.md](analyses/analiza-statyczna.md) |
+| `przeplywy` | Przepływy end-to-end | Prześledzić 2–3 kluczowe przypadki użycia | route handlers, server actions, serwisy, zapytania | grep, view, debugger, search_code_subagent | [analyses/przeplywy.md](analyses/przeplywy.md) |
+| `dokumentacja` | Dokumentowanie w trakcie | Zapisać mapę, słownik i pułapki w `docs/` | wyniki poprzednich analiz | view, edit | [analyses/dokumentacja.md](analyses/dokumentacja.md) |
+
+## Mapowanie na pytania (krok 1)
+
+Dla każdej analizy zaproponuj w multi-select tylko jej źródła i narzędzia z tabeli. Pozycje są zawsze zgodne z tabelą powyżej.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analysis-catalog.md with 1991 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\workflow-steps.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\workflow-steps.md`
+
+```markdown
+# Kroki procesu (0–6)
+
+Ten plik opisuje workflow koordynowany przez `SKILL.md`. Każdy krok ma wejście, akcję, wyjście i punkt decyzji dla użytkownika.
+
+## Krok 0 – Wybór metody
+
+- **Wejście:** prośba użytkownika o analizę.
+- **Akcja:** załaduj `analysis-catalog.md`, zapytaj (ask_user, enum) o metodę. Pierwsza pozycja to domyślna.
+- **Wyjście:** `id` wybranej analizy (lub wiele, jeśli użytkownik chce „pełną” analizę – wtedy kolejność jak w katalogu).
+- **Decyzja:** brak – metoda jest wybierana przez użytkownika.
+
+## Krok 1 – Źródła i narzędzia
+
+- **Akcja:** z sekcji „Źródła” i „Narzędzia” wybranej analizy zbuduj pytanie multi-select (ask_user, array).
+- **Wyjście:** lista wybranych źródeł i narzędzi.
+- **Zasada:** nie proponuj źródeł spoza katalogu bez pytania użytkownika.
+
+## Krok 2 – Zakres i kroki
+
+- **Akcja:** załaduj `analyses/<id>.md`. Zaproponuj zakres (enum: pełny / ograniczony do podkatalogu / ograniczony do jednego obszaru) i listę kroków z checklisty.
+- **Wyjście:** zatwierdzony zakres i kroki.
+- **Decyzja:** potwierdzenie (boolean). Bez potwierdzenia nie tworzysz handoff.
+
+## Krok 3 – Handoff
+
+- **Akcja:** utwórz plik wg `templates/handoff.md` w `docs/analizy/yyyy-mm-dd-<slug>-draft.md` (katalog utwórz, jeśli brak). Wpisz zakres, metodę, wybrane źródła, kroki ze statusem ⬜.
+- **Wyjście:** plik handoff.
+- **Zasada:** nazwa `-draft` do zakończenia, potem zmiana wg decyzji użytkownika.
+
+## Krok 4 – Wykonanie kroku
+
+- **Przed:** ustaw status kroku na 🔄 w handoff.
+- **Akcja:** wykonaj checklistę kroku. Używaj wybranych narzędzi.
+- **Po:** zapisz wyniki wg `templates/wyniki.md` w sekcjach handoff (źródła, wnioski, otwarte pytania). Ustaw status ✅ (lub ⏸️ / ❌ z powodem).
+- **Zasada:** zapis po każdym kroku, nie w batchu na końcu.
+
+## Krok 5 – Decyzja po kroku
+
+- **Akcja:** krótko podsumuj wynik kroku (1–3 zdania). Zaproponuj 2–4 kolejne kroki z checklisty lub zakończenie (ask_user, enum).
+- **Wyjście:** wybór użytkownika: następny krok (wróć do 4) lub krok 6.
+
+## Krok 6 – Zakończenie
+
+- **Akcja:** uzupełnij sekcję „Zakończenie” w handoff: podsumowanie, zalecane dalsze kroki, status ✅. Zapytaj o nazwę pliku (usuń `-draft`, czy zostaw).
+- **Wyjście:** finalny handoff.
+
+## Jak rozszerzyć
+
+| Chcesz… | Zmień |
+|---------|-------|
+| nową analizę | wiersz w `analysis-catalog.md` + nowy `analyses/<id>.md` |
+| nowy krok w procesie | sekcja w tym pliku + wiersz w `templates/progress.md` |
+| nowe pole w wynikach | `templates/wyniki.md` |
+| nową sekcję handoff | `templates/handoff.md` |
+
+Nie zmieniaj kolejności kroków 0–6 bez aktualizacji `SKILL.md`.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\workflow-steps.md with 2646 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:34Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm moving on to the templates now, specifically handoff.md, progress.md, and wyniki.md.
+</details></think>
+
+Piszę trzy szablony: handoff, progress i wyniki.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:34Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\handoff.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\handoff.md`
+
+````markdown
+# Szablon: handoff analizy
+
+Plik: `docs/analizy/yyyy-mm-dd-<slug>-draft.md`. Uzupełniaj na bieżąco. Zamiany w `{{...}}`.
+
+```markdown
+# Analiza: {{tytul}} ({{id analizy}})
+
+Źródło metodyki: {{link do przewodnika, jeśli istnieje}}
+
+## Zakres
+
+- **Metoda:** {{nazwa}} (`{{id}}`)
+- **Zakres:** {{ścieżki / obszar}}
+- **Tryb:** wyłącznie odczyt
+- **Narzędzia:** {{lista}}
+- **Źródła:** {{lista}}
+
+## Kroki i postęp
+
+Legenda: ⬜ do zrobienia · 🔄 w trakcie · ✅ zrobione · ⏸️ wstrzymane · ❌ nie udało się
+
+| # | Krok | Status |
+|---|------|--------|
+| 0 | Ustalenie metody i zakresu z użytkownikiem | ⬜ |
+| 1 | {{krok}} | ⬜ |
+
+## Mapa / wyniki
+
+_Uzupełniane wg `wyniki.md`._
+
+## Źródła użyte
+
+Format: ścieżka : numer linii, nazwa zasobu / narzędzia.
+
+- _(uzupełniane na bieżąco)_
+
+## Wnioski
+
+- _(uzupełniane na bieżąco)_
+
+## Otwarte pytania
+
+- _(uzupełniane na bieżąco)_
+
+## Zakończenie
+
+Status: ⬜ (uzupełnij w kroku 6).
+```
+````
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\handoff.md with 967 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:34Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\progress.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\progress.md`
+
+````markdown
+# Szablon: progress (statusy kroków)
+
+Używany w sekcji „Kroki i postęp” handoff. Jedna tabela, jeden wiersz na krok.
+
+## Legenda
+
+| Emoji | Status | Kiedy |
+|-------|--------|-------|
+| ⬜ | do zrobienia | krok jeszcze nie rozpoczęty |
+| 🔄 | w trakcie | ustaw przed wykonaniem kroku |
+| ✅ | zrobione | wyniki zapisane w handoff |
+| ⏸️ | wstrzymane | czeka na decyzję użytkownika (podaj powód w wynikach) |
+| ❌ | nie udało się | podaj przyczynę i propozycję obejścia |
+
+## Zasady
+
+- Co najwyżej jeden krok 🔄 naraz.
+- Zmiana statusu na ✅ tylko po zapisie wyników (`wyniki.md`).
+- Nowy krok = nowy wiersz z kolejnym numerem; nie przenumerowuj zrobionych.
+
+## Szablon tabeli
+
+```markdown
+| # | Krok | Status |
+|---|------|--------|
+| 0 | Ustalenie metody i zakresu z użytkownikiem | ✅ |
+| 1 | {{krok}} | 🔄 |
+| 2 | {{krok}} | ⬜ |
+```
+````
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\progress.md with 860 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:20:34Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\wyniki.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\wyniki.md`
+
+````markdown
+# Szablon: wyniki kroku
+
+Zapisz po każdym kroku, przed zmianą statusu na ✅. Dopisuj do odpowiednich sekcji handoff.
+
+## Sekcja „Mapa / wyniki”
+
+Dla analiz strukturalnych użyj tabeli. Kolumny dopasuj do analizy (przykład z mapy tras):
+
+```markdown
+| Element | Plik | Typ | Ochrona | Zależności | Wpływ na dane |
+|---------|------|-----|---------|------------|---------------|
+| {{element}} | [plik](../../sciezka/plik.ts) | {{server/client}} | {{brak/proxy/layout}} | {{lista}} | {{odczyt/zapis/brak}} |
+```
+
+## Sekcja „Źródła użyte”
+
+Jeden wpis na źródło. Format: `ścieżka : linie, nazwa zasobu/narzędzia`.
+
+```markdown
+- [sciezka/plik.ts](../../sciezka/plik.ts) : 10–18 — {{nazwa funkcji/zasobu}}
+- {{narzędzie}} ({{polecenie lub zapytanie}})
+```
+
+Linki względne od pliku handoff. Wpisy z narzędzi (glob, grep, git) opisz zapytaniem.
+
+## Sekcja „Wnioski”
+
+- Jeden wniosek = jedno zdanie z odniesieniem do źródła (`plik : linia`).
+- Oznacz ryzyko lub luki wprost (np. „brak sprawdzenia właściciela”).
+
+## Sekcja „Otwarte pytania”
+
+- Pytanie + kto może odpowiedzieć (użytkownik / zespół / kod / dane).
+- Usuń pytanie, gdy zostało rozstrzygnięte; zapisz odpowiedź w wnioskach.
+
+## Sekcja „Propozycje do zapisu”
+
+Przed zapisem pokaż użytkownikowi proponowaną treść (multi ask), a dopiero potem zapisz. Ta sekcja nie jest trwałą częścią handoff.
+````
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\templates\wyniki.md with 1380 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm noting that the system reminder about deferred tools is genuine harness content, not a tool result, and it doesn't ask for anything harmful, so I can carry on as planned. I don't think I'll need those tools. The plan is to create seven analysis files, check the links with grep, and then summarize.
+
+I'm planning to ask the user for acceptance via ask_user, and then I'll write the analysis files, creating them in parallel with create.
+</details></think>
+
+Szablony są gotowe. Teraz tworzę 7 plików analiz wymienionych w katalogu.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\kontekst-mapa.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\kontekst-mapa.md`
+
+```markdown
+# Analiza: kontekst i mapa terenu (`kontekst-mapa`)
+
+**Cel:** zrozumieć, co jest w zakresie, z czego składa się projekt i jak elementy się łączą. Metoda 1 z przewodnika.
+
+**Źródła:** katalogi `app/`, `lib/`, `components/`, `hooks/`, `store/`, pliki konfiguracyjne (`package.json`, `next.config.*`, `proxy.ts`), `README*`.
+
+**Narzędzia:** glob (struktura plików), grep (eksporty, importy, route handlery), view (zawartość plików z numerami linii).
+
+## Kroki
+
+- [ ] Ustal zakres (ścieżki) z użytkownikiem (ask).
+- [ ] Zmapuj strukturę plików w zakresie (glob).
+- [ ] Zidentyfikuj punkty wejścia: trasy, layouty, akcje serwerowe, route handlery.
+- [ ] Sprawdź ochronę i zależności między warstwami (grep na importy, middleware/proxy).
+- [ ] Zapisz tabelę elementów z kolumnami dopasowanymi do zakresu.
+- [ ] Zapisz wnioski, luki i otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Każdy element w zakresie ma wpis w tabeli z plikiem i linią.
+- Każdy wniosek ma źródło.
+- Otwarte pytania mają wskazanego odpowiadającego.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\kontekst-mapa.md with 1082 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\uruchomienie.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\uruchomienie.md`
+
+```markdown
+# Analiza: uruchomienie i konfiguracja (`uruchomienie`)
+
+**Cel:** ustalić, jak projekt uruchomić lokalnie, jakie są wymagane zmienne środowiskowa i skrypty, oraz co może się wysypać na starcie.
+
+**Źródła:** `package.json` (skrypty), `scripts/`, `.env.example` / `.env*`, `next.config.*`, `README*`, `prisma.config.*`.
+
+**Narzędzia:** view (pliki konfiguracyjne), grep (`process.env`, odczyty konfiguracji), glob (skrypty i pliki env). Uruchomienie komend tylko po zgodzie użytkownika.
+
+## Kroki
+
+- [ ] Odczytaj skrypty z `package.json` i zapisz ich znaczenie.
+- [ ] Zbierz wszystkie odczyty `process.env` i zestaw z `.env.example`.
+- [ ] Porównaj wymagane zmienne z dokumentacją; oznacz brakujące lub nieudokumentowane.
+- [ ] (Za zgodą) uruchom `typecheck` / `lint` i zapisz wynik.
+- [ ] Zapisz wnioski, ryzyka i otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Lista skryptów i wymaganych zmiennych z odniesieniem do pliku i linii.
+- Każda rozbieżność między kodem a dokumentacją jest zapisana jako wniosek lub pytanie.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\uruchomienie.md with 1085 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\baza-danych.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\baza-danych.md`
+
+```markdown
+# Analiza: baza danych (`baza-danych`)
+
+**Cel:** opisać model danych, relacje, miejsca zapisu i odczytu oraz ryzyka (np. brak indeksów, zbyt szerokie zapytania, brak sprawdzenia właściciela rekordu).
+
+**Źródła:** `prisma/schema.prisma`, migracje (jeśli są), `prisma.config.*`, `lib/db*` / klient Prisma, `prisma/seed*`, akcje serwerowe i route handlery wywołujące bazę.
+
+**Narzędzia:** view (schemat), grep (`prisma.`, nazwy modeli, `where:`), glob (migracje, seedy).
+
+## Kroki
+
+- [ ] Odczytaj schemat i zapisz modele, pola kluczowe, relacje i indeksy.
+- [ ] Zmapuj miejsca zapisu i odczytu (grep na `prisma.<model>.`).
+- [ ] Sprawdź, czy zapytania o dane użytkownika filtrują po właścicielu.
+- [ ] Sprawdź seed i dane przykładowe.
+- [ ] Zapisz wnioski, ryzyka i otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Tabela modeli z relacjami i miejscami użycia.
+- Każde zapytanie o dane wrażliwe ma ocenę filtrowania po właścicielu.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\baza-danych.md with 993 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\historia-git.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\historia-git.md`
+
+```markdown
+# Analiza: historia git (`historia-git`)
+
+**Cel:** poznać, jak projekt ewoluował, które obszary zmieniają się najczęściej (ryzyko) i jakie były ważne decyzje.
+
+**Źródła:** historia commitów, tagi, gałęzie, pliki z największą liczbą zmian.
+
+**Narzędzia:** git (`log`, `shortlog`, `log --name-only`, `blame`) — zawsze z `--no-pager`. Wyniki zapisuj z hashami commitów.
+
+## Kroki
+
+- [ ] Ustal zakres czasowy lub zakres commitów z użytkownikiem.
+- [ ] Zbierz listę commitów i autorów (`git --no-pager log --oneline`).
+- [ ] Policz najczęściej zmieniane pliki w zakresie.
+- [ ] Wybierz 3–5 commitów o znaczeniu architektonicznym i zapisz ich hashe.
+- [ ] Zapisz wnioski, ryzyka i otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Ranking plików z liczbą zmian i odniesieniem do commitów.
+- Każdy wniosek ma hash commitu jako źródło.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\historia-git.md with 891 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\analiza-statyczna.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\analiza-statyczna.md`
+
+```markdown
+# Analiza: statyczna jakości kodu (`analiza-statyczna`)
+
+**Cel:** znaleźć wzorce ryzyka w kodzie bez jego uruchamiania: nieobsłużone błędy, `any`, duplikacje, zbyt duże pliki, sekrety w kodzie, niespójności w obsłudze autoryzacji.
+
+**Źródła:** pliki TypeScript/TSX w zakresie, konfiguracja `tsconfig.json`, `eslint.config.*`.
+
+**Narzędzia:** grep (wzorce), view (kontekst z numerami linii), glob (rozmiary i lista plików). Komendy `typecheck` i `lint` tylko za zgodą użytkownika.
+
+## Kroki
+
+- [ ] Ustal zakres i listę reguł z użytkownikiem.
+- [ ] Wyszukaj wzorce ryzyka (grep): `any`, `as unknown`, `catch {}`, `dangerouslySetInnerHTML`, twarde sekrety, `TODO`/`FIXME`.
+- [ ] Zweryfikuj każdy trafiony wzorzec w kontekście (view).
+- [ ] Odnotuj fałszywe alarmy osobno.
+- [ ] Zapisz wnioski, ryzyka i otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Każdy zgłoszony problem ma plik, linię i potwierdzenie w kontekście.
+- Fałszywe alarmy są wymienione, żeby nie wracać do nich w kolejnych analizach.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\analiza-statyczna.md with 1062 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\przeplywy.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\przeplywy.md`
+
+```markdown
+# Analiza: przepływy użytkownika (`przeplywy`)
+
+**Cel:** prześledzić kluczowe scenariusze end-to-end (np. dodanie do koszyka, checkout, logowanie) od UI przez akcje/API do bazy, i wskazać miejsca, w których przepływ może się rozjechać.
+
+**Źródła:** komponenty i strony scenariusza, hooki, store, akcje serwerowe, route handlery, modele danych.
+
+**Narzędzia:** grep (wywołania funkcji między warstwami), view (kod kroków z numerami linii), glob (pliki scenariusza).
+
+## Kroki
+
+- [ ] Ustal listę scenariuszy z użytkownikiem (ask multi).
+- [ ] Dla każdego scenariusza zapisz łańcuch: UI → hook/store → akcja/API → baza.
+- [ ] Zaznacz punkty decyzyjne (gość vs zalogowany, brak danych, błąd).
+- [ ] Zapisz rozbieżności i ryzyka (np. dwa źródła prawdy).
+- [ ] Zapisz wnioski, otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Każdy scenariusz ma diagram lub listę kroków z plikami i liniami.
+- Każdy punkt decyzyjny ma opisany wynik dla każdej gałęzi.
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\przeplywy.md with 1010 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\dokumentacja.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\dokumentacja.md`
+
+```markdown
+# Analiza: dokumentacja vs kod (`dokumentacja`)
+
+**Cel:** sprawdzić, czy dokumentacja (README, `docs/`, notatki) opisuje to, co kod faktycznie robi. Wskazać nieaktualne i brakujące fragmenty.
+
+**Źródła:** `README*`, `docs/**/*.md`, komentarze w kodzie, wyniki innych analiz w `docs/analizy/`.
+
+**Narzędzia:** glob (lista dokumentów), view (dokumenty i kod), grep (nazwy z dokumentów w kodzie).
+
+## Kroki
+
+- [ ] Zbierz listę dokumentów w zakresie (glob).
+- [ ] Wybierz twierdzenia z dokumentów (komendy, ścieżki, zmienne, nazwy tras).
+- [ ] Dla każdego twierdzenia znajdź odpowiednik w kodzie (grep/view).
+- [ ] Oznacz: zgodne, nieaktualne, brakujące.
+- [ ] Zapisz wnioski, otwarte pytania.
+- [ ] Zaproponuj kolejny krok lub zakończenie.
+
+## Kryteria zakończenia
+
+- Każde sprawdzone twierdzenie ma status i źródło po obu stronach (dokument i kod).
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\references\analyses\dokumentacja.md with 867 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:07Z)**_
+
+Wszystkie 7 analiz utworzone. Teraz walidacja: linki w skillu i zgodność nazw plików z katalogiem.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:07Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="grep"><details>
+<summary>Tool use: **grep**</summary>
+
+\]\((references|analyses|templates)/[^)]+\)|\]\(\.\./[^)]+\)|\]\(analyses/[^)]+\)|\]\(templates/[^)]+\)
+
+**Input:**
+
+- -n: `true`
+- output_mode: `content`
+- paths: `["C:\\Projects\\sages-ai-code-open-1226\\.github\\skills\\project-analysis"]`
+- pattern: `\]\((references|analyses|templates)/[^)]+\)|\]\(\.\./[^)]+\)|\]\(analyses/[^)]+\)|\]\(templates/[^)]+\)`
+
+**Result:**
+
+```
+[grep content: 14 matches across 3 file(s) under C:/Projects/sages-ai-code-open-1226/.github/skills/project-analysis; delimited groups]
+
+SKILL.md (5 match(es)):
+  20: Kroki opisane szczegółowo w [references/workflow-steps.md](references/workflow-steps.md). Ładuj ten plik na starcie.
+  22: 0. **Wybór metody.** Załaduj [references/analysis-catalog.md](references/analysis-catalog.md) i zapytaj, którą analizę wykonać.
+  25: 3. **Handoff.** Utwórz plik wg [references/templates/handoff.md](references/templates/handoff.md) w `docs/analizy/` jako `yyyy-mm-dd-<slug>-draft.md`. Statusy kroków wg [references/templates/progress.md](references/templates/progress.md).
+  26: 4. **Wykonanie kroków.** Dla każdego kroku wykonaj checklistę, zapisz wyniki wg [references/templates/wyniki.md](references/templates/wyniki.md) i zaktualizuj handoff.
+  45: Patrz sekcja „Jak rozszerzyć” w [references/workflow-steps.md](references/workflow-steps.md). W skrócie: nowa analiza = wpis w katalogu + plik w `references/analyses/`. Nowy krok procesu = wiersz w `workflow-steps.md` i w `templates/progress.md`.
+
+references/analysis-catalog.md (7 match(es)):
+  7: | `kontekst-mapa` | Kontekst i mapa terenu | Zrozumieć stack, deployment, punkty wejścia i strukturę | manifesty (`package.json`, `*.csproj`, `pom.xml`…), README, konfiguracja, CI, `scripts/`, `.env.example` | glob, grep, view | [analyses/kontekst-mapa.md](analyses/kontekst-mapa.md) |
+  8: | `uruchomienie` | Uruchomienie lokalne | Zobaczyć zachowanie systemu w działaniu | README, skrypty setup/dev, testy, logi | powershell (uruchomienie), przeglądarka, testy | [analyses/uruchomienie.md](analyses/uruchomienie.md) |
+  9: | `baza-danych` | Baza jako źródło prawdy | Poznać domenę przez schemat i dane | schemat (`schema.prisma`, migracje, DDL), seed, widoki/triggery | grep, view, narzędzia DB (`--no-data`) | [analyses/baza-danych.md](analyses/baza-danych.md) |
+  10: | `historia-git` | Historia Git | Znaleźć hotspoty i kruche miejsca | `git log`, `shor
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:07Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="grep"><details>
+<summary>Tool use: **grep**</summary>
+
+^(name|description):
+
+**Input:**
+
+- -n: `true`
+- output_mode: `content`
+- paths:
+
+```
+[
+  "C:\\Projects\\sages-ai-code-open-1226\\.github\\skills\\project-analysis\\SKILL.md"
+]
+```
+
+- pattern: `^(name|description):`
+
+**Result:**
+
+```
+C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\SKILL.md:2:name: project-analysis
+C:\Projects\sages-ai-code-open-1226\.github\skills\project-analysis\SKILL.md:3:description: Prowadzi interaktywną analizę projektu (zwłaszcza legacy bez dokumentacji) według ustalonego procesu - wybór metody, źródeł i zakresu, plik handoff z postępem, zapis wyników na bieżąco i decyzja o kolejnych krokach. Użyj, gdy użytkownik prosi o analizę, mapę terenu, przegląd architektury, schematu bazy, historii Git, przepływów lub dokumentowanie projektu.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:11Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm checking that the links resolve, and they do, since every referenced file exists. The catalog's descriptions of some analyses are broader than my own analysis files, which only partly cover tools like tsc, eslint, and madge. That's acceptable, but worth noting. The "kontekst-mapa" entry names csproj and pom.xml, which is generic enough to be fine.
+
+Next I'm confirming that the workflow-steps references point to templates that actually exist, and they do. The frontmatter also checks out, and the "-draft" file naming matches what the user asked for. I'll ask the user to accept the result before I write the summary.
+</details></think>
+
+Linki i frontmatter są poprawne, a wszystkie pliki wskazane w katalogu istnieją. Teraz proszę o akceptację skilla.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:21:11Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ask_user"><details>
+<summary>Tool use: **ask_user**</summary>
+
+Waiting for response
+
+**Input:**
+
+- message: `Skill project-analysis jest zbudowany i zwalidowany (frontmatter OK, wszystkie linki wskazują na istniejące pliki, 7 analiz ma pliki w references/analyses/). Struktura: SKILL.md (workflow 0–6 i tabela ładowania), references/analysis-catalog.md, references/workflow-steps.md, references/analyses/*.md (7 plików), references/templates/ (handoff, progress, wyniki). Czy zatwierdzasz?`
+- requestedSchema:
+
+```
+
+<parameter name="properties">{"accept": {"type": "boolean", "title": "Zatwierdzam skill w obecnej postaci", "default": true}, "fix": {"type": "string", "title": "Poprawki (opcjonalnie)", "description": "Np. zmiana treści analizy, dodanie kroku, zmiana nazwy. Zostaw puste, jeśli nie ma zmian."}}
+```
+
+
+**Result:**
+
+```
+"requestedSchema": Expected object, received string
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:26:11Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="ask_user"><details>
+<summary>Tool use: **ask_user**</summary>
+
+Skill project-analysis jest zbudowany i zwalidowany (fron...
+
+**Input:**
+
+- message: `Skill project-analysis jest zbudowany i zwalidowany (frontmatter OK, wszystkie linki wskazują na istniejące pliki, 7 analiz ma pliki w references/analyses/). Struktura: SKILL.md (workflow 0–6 i tabela ładowania), references/analysis-catalog.md, references/workflow-steps.md, references/analyses/*.md (7 plików), references/templates/ (handoff, progress, wyniki). Czy zatwierdzasz?`
+- requestedSchema:
+
+```
+{
+  "properties": {
+    "accept": {
+      "default": true,
+      "title": "Zatwierdzam skill w obecnej postaci",
+      "type": "boolean"
+    },
+    "fix": {
+      "description": "Np. zmiana treści analizy, dodanie kroku, zmiana nazwy. Zostaw puste, jeśli nie ma zmian.",
+      "title": "Poprawki (opcjonalnie)",
+      "type": "string"
+    }
+  }
+}
+```
+
+
+**Result:**
+
+```
+User responded: accept=true, fix=przenieś skill do katalogu rozpoznawanego przez claude tak aby copilot kompatybilnie też go rozpoznawał
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:26:17Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm checking whether the skill can live in `.claude/skills/project-analysis/` so Copilot picks it up too. Copilot's project skill locations seem to include `.claude/skills` alongside `.github/skills` and `.agents/skills`, though I'm not certain the CLI reads that path.
+
+I'm checking that `.claude/skills` is also read by Copilot, which seems to be the case alongside `.github/skills` and `.agents/skills`. I'll move the skill folder into `.claude/skills/project-analysis/` with a rename rather than recreating the files, and I'll make sure the parent directory exists first.
+</details></think>
+
+Przenoszę skill do `.claude/skills/project-analysis/`. Ta ścieżka jest czytana przez Claude Code, a Copilot też ją wykrywa jako katalog projektowy. Przenoszę sam katalog bez zmiany treści.
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:26:51Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="powershell"><details>
+<summary>Tool use: **powershell**</summary>
+
+Move skill folder to .claude/skills
+
+```powershell
+$root = "C:\Projects\sages-ai-code-open-1226"; if (Test-Path "$root\.claude\skills\project-analysis") { Write-Output "TARGET EXISTS" } else { New-Item -ItemType Directory -Force -Path "$root\.claude\skills" | Out-Null; Move-Item -Path "$root\.github\skills\project-analysis" -Destination "$root\.claude\skills\project-analysis"; Remove-Item -Path "$root\.github\skills" -Recurse -Force -ErrorAction SilentlyContinue }; Get-ChildItem -Recurse -File "$root\.claude\skills\project-analysis" | Select-Object -ExpandProperty FullName; Test-Path "$root\.github\skills"
+```
+
+**Result:**
+
+```text
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\SKILL.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analysis-catalog.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\workflow-steps.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\analiza-statyczna.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\baza-danych.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\dokumentacja.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\historia-git.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\kontekst-mapa.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\przeplywy.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\analyses\uruchomienie.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\templates\handoff.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\templates\progress.md
+C:\Projects\sages-ai-code-open-1226\.claude\skills\project-analysis\references\templates\wyniki.md
+False
+<shellId: 667 completed with exit code 0>
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-02 15:26:56Z)**_
+
+<think><details><summary>Thought Process</summary>
+Relative links should still work, since the folder structure is unchanged, so that's settled. I think Copilot reads from .claude/skills, but I haven't confirmed that in this session, so I'll mention it as an unverified assumption.
+</details></think>
+
+Skill `project-analysis` jest gotowy i przeniesiony do `.claude/skills/project-analysis/`. Katalog `.github/skills/` usunąłem, bo nie było w nim nic innego.
+
+**Struktura:**
+- `SKILL.md`: główny workflow (kroki 0–6), tabela leniwego ładowania referencji i sekcja rozszerzania.
+- `references/analysis-catalog.md`: lista 7 analiz.
+- `references/workflow-steps.md`: kroki procesu.
+- `references/analyses/*.md`: checklisty dla każdej analizy (`kontekst-mapa`, `uruchomienie`, `baza-danych`, `historia-git`, `analiza-statyczna`, `przeplywy`, `dokumentacja`).
+- `references/templates/`: `handoff.md`, `progress.md`, `wyniki.md`.
+
+**Walidacja:** frontmatter jest poprawny, a wszystkie linki względne wskazują na istniejące pliki. Przeniesienie zachowało strukturę katalogów, więc linki nadal działają.
+
+**Zastrzeżenia:**
+- Nie sprawdziłem w tej sesji, czy Copilot faktycznie wczytuje `.claude/skills/`. Wiem, że ta lokalizacja jest czytana przez Claude Code. Zgodność z Copilotem warto potwierdzić, np. wywołując skill w Copilot CLI.
+- Katalog `analysis-catalog.md` wymienia narzędzia szerzej niż same checklisty (np. `madge`, `cloc`), więc przy pierwszym użyciu trzeba je dopasować.
+- Wcześniej wykonana analiza [mapa-tras-shop](/C:/Projects/sages-ai-code-open-1226/docs/analizy/2026-12-02_mapa-tras-shop.md) nie ma sufiksu `-draft`. Zgodnie z ustaleniem nowe handoffy będą go używać.
