@@ -9,13 +9,13 @@
 | Status | Draft |
 | Zakres | Minimalne use cases, model danych (baza PostgreSQL), założenia, otwarte decyzje |
 
-> Dokument powstał od zera. Nie opiera się na istniejącym kodzie legacy i nie definiuje kontraktów API ani kodu aplikacji.
+
 
 ---
 
 ## 1. Cel
 
-Nowy koszyk dla sklepu online firmy odzieżowej. Koszyk:
+Koszyk dla sklepu online firmy odzieżowej. Koszyk:
 
 - przechowuje warianty produktów (rozmiar, kolor) wraz z ilością,
 - utrzymuje cenę i dostępność w sposób przewidywalny (cena „zamrożona” na moment dodania, rezerwacja stanu w określonych sytuacjach),
