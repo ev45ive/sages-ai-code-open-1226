@@ -19,6 +19,21 @@ export type CartLineItem = {
   imageUrl: string
 }
 
+// Many components mount this hook at once; they share one merge request
+let mergeInFlight: Promise<void> | null = null
+
+function mergeGuestIntoAccount(): Promise<void> {
+  mergeInFlight ??= (async () => {
+    const guest = useCartStore.getState().items
+    if (!guest.length) return
+    const result = await mergeGuestCart(guest.map(({ productId, quantity }) => ({ productId, quantity })))
+    if (result.success) {
+      useCartStore.getState().applyMerge(guest.map((i) => i.productId), result.skipped)
+    }
+  })().finally(() => { mergeInFlight = null })
+  return mergeInFlight
+}
+
 export function useCart() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [dbItems, setDbItems] = useState<CartLineItem[]>([])
@@ -70,11 +85,7 @@ export function useCart() {
     if (!isLoggedIn) return
     let active = true
     async function load() {
-      const guest = useCartStore.getState().items
-      if (guest.length) {
-        const result = await mergeGuestCart(guest.map(({ productId, quantity }) => ({ productId, quantity })))
-        if (result.success) useCartStore.getState().clearCart()
-      }
+      await mergeGuestIntoAccount()
       if (active) await fetchDbCart()
     }
     load().catch(() => { if (active) setError('Nie udało się połączyć koszyka. Odśwież stronę.') })
@@ -105,7 +116,7 @@ export function useCart() {
     // Guest — limitacja BR-01 po stronie klienta
     const currentDistinct = new Set(guestItems.map((i) => i.productId))
     if (!currentDistinct.has(product.id) && currentDistinct.size >= 5) {
-      const msg = 'Osiągnięto limit pozycji dla konta standardowego (5). Usuń produkt lub przejdź na konto Premium.'
+      const msg = 'Osiągnięto limit pozycji w koszyku (5). Usuń produkt, aby dodać kolejny.'
       setError(msg)
       return { error: msg }
     }

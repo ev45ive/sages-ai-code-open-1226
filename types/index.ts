@@ -18,6 +18,13 @@ export type CartCookieItem = {
   quantity: number
 }
 
+export type CartSkipReason = 'limit' | 'unavailable' | 'missing'
+
+export type SkippedCartItem = {
+  productId: string
+  reason: CartSkipReason
+}
+
 // ─── Mock email ─────────────────────────────────────────
 
 export type MockEmail = {

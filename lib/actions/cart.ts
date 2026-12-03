@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { getSessionUser } from '@/lib/session'
-import type { CartCookieItem } from '@/types'
+import type { CartCookieItem, SkippedCartItem } from '@/types'
 
 const CART_LIMIT = 5 // BR-01: max 5 różnych produktów
 
@@ -93,9 +93,11 @@ export async function clearDbCart() {
 }
 
 // KOS-02: merge koszyka gościa po zalogowaniu
+// Account items always stay; guest items that do not fit are reported back, not dropped.
 export async function mergeGuestCart(items: CartCookieItem[]) {
+  const skipped: SkippedCartItem[] = []
   const user = await getSessionUser()
-  if (!user || items.length === 0) return { success: true }
+  if (!user) return { success: false, skipped }
 
   for (const item of items) {
     const existing = await db.cartItem.findUnique({
@@ -107,16 +109,33 @@ export async function mergeGuestCart(items: CartCookieItem[]) {
         where: { id: existing.id },
         data: { quantity: Math.max(existing.quantity, item.quantity) },
       })
-    } else {
-      const count = await db.cartItem.count({ where: { userId: user.id } })
-      if (count >= CART_LIMIT) break // BR-01: cicha blokada
-
-      await db.cartItem.create({
-        data: { userId: user.id, productId: item.productId, quantity: item.quantity },
-      }).catch(() => null) // ignoruj nieistniejące produkty
+      continue
     }
+
+    const product = await db.product.findUnique({ where: { id: item.productId } })
+    if (!product) {
+      skipped.push({ productId: item.productId, reason: 'missing' })
+      continue
+    }
+
+    // KAT-05: produkt niedostępny
+    if (product.stock === 0) {
+      skipped.push({ productId: item.productId, reason: 'unavailable' })
+      continue
+    }
+
+    // BR-01: limit 5 różnych produktów
+    const count = await db.cartItem.count({ where: { userId: user.id } })
+    if (count >= CART_LIMIT) {
+      skipped.push({ productId: item.productId, reason: 'limit' })
+      continue
+    }
+
+    await db.cartItem.create({
+      data: { userId: user.id, productId: item.productId, quantity: item.quantity },
+    })
   }
 
   revalidatePath('/cart')
-  return { success: true }
+  return { success: true, skipped }
 }
