@@ -1,6 +1,7 @@
 ---
 name: project-analysis
 description: Prowadzi interaktywną analizę projektu (zwłaszcza legacy bez dokumentacji) według ustalonego procesu - wybór metody, źródeł i zakresu, plik handoff z postępem, zapis wyników na bieżąco i decyzja o kolejnych krokach. Użyj, gdy użytkownik prosi o analizę, mapę terenu, przegląd architektury, schematu bazy, historii Git, przepływów lub dokumentowanie projektu.
+disable-model-invocation: true 
 ---
 
 # Analiza projektu (project-analysis)
