@@ -17,6 +17,16 @@ export class Header {
     await expect(this.page).toHaveURL(/\/login$/)
   }
 
+  async goToProfile() {
+    await this.banner.getByRole('link', { name: /👤/ }).click()
+    await expect(this.page).toHaveURL(/\/account\/profile$/)
+  }
+
+  async logout() {
+    await this.banner.getByRole('button', { name: 'Wyloguj' }).click()
+    await expect(this.page).toHaveURL(/\/login$/)
+  }
+
   async expectGuest() {
     await expect(this.banner.getByRole('link', { name: 'Zaloguj się' })).toBeVisible()
     await expect(this.banner.getByRole('link', { name: 'Zarejestruj' })).toBeVisible()

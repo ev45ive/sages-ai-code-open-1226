@@ -1,6 +1,7 @@
 import { test as base, expect } from 'playwright/test'
 import { Header } from './pages/header'
 import { LoginPage } from './pages/login-page'
+import { ProfilePage } from './pages/profile-page'
 
 export const TEST_USER = {
   email: 'test@shopeasy.pl',
@@ -13,6 +14,7 @@ export const PRODUCT_NAME = 'T-shirt bawełniany BasicTee'
 type Fixtures = {
   header: Header
   loginPage: LoginPage
+  profilePage: ProfilePage
 }
 
 export const test = base.extend<Fixtures>({
@@ -27,6 +29,9 @@ export const test = base.extend<Fixtures>({
   },
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page))
+  },
+  profilePage: async ({ page }, use) => {
+    await use(new ProfilePage(page))
   },
 })
 
