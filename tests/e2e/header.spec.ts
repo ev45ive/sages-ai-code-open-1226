@@ -1,11 +1,10 @@
-import { expect, test } from 'playwright/test'
+import { expect, test } from './fixtures'
 
-test('header shows logo and main navigation', async ({ page }) => {
+test('header shows logo and main navigation', async ({ page, header }) => {
   await page.goto('/')
 
-  const header = page.locator('header')
-  await expect(header).toBeVisible()
-  await expect(header.getByRole('link', { name: 'ShopEasy' })).toBeVisible()
-  await expect(header.getByRole('link', { name: 'Produkty' })).toBeVisible()
-  await expect(header.getByRole('link', { name: /Koszyk/ })).toBeVisible()
+  await expect(header.banner).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: 'ShopEasy' })).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: 'Produkty' })).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: /Koszyk/ })).toBeVisible()
 })

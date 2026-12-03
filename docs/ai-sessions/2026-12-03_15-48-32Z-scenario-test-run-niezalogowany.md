@@ -2590,3 +2590,1188 @@ The new spec covers the flow:
 The last step is the one that matters for the merge: the guest cart is kept in `localStorage` (`shopeasy-guest-cart`) and merged into the account cart on login. The spec asserts the product is present after login, but it doesn't check the quantity or whether the account cart already held the item before login.
 
 I ran it headed, since `playwright.config.ts` sets `headless: false`, and it reused the dev server already running on port 3000. The config's JSON reporter writes to `.workshop/e2e-results.json`, so that file may have changed.
+
+---
+
+_**User (2026-12-03 16:01:34Z)**_
+
+review created tests:
+- are locators user/a11y first style
+- should some locators be named
+- what could be fixtures?
+- is there good candidates for ui wiget harness or page objects here ?
+
+---
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:01:44Z)**_
+
+<think><details><summary>Thought Process</summary>
+The user wants a review, so I can answer directly and probably don't need a tool beyond re-reading the file, which I already have in context. Refactoring isn't what they asked for; I'll answer the questions and offer to apply changes. The product card locator relies on a `div` filter chain, which isn't very accessibility-first, and `getByRole('listitem')` or an article role might be better, but I haven't actually checked the ProductCard markup, so I should say that instead of assuming.
+
+I'm checking the locators in this spec: most are role- or label-based, but the product card uses a `div` filter chain and the header uses a raw `header` selector, which I could swap for a banner role. The "Zaloguj się" text shows up as both a nav link and a submit button, so each should be scoped to its own region.
+
+I'm weighing whether to split the page objects: a shared Header component and a ProductCard helper look worth it, while LoginPage and CartPage can wait since there are only two specs. The app has no test ids, so I'd stick with role-based locators rather than adding them unless something turns out to be ambiguous.
+</details></think>
+
+Short answers first, then details.
+
+**1. Are the locators user/a11y-first?**
+Mostly yes. The spec uses `getByRole`, `getByLabel`, and `getByText`, which match what a user sees. Two spots are weaker:
+- The product card lookup uses `page.locator('div').filter(...)` and `.last()`. That is structural and breaks if the markup changes. It should be anchored to a role, such as the card's list item or article, if the markup has one. I haven't verified that in `ProductCard.tsx` yet.
+- `page.locator('header')` in `header.spec.ts` and in my spec. The `<header>` element has the implicit `banner` role, so `page.getByRole('banner')` is the a11y-first form.
+
+**2. Should some locators be named?**
+Yes, for readability and to avoid ambiguity. "Zaloguj się" appears as both the nav link and the submit button, so scope each one to its region (`header` for the link, `getByRole('button')` for the submit). Assign the regions and the product card to named constants, for example `const nav = page.getByRole('banner')` and `const basicTee = page.getByRole(...)`. This makes the test read like the scenario.
+
+**3. What could be fixtures?**
+- **Logged-in or logged-out user:** a `loginAs(user)` helper or fixture. Using `storageState` would skip the login UI for tests that don't test login. Keep the UI login in this flow, since it is what's being tested.
+- **Clean guest cart:** the app has `/workshop/reset`, which clears the `shopeasy-guest-cart` localStorage key. An auto-run fixture could reset it before each test, so runs don't leak into each other.
+- **Test data:** the product name, price, and credentials are constants now. They could move to a fixture that reads them from one place or from env vars.
+
+**4. Good candidates for page objects or widget harnesses?**
+- **Header (widget harness):** used in both specs. Methods: `goToCart()`, `login()`/`logout()` links, `expectLoggedInAs(name)`. This is the strongest candidate.
+- **Product card (widget harness):** repeated in lists. A `ProductCard` object found by name, with `addToCart()`, would replace the fragile locator.
+- **LoginPage (page object):** `signIn(email, password)` wraps the two fills and the click. It is reusable for any login test.
+- **CartPage (page object):** `expectItem(name)`, `expectCount(n)`. Useful once there are cart tests beyond this one.
+
+I'd start with Header, ProductCard, and LoginPage. Two specs don't justify more than that. CartPage can wait until there are more cart tests.
+
+I can implement the locator fixes and the first harnesses if you want. First I'd check `ProductCard.tsx` to confirm which role the card uses.
+
+---
+
+_**User (2026-12-03 16:04:45Z)**_
+
+apply those
+
+---
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:04:48Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm checking the ProductCard markup first, then setting up page objects for Header, ProductCard, and LoginPage under tests/e2e/, with a shared fixtures file.
+
+I'm also thinking about updating header.spec.ts to use the header harness, since "apply those" seems to call for locator fixes in the spec. Before going further, I want to check the ProductCard component and the workshop reset page.
+</details></think>
+
+I'll check the `ProductCard` markup and the reset page first, so the harnesses use the real structure.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:04:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\components\products\ProductCard.tsx.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\components\products\ProductCard.tsx`
+
+**Result:**
+
+```
+'use client'
+
+import Link from 'next/link'
+import Image from 'next/image'
+import { useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { useCart } from '@/hooks/useCart'
+import { formatPrice } from '@/lib/format'
+
+interface Product {
+  id: string
+  slug: string
+  name: string
+  price: number
+  imageUrl: string
+  stock: number
+  category: { id: string; name: string; slug: string }
+}
+
+interface ProductCardProps {
+  product: Product
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  const { addItem, loading, error, clearError } = useCart()
+
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => clearError(), 3000)
+      return () => clearTimeout(timer)
+    }
+  }, [error, clearError])
+
+  const handleAddToCart = async () => {
+    await addItem(
+      {
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        stock: product.stock,
+        imageUrl: product.imageUrl || '',
+      },
+      1
+    )
+  }
+
+  return (
+    <div className="group rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+      <Link href={`/products/${product.slug}`} className="block">
+        <div className="aspect-square overflow-hidden bg-gray-100">
+          <Image
+            src={product.imageUrl || '/images/product.svg'}
+            alt={product.name}
+            width={600}
+            height={400}
+            unoptimized
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+          />
+        </div>
+      </Link>
+
+      <div className="p-4 flex flex-col flex-1 gap-2">
+        <div>
+          <Badge variant="secondary" className="text-xs mb-1">
+            {product.category.name}
+          </Badge>
+          <Link href={`/products/${product.slug}`}>
+            <h3 className="font-semibold text-gray-900 hover:text-blue-600 transition-colors
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:04:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\app\workshop\reset\page.tsx.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\app\workshop\reset\page.tsx`
+
+**Result:**
+
+```
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { useCartStore } from '@/store/cart'
+
+export default function ResetPage() {
+  const [status, setStatus] = useState('')
+  async function reset() {
+    const response = await fetch('/api/workshop/browser-reset', { method: 'POST' })
+    if (!response.ok) {
+      setStatus('Reset niedostępny. Sprawdź lokalne środowisko warsztatu.')
+      return
+    }
+    useCartStore.getState().clearCart()
+    localStorage.removeItem('shopeasy-guest-cart')
+    sessionStorage.removeItem('checkout_delivery')
+    setStatus('Przeglądarka i wiadomości zresetowane. Możesz wrócić do katalogu.')
+  }
+  return (
+    <main className="max-w-xl mx-auto p-8 space-y-4">
+      <h1 className="text-2xl font-bold">Reset przeglądarki ShopEasy</h1>
+      <p>
+        Najpierw zatrzymaj serwer, wykonaj reset bazy i ponownie uruchom aplikację. Ten krok usuwa
+        sesję, koszyk gościa, formularz dostawy i lokalne wiadomości.
+      </p>
+      <button className="rounded bg-blue-600 text-white px-4 py-2" onClick={reset}>
+        Wyczyść stan przeglądarki
+      </button>
+      <p role="status">{status}</p>
+      <Link href="/products" className="text-blue-600 underline">
+        Katalog produktów
+      </Link>
+    </main>
+  )
+}
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:03Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm weighing how to locate the product card, which is a plain div with no role. A heading-based approach doesn't reach up to the card in Playwright, so I'm leaning toward a class-based locator that filters for the card containing that heading.
+
+I'm settling on a `div.group` locator filtered by the product heading, since the card has no role of its own. I'll note that adding an `<article>` in the app would help, but I'm leaving app code alone. For resetting state, I don't want to hit the reset endpoint, so I'm planning a fixture that clears the guest cart key from localStorage before the test starts, without wiping it on later navigations.
+
+I'm setting up the page objects next: a Header class for the banner and navigation, a ProductCard helper that wraps the card locator with an add-to-cart action, and a LoginPage with a sign-in method. I'll put a shared test fixture in its own file with the guest cart cleanup and the header and login helpers. Then I'll switch the existing header spec over to the new fixture, since that's a small change.
+
+Writing the ProductCard class now...
+
+I'm writing the LoginPage class next, with a signIn method that fills the form fields and clicks the submit button, scoped by role so it doesn't collide with the header's login link.
+
+Writing the shared fixtures file now...
+
+I'm checking the test fixture next: the page override clears the guest cart key on the home page before each test, and the header spec already navigates to '/', so that should be fine. I'll keep the existing spec file name and then run the two specs along with a typecheck.
+
+I'm going to run the Playwright specs once the files are written, and maybe a lint pass if it's quick.
+</details></think>
+
+The product card is a plain `div` with no list or article role, so I'll scope it by its heading (`div.group` containing the product's `h3`). Now I'll create the page objects and a fixtures file.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:03Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\header.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\header.ts`
+
+```typescript
+import { expect, type Locator, type Page } from 'playwright/test'
+
+export class Header {
+  readonly banner: Locator
+
+  constructor(private readonly page: Page) {
+    this.banner = page.getByRole('banner')
+  }
+
+  async goToCart() {
+    await this.banner.getByRole('link', { name: /Koszyk/ }).click()
+    await expect(this.page).toHaveURL(/\/cart$/)
+  }
+
+  async goToLogin() {
+    await this.banner.getByRole('link', { name: 'Zaloguj się' }).click()
+    await expect(this.page).toHaveURL(/\/login$/)
+  }
+
+  async expectGuest() {
+    await expect(this.banner.getByRole('link', { name: 'Zaloguj się' })).toBeVisible()
+    await expect(this.banner.getByRole('link', { name: 'Zarejestruj' })).toBeVisible()
+  }
+
+  async expectLoggedInAs(name: string) {
+    await expect(this.banner.getByRole('link', { name: `👤 ${name}` })).toBeVisible()
+    await expect(this.banner.getByRole('button', { name: 'Wyloguj' })).toBeVisible()
+  }
+}
+```
+
+**Result:**
+
+```
+Parent directory does not exist
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:03Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\product-card.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\product-card.ts`
+
+```typescript
+import { expect, type Locator, type Page } from 'playwright/test'
+
+// The card has no list/article role, so it is located by its product heading.
+export class ProductCard {
+  readonly root: Locator
+  private readonly addToCartButton: Locator
+
+  constructor(page: Page, productName: string) {
+    this.root = page
+      .locator('div.group')
+      .filter({ has: page.getByRole('heading', { name: productName, exact: true }) })
+    this.addToCartButton = this.root.getByRole('button', { name: 'Dodaj do koszyka' })
+  }
+
+  async addToCart() {
+    await this.addToCartButton.click()
+  }
+
+  async expectVisible() {
+    await expect(this.root).toBeVisible()
+  }
+}
+```
+
+**Result:**
+
+```
+Parent directory does not exist
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:03Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\login-page.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\login-page.ts`
+
+```typescript
+import type { Page } from 'playwright/test'
+
+export class LoginPage {
+  constructor(private readonly page: Page) {}
+
+  async signIn(email: string, password: string) {
+    await this.page.getByLabel('E-mail').fill(email)
+    await this.page.getByLabel('Hasło').fill(password)
+    await this.page.getByRole('button', { name: 'Zaloguj się' }).click()
+  }
+}
+```
+
+**Result:**
+
+```
+Parent directory does not exist
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:03Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts`
+
+```typescript
+import { test as base, expect } from 'playwright/test'
+import { Header } from './pages/header'
+import { LoginPage } from './pages/login-page'
+
+export const TEST_USER = {
+  email: 'test@shopeasy.pl',
+  password: '[REDACTED:generic-password]',
+  name: 'Jan Testowy',
+}
+
+export const PRODUCT_NAME = 'T-shirt bawełniany BasicTee'
+
+type Fixtures = {
+  header: Header
+  loginPage: LoginPage
+}
+
+export const test = base.extend<Fixtures>({
+  // Each test starts with an empty guest cart (stored in localStorage).
+  page: async ({ page }, use) => {
+    await page.goto('/')
+    await page.evaluate(() => localStorage.removeItem('shopeasy-guest-cart'))
+    await use(page)
+  },
+  header: async ({ page }, use) => {
+    await use(new Header(page))
+  },
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page))
+  },
+})
+
+export { expect }
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts with 826 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:05Z)**_
+
+<think><details><summary>Thought Process</summary>
+I need a directory first, so I'll create it with PowerShell's New-Item, then recreate the three files.
+</details></think>
+
+The `pages` folder doesn't exist yet. I'll create it and then add the three page objects.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:21Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="powershell"><details>
+<summary>Tool use: **powershell**</summary>
+
+Create e2e pages directory
+
+```powershell
+New-Item -ItemType Directory -Force -Path 'C:\Projects\sages-ai-code-open-1226\tests\e2e\pages' | Out-Null; Test-Path 'C:\Projects\sages-ai-code-open-1226\tests\e2e\pages'
+```
+
+**Result:**
+
+```text
+True
+<shellId: 165 completed with exit code 0>
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:28Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\header.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\header.ts`
+
+```typescript
+import { expect, type Locator, type Page } from 'playwright/test'
+
+export class Header {
+  readonly banner: Locator
+
+  constructor(private readonly page: Page) {
+    this.banner = page.getByRole('banner')
+  }
+
+  async goToCart() {
+    await this.banner.getByRole('link', { name: /Koszyk/ }).click()
+    await expect(this.page).toHaveURL(/\/cart$/)
+  }
+
+  async goToLogin() {
+    await this.banner.getByRole('link', { name: 'Zaloguj się' }).click()
+    await expect(this.page).toHaveURL(/\/login$/)
+  }
+
+  async expectGuest() {
+    await expect(this.banner.getByRole('link', { name: 'Zaloguj się' })).toBeVisible()
+    await expect(this.banner.getByRole('link', { name: 'Zarejestruj' })).toBeVisible()
+  }
+
+  async expectLoggedInAs(name: string) {
+    await expect(this.banner.getByRole('link', { name: `👤 ${name}` })).toBeVisible()
+    await expect(this.banner.getByRole('button', { name: 'Wyloguj' })).toBeVisible()
+  }
+}
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\header.ts with 924 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:31Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\product-card.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\product-card.ts`
+
+```typescript
+import { expect, type Locator, type Page } from 'playwright/test'
+
+// The card has no list/article role, so it is located by its product heading.
+export class ProductCard {
+  readonly root: Locator
+  private readonly addToCartButton: Locator
+
+  constructor(page: Page, productName: string) {
+    this.root = page
+      .locator('div.group')
+      .filter({ has: page.getByRole('heading', { name: productName, exact: true }) })
+    this.addToCartButton = this.root.getByRole('button', { name: 'Dodaj do koszyka' })
+  }
+
+  async addToCart() {
+    await this.addToCartButton.click()
+  }
+
+  async expectVisible() {
+    await expect(this.root).toBeVisible()
+  }
+}
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\product-card.ts with 659 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:30Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\login-page.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\login-page.ts`
+
+```typescript
+import type { Page } from 'playwright/test'
+
+export class LoginPage {
+  constructor(private readonly page: Page) {}
+
+  async signIn(email: string, password: string) {
+    await this.page.getByLabel('E-mail').fill(email)
+    await this.page.getByLabel('Hasło').fill(password)
+    await this.page.getByRole('button', { name: 'Zaloguj się' }).click()
+  }
+}
+```
+
+**Result:**
+
+```
+Created file C:\Projects\sages-ai-code-open-1226\tests\e2e\pages\login-page.ts with 354 characters
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:37Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm switching to fixtures for the spec, so I need to replace the whole file body. Since the edit's old_str has to match exactly, I'll swap out the import and body in chunks rather than in one go.
+</details></think>
+
+Now I'll move the spec onto the fixtures and harnesses.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:40Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="edit"><details>
+<summary>Tool use: **edit**</summary>
+
+edit the file at C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts`
+
+```diff
+-import { expect, test } from 'playwright/test'
+-
+-const PRODUCT_NAME = 'T-shirt bawełniany BasicTee'
+-const USER_EMAIL = 'test@shopeasy.pl'
+-const USER_PASSWORD = '[REDACTED:generic-password]'
+-
+-test('guest adds product to cart, logs in and sees the product in cart', async ({ page }) => {
+-  await page.goto('/')
+-
+-  const header = page.locator('header')
+-  await expect(header.getByRole('link', { name: 'Zaloguj się' })).toBeVisible()
+-  await expect(header.getByRole('link', { name: 'Zarejestruj' })).toBeVisible()
+-
+-  await page.goto('/products')
+-  const productCard = page
+-    .locator('div')
+-    .filter({ has: page.getByText(PRODUCT_NAME, { exact: true }) })
+-    .filter({ has: page.getByRole('button', { name: 'Dodaj do koszyka' }) })
+-    .last()
+-  await productCard.getByRole('button', { name: 'Dodaj do koszyka' }).click()
+-
+-  await page.goto('/cart')
+-  await expect(page.getByText(PRODUCT_NAME)).toBeVisible()
+-
+-  await header.getByRole('link', { name: 'Zaloguj się' }).click()
+-  await expect(page).toHaveURL(/\/login$/)
+-  await page.getByLabel('E-mail').fill(USER_EMAIL)
+-  await page.getByLabel('Hasło').fill(USER_PASSWORD)
+-  await page.getByRole('button', { name: 'Zaloguj się' }).click()
+-
+-  await expect(page).toHaveURL(/\/$/)
+-  await expect(header.getByRole('button', { name: 'Wyloguj' })).toBeVisible()
+-
+-  await header.getByRole('link', { name: /Koszyk/ }).click()
+-  await expect(page).toHaveURL(/\/cart$/)
+-  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+-  await expect(page.getByText(PRODUCT_NAME)).toBeVisible()
+-})
++import { PRODUCT_NAME, TEST_USER, expect, test } from './fixtures'
++import { ProductCard } from './pages/product-card'
++
++test('guest adds product to cart, logs in and sees the product in cart', async ({
++  page,
++  header,
++  loginPage,
++}) => {
++  await header.expectGuest()
++
++  await page.goto('/products')
++  await new ProductCard(page, PRODUCT_NAME).addToCart()
++
++  await page.goto('/cart')
++  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
++  await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible()
++
++  await header.goToLogin()
++  await loginPage.signIn(TEST_USER.email, TEST_USER.password)
++
++  await expect(page).toHaveURL(/\/$/)
++  await header.expectLoggedInAs(TEST_USER.name)
++
++  await header.goToCart()
++  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
++  await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible()
++})
+```
+
+**Result:**
+
+```
+File C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts updated with changes.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="create"><details>
+<summary>Tool use: **create**</summary>
+
+create a new file at C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts`
+
+```typescript
+import { expect, test } from './fixtures'
+
+test('header shows logo and main navigation', async ({ page, header }) => {
+  await page.goto('/')
+
+  await expect(header.banner).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: 'ShopEasy' })).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: 'Produkty' })).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: /Koszyk/ })).toBeVisible()
+})
+```
+
+**Result:**
+
+```
+Path already exists
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:42Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm noting that the header spec already exists and needs an edit to replace its content. I'm also checking that the cart heading's `expect` comes from the fixtures file, which is fine. In the guest-cart spec, the `page.goto('/products')` call is fine too, since the fixture has already navigated to the home page.
+</details></think>
+
+`header.spec.ts` already exists, so I'll edit it in place.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:46Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="edit"><details>
+<summary>Tool use: **edit**</summary>
+
+edit the file at C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts`
+
+```diff
+-import { expect, test } from 'playwright/test'
+-
+-test('header shows logo and main navigation', async ({ page }) => {
+-  await page.goto('/')
+-
+-  const header = page.locator('header')
+-  await expect(header).toBeVisible()
+-  await expect(header.getByRole('link', { name: 'ShopEasy' })).toBeVisible()
+-  await expect(header.getByRole('link', { name: 'Produkty' })).toBeVisible()
+-  await expect(header.getByRole('link', { name: /Koszyk/ })).toBeVisible()
+-})
++import { expect, test } from './fixtures'
++
++test('header shows logo and main navigation', async ({ page, header }) => {
++  await page.goto('/')
++
++  await expect(header.banner).toBeVisible()
++  await expect(header.banner.getByRole('link', { name: 'ShopEasy' })).toBeVisible()
++  await expect(header.banner.getByRole('link', { name: 'Produkty' })).toBeVisible()
++  await expect(header.banner.getByRole('link', { name: /Koszyk/ })).toBeVisible()
++})
+```
+
+**Result:**
+
+```
+File C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts updated with changes.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:05:49Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm checking the test helpers in use, `expectGuest`, `expectLoggedInAs`, and `header.banner`, and confirming the fixture's navigation to '/' works with both specs. I'll run the tests next, and I'm also verifying the guest-cart spec, which now matches the product heading exactly by role rather than text.
+
+Running the tests next to confirm the product name matches exactly.
+</details></think>
+
+Both specs now use the fixtures and harnesses. Running them.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:21Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="powershell"><details>
+<summary>Tool use: **powershell**</summary>
+
+Run refactored e2e specs
+
+```powershell
+npx playwright test tests/e2e/guest-cart-login.spec.ts tests/e2e/header.spec.ts 2>&1 | Select-Object -Last 60
+```
+
+**Result:**
+
+```text
+Running 2 tests using 1 worker
+
+  x  1 tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart (18.0s)
+  ok 2 tests\e2e\header.spec.ts:3:1 › header shows logo and main navigation (2.6s)
+
+
+  1) tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'T-shirt bawełniany BasicTee' })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'T-shirt bawełniany BasicTee' }) with timeout 15000ms
+      - waiting for getByRole('heading', { name: 'T-shirt bawełniany BasicTee' })
+
+
+      14 |   await page.goto('/cart')
+      15 |   await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+    > 16 |   await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible()
+         |                                                                   ^
+      17 |
+      18 |   await header.goToLogin()
+      19 |   await loginPage.signIn(TEST_USER.email, TEST_USER.password)
+        at C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts:16:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\guest-cart-login-guest-add-f0283-nd-sees-the-product-in-cart\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\guest-cart-login-guest-add-f0283-nd-sees-the-product-in-cart\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\guest-cart-login-guest-add-f0283-nd-sees-the-product-in-cart\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\guest-cart-login-guest-add-f0283-nd-sees-the-product-in-cart\
+… (output truncated)
+```
+
+Exit code: 1
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:24Z)**_
+
+<think><details><summary>Thought Process</summary>
+The guest cart item may not be using an h3 heading, so I'm wondering whether the cart page markup is different from what I assumed. The count heading matched, which suggests the cart has items, though the add might have failed if the fixture cleared localStorage. I'm going to check the cart page markup for the item name.
+</details></think>
+
+The cart count heading matched, but the product name isn't a heading on `/cart`. I'll check how the cart page renders item names and whether the add actually succeeded.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:26Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\app\(shop)\cart\page.tsx.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\app\(shop)\cart\page.tsx`
+
+**Result:**
+
+```
+'use client'
+
+import { useEffect } from 'react'
+import Link from 'next/link'
+import { useCart } from '@/hooks/useCart'
+import { useCartStore } from '@/store/cart'
+import { CartItem } from '@/components/cart/CartItem'
+import { CartSummary } from '@/components/cart/CartSummary'
+import { buttonVariants } from '@/components/ui/button'
+
+export default function CartPage() {
+  const { items, total, count, loading, error, removeItem, updateQty, formatPrice } = useCart()
+
+  // Rehydrate Zustand persist store on client mount
+  useEffect(() => {
+    useCartStore.persist.rehydrate()
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+        <p className="text-gray-500">Ładowanie koszyka...</p>
+      </div>
+    )
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+        <h1 className="text-2xl font-bold mb-4">Twój koszyk jest pusty</h1>
+        <p className="text-gray-500 mb-8">Dodaj produkty do koszyka, aby kontynuować zakupy.</p>
+        <Link href="/products" className={buttonVariants()}>
+          Przeglądaj produkty
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <h1 className="text-3xl font-bold mb-8">Koszyk ({count} szt.)</h1>
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+          {error}
+        </div>
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Cart items */}
+        <div className="lg:col-span-2 space-y-4">
+          {items.map((item) => (
+            <CartItem
+              key={item.productId}
+              item={item}
+              onRemove={removeItem}
+              onUpdateQty={updateQty}
+              formatPrice={formatPrice}
+            />
+          ))}
+        </div>
+        {/* Summary */}
+        <div>
+          <CartSummary total={total} count={count} formatPrice={formatPrice} />
+  
+… (output truncated)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:27Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\test-results\guest-cart-login-guest-add-f0283-nd-sees-the-product-in-cart\error-context.md.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\test-results\guest-cart-login-guest-add-f0283-nd-sees-the-product-in-cart\error-context.md`
+
+**Result:**
+
+````
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: guest-cart-login.spec.ts >> guest adds product to cart, logs in and sees the product in cart
+- Location: tests\e2e\guest-cart-login.spec.ts:4:1
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: getByRole('heading', { name: 'T-shirt bawełniany BasicTee' })
+Expected: visible
+Timeout: 15000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByRole('heading', { name: 'T-shirt bawełniany BasicTee' }) with timeout 15000ms
+  - waiting for getByRole('heading', { name: 'T-shirt bawełniany BasicTee' })
+
+```
+
+```yaml
+- banner:
+  - link "ShopEasy":
+    - /url: /
+  - navigation:
+    - link "Produkty":
+      - /url: /products
+    - link "🛒 Koszyk":
+      - /url: /cart
+    - link "Zaloguj się":
+      - /url: /login
+    - link "Zarejestruj":
+      - /url: /register
+- main:
+  - heading "Koszyk (1 szt.)" [level=1]
+  - img "T-shirt bawełniany BasicTee"
+  - paragraph: T-shirt bawełniany BasicTee
+  - paragraph: 49,99 zł / szt.
+  - button "Zmniejsz ilość" [disabled]: −
+  - text: "1"
+  - button "Zwiększ ilość": +
+  - paragraph: 49,99 zł
+  - button "Usuń produkt": Usuń
+  - heading "Podsumowanie" [level=2]
+  - text: Produkty (1 szt.) 49,99 zł Dostawa obliczana przy kasie
+  - separator
+  - text: Łącznie 49,99 zł
+  - link "Przejdź do kasy":
+    - /url: /checkout/delivery
+- contentinfo:
+  - paragraph: © 2026 ShopEasy · Sklep demonstracyjny
+  - paragraph:
+    - 'link "📬 Debug: Skrzynka e-mail"':
+      - /url: /debug/emails
+- alert
+```
+
+# Test source
+
+```ts
+  1  | import { PRODUCT_NAME, TEST_USER, expect, test } from './fixtures'
+  2  | import { ProductCard } from './pages/product-card'
+  3  | 
+  4  | test('guest adds product to cart, logs in and sees the product in cart', async ({
+  5  |   page,
+  6  |   header,
+  7  |   loginPage,
+  8  | }) => {
+  9  |   await he
+… (output truncated)
+````
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:31Z)**_
+
+<think><details><summary>Thought Process</summary>
+I see the test failed because my assertion was wrong, not the add-to-cart flow: the product name sits in a paragraph inside CartItem, not in a heading. The original spec already used getByText, so I'll switch the check to an exact getByText match on the product name. I'm also weighing whether to pull that lookup into a CartPage page object, as the earlier review suggested.
+
+I'm keeping the fix at spec level, using an exact getByText match on the product name, plus a heading lookup for the cart title.
+</details></think>
+
+The add worked. The cart renders the product name as a `<p>` inside `CartItem`, not a heading, so my assertion was wrong. I'll switch those two checks to `getByText` with `exact: true`.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:34Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="edit"><details>
+<summary>Tool use: **edit**</summary>
+
+edit the file at C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts.
+
+Path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts`
+
+```diff
+-  await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible()
+-
+-  await header.goToLogin()
+-  await loginPage.signIn(TEST_USER.email, TEST_USER.password)
+-
+-  await expect(page).toHaveURL(/\/$/)
+-  await header.expectLoggedInAs(TEST_USER.name)
+-
+-  await header.goToCart()
+-  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+-  await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible()
+-})
++  await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
++
++  await header.goToLogin()
++  await loginPage.signIn(TEST_USER.email, TEST_USER.password)
++
++  await expect(page).toHaveURL(/\/$/)
++  await header.expectLoggedInAs(TEST_USER.name)
++
++  await header.goToCart()
++  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
++  await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
++})
+```
+
+**Result:**
+
+```
+File C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts updated with changes.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:53Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="powershell"><details>
+<summary>Tool use: **powershell**</summary>
+
+Re-run e2e specs after assertion fix
+
+```powershell
+npx playwright test tests/e2e/guest-cart-login.spec.ts tests/e2e/header.spec.ts 2>&1 | Select-Object -Last 30
+```
+
+**Result:**
+
+```text
+Running 2 tests using 1 worker
+
+  ok 1 tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart (5.9s)
+  ok 2 tests\e2e\header.spec.ts:3:1 › header shows logo and main navigation (2.3s)
+
+  2 passed (10.4s)
+<shellId: 167 completed with exit code 0>
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:06:57Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm noting that the test-results folder came from the failed run and is a generated artifact. I want to check whether it's gitignored, which is a quick check, and then I'll mention it in a brief reply.
+</details></think>
+
+I applied the review changes. Both specs pass (2 passed, 10.4s).
+
+**What changed**
+- **Locators:** `header.spec.ts` now uses the `banner` role instead of `page.locator('header')`. The product card is found by its `h3` heading inside `div.group`, instead of the old `div` filter chain. The card has no list or article role, so this is the closest a11y-first option. Adding `<article>` to `ProductCard.tsx` would be cleaner, but I left app code alone.
+- **Page objects (new in `tests/e2e/pages/`):**
+  - `header.ts`: `Header` with `goToCart()`, `goToLogin()`, `expectGuest()`, `expectLoggedInAs(name)`.
+  - `product-card.ts`: `ProductCard` with `addToCart()`.
+  - `login-page.ts`: `LoginPage` with `signIn(email, password)`.
+- **Fixtures (`tests/e2e/fixtures.ts`):** provide `header` and `loginPage`. Each test starts with an empty guest cart: the `page` fixture removes `shopeasy-guest-cart` from localStorage after loading `/`. Test user and product name are constants there.
+- **Specs:** both specs import from `./fixtures` and use the harnesses.
+
+**One fix during the run:** the first run failed because I asserted the product name as a heading on `/cart`. The cart renders it as a `<p>` in `CartItem`, so the assertion now uses `getByText(PRODUCT_NAME, { exact: true })`. The add-to-cart step had worked.
+
+**Not done:** I didn't add a `CartPage` object, since only one spec touches the cart. The failed run also wrote `test-results/`, which I didn't clean up. Check whether it's gitignored before committing.
+
+---
+
+_**User (2026-12-03 16:09:44Z)**_
+
+update [e2e.md](file:///c%3A/Projects/sages-ai-code-open-1226/.claude/rules/e2e.md) rules to use those practices in future tests
+
+---
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:09:48Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md`
+
+**Result:**
+
+```
+---
+paths:
+  - "tests/**"
+  - "playwright.config.ts"
+---
+
+# E2E (Playwright)
+
+Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
+
+- Konfiguracja: [playwright.config.ts](../../playwright.config.ts): `testDir: ./tests/e2e`, `workers: 1`, `baseURL` `http://localhost:3000`, przeglądarka Chromium (bundled, `headless: false`), serwer `npm run dev` (`reuseExistingServer: true`).
+- Wyniki: `.workshop/e2e-results.json`; ślady i zrzuty przy błędach (`test-results/`, `playwright-report/` są w `.gitignore`).
+- Fakt: katalog `tests/` obecnie nie istnieje; brak skryptu `test` w `package.json`.
+- Dane testowe: użytkownik `test@shopeasy.pl` / `[REDACTED:generic-password]` (konto aktywne, `emailVerified: true`), źródło: [seed.ts](../../prisma/seed.ts) (blok „Testowy użytkownik”, ok. linia 215). Seed uruchamiasz `npm run seed` (skrypt `tsx prisma/seed.ts`, [package.json](../../package.json)). Seed czyści tabelę `user` i ponownie tworzy użytkowników.
+- Schemat bazy: [schema.prisma](../../prisma/schema.prisma) (SQLite).
+- TODO: konwencja nazw plików `*.spec.ts`, reset stanu (`app/api/workshop/browser-reset`).
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:09:54Z)**_
+
+<think><details><summary>Thought Process</summary>
+The rules file still says tests/ doesn't exist, but it does now, so the update has to reflect that. The reset-state TODO is also resolved, since the fixture now clears localStorage. I'll keep it concise and in Polish, using the "Fakt" style from the rules file, and only include what I've actually verified.
+</details></think>
+
+Aktualizuję reguły: katalog `tests/` już istnieje, a fixtures, page objects i locatory mają konkretne konwencje.
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:09:59Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="edit"><details>
+<summary>Tool use: **edit**</summary>
+
+edit the file at C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md`
+
+```diff
+-- Fakt: katalog `tests/` obecnie nie istnieje; brak skryptu `test` w `package.json`.
++- Fakt: brak skryptu `test` w `package.json`; uruchamiasz `npx playwright test <ścieżka>`.
++- Struktura: [tests/e2e/](../../tests/e2e/) zawiera `*.spec.ts`, [fixtures.ts](../../tests/e2e/fixtures.ts) (`test`, `expect`, stałe `TEST_USER`, `PRODUCT_NAME`) i `pages/` (page objects / harnessy).
++
++## Konwencje
++
++- Locatory a11y-first: `getByRole`, `getByLabel`, `getByText(..., { exact: true })`. Nie używaj `page.locator('div')`, selektorów CSS ani `.last()` do szukania elementów.
++- Region strony nazwany: nagłówek przez `page.getByRole('banner')` (np. `Header.banner`), nie `page.locator('header')`.
++- Powtarzające się elementy opakowuj w widget/page object (np. [header.ts](../../tests/e2e/pages/header.ts), [product-card.ts](../../tests/e2e/pages/product-card.ts), [login-page.ts](../../tests/e2e/pages/login-page.ts)). Obiekt przyjmuje `page` w konstruktorze i udostępnia metody akcji oraz `expect*`.
++- Asercje w page object używają `expect` z `playwright/test`; spec nie powinien zawierać surowych selektorów, gdy istnieje obiekt.
++- Specy importują `test` i `expect` z `./fixtures`, a nie z `playwright/test`, żeby dostać fixtures.
++- Fixtures: `header` i `loginPage` są dostarczane przez `test.extend`. Fixture `page` czyści `shopeasy-guest-cart` z localStorage po wejściu na `/`, więc każdy test startuje z pustym koszykiem gościa.
++- Karta produktu nie ma roli listy ani artykułu: lokalizuj ją przez nagłówek produktu (`div.group` z `h3`). Jeśli dodasz `<article>` do `ProductCard.tsx`, zmień lokalizator na `getByRole('article')`.
++- Nazwy plików: `*.spec.ts` w `tests/e2e/`; page objects w `tests/e2e/pages/` w kebab-case.
+```
+
+**Result:**
+
+```
+File C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md updated with changes.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:10:02Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="edit"><details>
+<summary>Tool use: **edit**</summary>
+
+edit the file at C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md.
+
+Path: `C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md`
+
+```diff
+-- TODO: konwencja nazw plików `*.spec.ts`, reset stanu (`app/api/workshop/browser-reset`).
++- Reset stanu: strona [app/workshop/reset](../../app/workshop/reset/page.tsx) wywołuje `/api/workshop/browser-reset` i czyści `shopeasy-guest-cart`. Fixture `page` robi tylko czyszczenie localStorage; pełny reset bazy wymaga seeda.
++- TODO: reset bazy przed całym runem (kiedy potrzebny), testy koszyka (`CartPage`) poza tym flow.
+```
+
+**Result:**
+
+```
+File C:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md updated with changes.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-03 16:10:05Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm confirming the spec file is short and fine, and checking that the page objects and reset page it references actually exist, which they do. The "npx playwright test" note was already verified, and the claim that the reset page clears the guest cart is backed by the code.
+</details></think>
+
+Zaktualizowałem [e2e.md](C:/Projects/sages-ai-code-open-1226/.claude/rules/e2e.md). Usunąłem nieaktualną informację, że `tests/` nie istnieje, i dopisałem sekcję „Konwencje”:
+
+- **Locatory a11y-first:** `getByRole`, `getByLabel`, `getByText(..., { exact: true })`. Bez selektorów CSS, `div` i `.last()`.
+- **Nazwane regiony:** nagłówek przez `getByRole('banner')`.
+- **Page objects:** powtarzalne elementy w `tests/e2e/pages/`, z metodami akcji i `expect*`.
+- **Fixtures:** specy importują `test` i `expect` z `./fixtures`. Fixture `page` czyści `shopeasy-guest-cart`, więc każdy test startuje z pustym koszykiem gościa.
+- **Karta produktu:** lokalizowana przez nagłówek, bo nie ma roli listy ani artykułu. Jeśli dodamy `<article>`, trzeba zmienić lokalizator.
+- **Nazewnictwo:** `*.spec.ts`, pliki page objects w kebab-case.
+
+W sekcji „TODO” zostały reset bazy przed runem (pełny reset wymaga seeda) i `CartPage` dla kolejnych testów koszyka. Nie zmieniałem kodu testów ani aplikacji.
