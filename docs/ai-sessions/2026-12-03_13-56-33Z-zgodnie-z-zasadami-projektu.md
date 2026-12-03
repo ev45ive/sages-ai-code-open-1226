@@ -3980,3 +3980,11 @@ Dodałem rekomendację rozszerzenia z formatowaniem przy zapisie oraz `.gitattri
 - `git status` pokazuje więcej zmodyfikowanych plików (82) niż `git diff` (61). Założenie: nadwyżka to pliki, w których zmieniły się tylko końce linii; po `git add` powinny zniknąć z listy.
 
 Niczego nie commitowałem. Proponuję dwa commity: konfigurację (pliki zasad, hooki, skrypty, dokumentacja) i samo formatowanie. Sprawa śledzonych plików w `docs/ai-sessions/` nadal czeka na Twoją decyzję, więc nie dodawaj ich przez `git add .`.
+
+---
+
+_**User (2026-12-03 15:31:08Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-open-1226\.mcp.json in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+niech hooks wykonują się tylko na zmianach w kodzie (ts,tsx,html,css) a nie po każdej zmianie
