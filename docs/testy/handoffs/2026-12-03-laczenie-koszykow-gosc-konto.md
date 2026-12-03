@@ -50,8 +50,6 @@
 - **B2 (krok 6): ilość nie łączy się po przekroczeniu limitu.** Świeca: konto ×2, gość ×4, wynik ×2. Przyczyna z kodu: `break` w `lib/actions/cart.ts:112` przerywa pętlę na Ekspresie, więc dalsze pozycje, także już obecne na koncie, nie są przetwarzane. Wynik zależy od kolejności dodawania.
 - **B3 (krok 6): cicha utrata pozycji ponad limit.** Ekspres odrzucony bez komunikatu i usunięty z koszyka gościa.
 
-- **Korekta do B1 (po teście):** hipoteza o nieaktualnych `productId` po ponownym seedzie jest słaba, bo `prisma/seed.ts` nadaje stałe identyfikatory `product-<slug>`. Możliwe byłyby tylko pozycje zapisane przy innym schemacie identyfikatorów (Założenie, niesprawdzone). Przyczyna B1 pozostaje nieznana.
-
 ## Obserwacje poboczne
 - Link „Koszyk” w nagłówku nie pokazuje licznika.
 - Zalogowany użytkownik na stronie głównej nadal widzi przycisk „Zarejestruj się”.

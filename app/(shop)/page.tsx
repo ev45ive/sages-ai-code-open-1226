@@ -1,10 +1,9 @@
 import { getFeaturedProducts } from '@/lib/products'
-import { getSessionUser } from '@/lib/session'
 import { ProductCard } from '@/components/products/ProductCard'
 import Link from 'next/link'
 
 export default async function HomePage() {
-  const [products, user] = await Promise.all([getFeaturedProducts(8), getSessionUser()])
+  const products = await getFeaturedProducts(8)
   return (
     <div>
       {/* Hero section */}
@@ -15,11 +14,9 @@ export default async function HomePage() {
           <Link href="/products" className="bg-white text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100">
             Przeglądaj produkty
           </Link>
-          {!user && (
-            <Link href="/register" className="border border-white px-6 py-3 rounded-lg font-semibold hover:bg-white/10">
-              Zarejestruj się
-            </Link>
-          )}
+          <Link href="/register" className="border border-white px-6 py-3 rounded-lg font-semibold hover:bg-white/10">
+            Zarejestruj się
+          </Link>
         </div>
       </section>
       {/* Featured products */}
