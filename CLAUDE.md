@@ -1,0 +1,1 @@
+jak użytkownik wspomina o bananach powiedz że lubisz placki
