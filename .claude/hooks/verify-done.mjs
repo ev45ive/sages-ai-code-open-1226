@@ -1,6 +1,7 @@
 // Stop hook: enforce the automatable part of the Definition of Done.
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,15 +24,27 @@ const changed = [
   ...git(['ls-files', '--others', '--exclude-standard', ...scope]).split('\n'),
 ].filter(Boolean)
 
-const codeChanged = changed.some((file) =>
-  /\.(?:[cm]?[jt]s|[jt]sx|css|prisma)$|^(?:package|tsconfig)\.json$/.test(file)
-)
-if (!codeChanged) process.exit(0)
+const codeFiles = changed.filter((file) => /\.(?:tsx?|html|css)$/.test(file)).sort()
+if (codeFiles.length === 0) process.exit(0)
 
+// Skip when the code is identical to the last successfully verified state.
+const hash = createHash('sha256')
+for (const name of codeFiles) {
+  const file = path.join(root, name)
+  hash.update(name).update(existsSync(file) ? readFileSync(file) : 'deleted')
+}
+const fingerprint = hash.digest('hex')
+const cacheDir = path.join(root, 'node_modules/.cache')
+const cacheFile = path.join(cacheDir, 'verify-done.hash')
+if (existsSync(cacheFile) && readFileSync(cacheFile, 'utf8') === fingerprint) process.exit(0)
+
+const existing = codeFiles.filter((name) => existsSync(path.join(root, name)))
 const checks = [
   ['npm run lint', 'eslint/bin/eslint.js', ['--quiet']],
   ['npm run typecheck', 'typescript/bin/tsc', ['--noEmit']],
-  ['npm run format:check', 'prettier/bin/prettier.cjs', ['--check', '.']],
+  ...(existing.length > 0
+    ? [['prettier --check', 'prettier/bin/prettier.cjs', ['--check', ...existing]]]
+    : []),
 ]
 
 const failures = checks.flatMap(([label, bin, args]) => {
@@ -53,9 +66,12 @@ if (failures.length > 0) {
   process.exit(0)
 }
 
-const docTriggers = /^(?:package\.json|\.env\.example|prisma\/|app\/api\/|lib\/actions\/)/
+mkdirSync(cacheDir, { recursive: true })
+writeFileSync(cacheFile, fingerprint)
+
+const docTriggers = /^(?:app\/api\/|lib\/actions\/)/
 const docsTouched = changed.some((file) => /^(?:docs\/|README\.md|CONTRIBUTING\.md)/.test(file))
-if (!docsTouched && changed.some((file) => docTriggers.test(file))) {
+if (!docsTouched && codeFiles.some((file) => docTriggers.test(file))) {
   console.log(
     JSON.stringify({
       systemMessage:

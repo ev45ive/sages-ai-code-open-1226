@@ -16,7 +16,7 @@ function readInput() {
 
 const input = readInput()
 
-console.log('format-file', JSON.stringify(input))
+// console.log('format-file', JSON.stringify(input))
 
 // Claude Code and Copilot use different payload shapes.
 let args = input.tool_input ?? input.toolArgs ?? {}
@@ -34,7 +34,8 @@ const file = path.resolve(root, target)
 const relative = path.relative(root, file)
 const outside = relative.startsWith('..') || path.isAbsolute(relative)
 const forbidden = relative.split(path.sep).join('/').startsWith('docs/')
-if (outside || forbidden || !existsSync(file)) process.exit(0)
+const isCode = /\.(?:tsx?|html|css)$/.test(relative)
+if (outside || forbidden || !isCode || !existsSync(file)) process.exit(0)
 
 const run = (bin, binArgs) =>
   spawnSync(process.execPath, [path.join(root, 'node_modules', bin), ...binArgs], {

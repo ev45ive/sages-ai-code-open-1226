@@ -12,6 +12,6 @@
 | Typy | `npm run typecheck` |
 | Dane testowe | `npm run seed` |
 
-- Hooki ([.claude/settings.json](../settings.json), skrypty w [.claude/hooks/](../hooks)): po edycji pliku Prettier i ESLint, na końcu pracy lint, typecheck, format:check i przypomnienie o dokumentacji.
+- Hooki ([.claude/settings.json](../settings.json), skrypty w [.claude/hooks/](../hooks)): działają tylko dla `ts`, `tsx`, `html`, `css`. Po edycji pliku: Prettier (i ESLint dla `ts`/`tsx`). Na końcu pracy, gdy kod zmienił się od ostatniej udanej weryfikacji: lint, typecheck, Prettier na zmienionych plikach i przypomnienie o dokumentacji.
 - Komendy modyfikujące środowisko lub bazę (`install`, `seed`, `workshop:setup`, `prisma db push`) tylko za zgodą użytkownika.
 - Testy E2E: Playwright ([playwright.config.ts](../../playwright.config.ts), `testDir: ./tests/e2e`). Fakt: katalog `tests/` obecnie nie istnieje; brak skryptu `test` w `package.json`.
