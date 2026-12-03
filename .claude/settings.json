@@ -23,6 +23,7 @@
       "PowerShell(npx prisma:*)",
       "PowerShell(git commit:*)",
       "PowerShell(git push:*)"
-    ]
+    ],
+    "allow": []
   }
 }
