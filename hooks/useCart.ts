@@ -14,7 +14,7 @@ import { formatPrice } from '@/lib/format'
 export type CartLineItem = {
   productId: string
   name: string
-  price: number       // grosze
+  price: number // grosze
   quantity: number
   imageUrl: string
 }
@@ -38,9 +38,15 @@ export function useCart() {
     let active = true
     fetch('/api/auth/session', { cache: 'no-store' })
       .then((res) => res.json())
-      .then((session) => { if (active) setIsLoggedIn(!!session.user) })
-      .catch(() => { if (active) setError('Nie udało się sprawdzić sesji. Odśwież stronę.') })
-    return () => { active = false }
+      .then((session) => {
+        if (active) setIsLoggedIn(!!session.user)
+      })
+      .catch(() => {
+        if (active) setError('Nie udało się sprawdzić sesji. Odśwież stronę.')
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   // Pobierz DB koszyk dla zalogowanego
@@ -51,13 +57,19 @@ export function useCart() {
       if (!res.ok) throw new Error('Nie udało się pobrać koszyka.')
       const rows = await res.json()
       setDbItems(
-        rows.map((r: { productId: string; product: { name: string; price: number; imageUrl: string }; quantity: number }) => ({
-          productId: r.productId,
-          name: r.product.name,
-          price: r.product.price,
-          quantity: r.quantity,
-          imageUrl: r.product.imageUrl,
-        }))
+        rows.map(
+          (r: {
+            productId: string
+            product: { name: string; price: number; imageUrl: string }
+            quantity: number
+          }) => ({
+            productId: r.productId,
+            name: r.product.name,
+            price: r.product.price,
+            quantity: r.quantity,
+            imageUrl: r.product.imageUrl,
+          })
+        )
       )
     } catch {
       setError('Nie udało się pobrać koszyka. Odśwież stronę.')
@@ -72,13 +84,19 @@ export function useCart() {
     async function load() {
       const guest = useCartStore.getState().items
       if (guest.length) {
-        const result = await mergeGuestCart(guest.map(({ productId, quantity }) => ({ productId, quantity })))
+        const result = await mergeGuestCart(
+          guest.map(({ productId, quantity }) => ({ productId, quantity }))
+        )
         if (result.success) useCartStore.getState().clearCart()
       }
       if (active) await fetchDbCart()
     }
-    load().catch(() => { if (active) setError('Nie udało się połączyć koszyka. Odśwież stronę.') })
-    return () => { active = false }
+    load().catch(() => {
+      if (active) setError('Nie udało się połączyć koszyka. Odśwież stronę.')
+    })
+    return () => {
+      active = false
+    }
   }, [isLoggedIn, fetchDbCart])
 
   // Unifikacja — zwróć właściwe items w zależności od stanu logowania
@@ -105,12 +123,19 @@ export function useCart() {
     // Guest — limitacja BR-01 po stronie klienta
     const currentDistinct = new Set(guestItems.map((i) => i.productId))
     if (!currentDistinct.has(product.id) && currentDistinct.size >= 5) {
-      const msg = 'Osiągnięto limit pozycji dla konta standardowego (5). Usuń produkt lub przejdź na konto Premium.'
+      const msg =
+        'Osiągnięto limit pozycji dla konta standardowego (5). Usuń produkt lub przejdź na konto Premium.'
       setError(msg)
       return { error: msg }
     }
 
-    guestAdd({ productId: product.id, name: product.name, price: product.price, quantity, imageUrl: product.imageUrl })
+    guestAdd({
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      quantity,
+      imageUrl: product.imageUrl,
+    })
     return { success: true }
   }
 

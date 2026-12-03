@@ -29,7 +29,10 @@ export function CartSummary({ total, count, formatPrice }: CartSummaryProps) {
         <span>{formatPrice(total)}</span>
       </div>
 
-      <Link href="/checkout/delivery" className={buttonVariants({ className: 'w-full justify-center' })}>
+      <Link
+        href="/checkout/delivery"
+        className={buttonVariants({ className: 'w-full justify-center' })}
+      >
         Przejdź do kasy
       </Link>
     </div>

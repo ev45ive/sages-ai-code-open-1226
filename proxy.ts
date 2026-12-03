@@ -10,9 +10,7 @@ export function proxy(req: NextRequest) {
 
   const session = decodeSession(req.cookies.get(SESSION_COOKIE)?.value)
   if (!session) {
-    return NextResponse.redirect(
-      new URL(`/login?next=${encodeURIComponent(pathname)}`, req.url)
-    )
+    return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, req.url))
   }
 
   return NextResponse.next()

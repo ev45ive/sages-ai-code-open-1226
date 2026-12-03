@@ -17,7 +17,10 @@ export async function POST(req: NextRequest) {
 
   const existing = await db.user.findUnique({ where: { email } })
   if (existing) {
-    return NextResponse.json({ error: 'Ten adres e-mail jest już zarejestrowany.' }, { status: 409 })
+    return NextResponse.json(
+      { error: 'Ten adres e-mail jest już zarejestrowany.' },
+      { status: 409 }
+    )
   }
 
   const passwordHash = await bcrypt.hash(password, 12)

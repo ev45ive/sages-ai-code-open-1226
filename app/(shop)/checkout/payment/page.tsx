@@ -4,7 +4,12 @@ import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CardPaymentSchema, BlikSchema, type CardPaymentInput, type BlikInput } from '@/lib/validations/checkout'
+import {
+  CardPaymentSchema,
+  BlikSchema,
+  type CardPaymentInput,
+  type BlikInput,
+} from '@/lib/validations/checkout'
 import { createOrder } from '@/lib/actions/checkout'
 import { useCart } from '@/hooks/useCart'
 import { Button } from '@/components/ui/button'
@@ -18,8 +23,12 @@ function subscribeDelivery(listener: () => void) {
   window.addEventListener('storage', listener)
   return () => window.removeEventListener('storage', listener)
 }
-function getDeliverySnapshot() { return sessionStorage.getItem('checkout_delivery') }
-function getServerDeliverySnapshot(): undefined { return undefined }
+function getDeliverySnapshot() {
+  return sessionStorage.getItem('checkout_delivery')
+}
+function getServerDeliverySnapshot(): undefined {
+  return undefined
+}
 
 export default function PaymentPage() {
   const router = useRouter()
@@ -28,13 +37,21 @@ export default function PaymentPage() {
   const [selectedTab, setSelectedTab] = useState<PaymentTab>('CARD')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [paymentError, setPaymentError] = useState<string | null>(null)
-  const deliveryRaw = useSyncExternalStore(subscribeDelivery, getDeliverySnapshot, getServerDeliverySnapshot)
+  const deliveryRaw = useSyncExternalStore(
+    subscribeDelivery,
+    getDeliverySnapshot,
+    getServerDeliverySnapshot
+  )
   const deliveryMethod = useMemo<DeliveryMethod | null>(() => {
     if (!deliveryRaw) return null
     try {
       const stored = JSON.parse(deliveryRaw)
-      return DELIVERY_OPTIONS.some((option) => option.id === stored.deliveryMethod) ? stored.deliveryMethod : null
-    } catch { return null }
+      return DELIVERY_OPTIONS.some((option) => option.id === stored.deliveryMethod)
+        ? stored.deliveryMethod
+        : null
+    } catch {
+      return null
+    }
   }, [deliveryRaw])
   const deliveryCost = DELIVERY_OPTIONS.find((option) => option.id === deliveryMethod)?.cost ?? 0
 
@@ -63,7 +80,9 @@ export default function PaymentPage() {
     return () => clearInterval(interval)
   }, [router])
 
-  const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0')
+  const minutes = Math.floor(timeLeft / 60)
+    .toString()
+    .padStart(2, '0')
   const seconds = (timeLeft % 60).toString().padStart(2, '0')
   const isUrgent = timeLeft < 2 * 60
 
@@ -117,7 +136,9 @@ export default function PaymentPage() {
       {/* Countdown timer */}
       <div
         className={`flex items-center gap-2 mb-6 px-4 py-3 rounded-lg font-semibold text-lg ${
-          isUrgent ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+          isUrgent
+            ? 'bg-red-50 text-red-600 border border-red-200'
+            : 'bg-amber-50 text-amber-700 border border-amber-200'
         }`}
       >
         <span>⏱</span>
@@ -165,11 +186,7 @@ export default function PaymentPage() {
 
             {/* CARD form */}
             {selectedTab === 'CARD' && (
-              <form
-                id="card-form"
-                onSubmit={handleSubmitCard(submitPayment)}
-                className="space-y-4"
-              >
+              <form id="card-form" onSubmit={handleSubmitCard(submitPayment)} className="space-y-4">
                 <div className="space-y-1">
                   <Label htmlFor="cardName">Imię i nazwisko na karcie</Label>
                   <Input
@@ -229,11 +246,7 @@ export default function PaymentPage() {
 
             {/* BLIK form */}
             {selectedTab === 'BLIK' && (
-              <form
-                id="blik-form"
-                onSubmit={handleSubmitBlik(submitPayment)}
-                className="space-y-4"
-              >
+              <form id="blik-form" onSubmit={handleSubmitBlik(submitPayment)} className="space-y-4">
                 <div className="space-y-1">
                   <Label htmlFor="blikCode">Kod BLIK</Label>
                   <Input
@@ -300,9 +313,7 @@ export default function PaymentPage() {
               <span>{formatPrice(total + deliveryCost)}</span>
             </div>
 
-            <p className="text-xs text-gray-500 mt-3">
-              * Cena zawiera dostawę.
-            </p>
+            <p className="text-xs text-gray-500 mt-3">* Cena zawiera dostawę.</p>
           </div>
         </div>
       </div>

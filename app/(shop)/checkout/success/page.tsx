@@ -53,10 +53,7 @@ export default async function CheckoutSuccessPage({
         >
           Wróć do sklepu
         </Link>
-        <Link
-          href="/account/orders"
-          className="px-6 py-3 border rounded-lg hover:bg-gray-100"
-        >
+        <Link href="/account/orders" className="px-6 py-3 border rounded-lg hover:bg-gray-100">
           Moje zamówienia
         </Link>
       </div>

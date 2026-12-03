@@ -16,7 +16,9 @@ export default function DebugEmailsPage() {
       </div>
 
       {emails.length === 0 ? (
-        <p className="text-gray-500 text-sm">Brak wiadomości. Zarejestruj się lub zresetuj hasło.</p>
+        <p className="text-gray-500 text-sm">
+          Brak wiadomości. Zarejestruj się lub zresetuj hasło.
+        </p>
       ) : (
         <div className="space-y-4">
           {[...emails].reverse().map((email) => (

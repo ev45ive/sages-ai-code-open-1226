@@ -27,7 +27,13 @@ export function decodeSession(raw: string | undefined, now = Date.now()): Sessio
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString())
     if (!Number.isFinite(session.expiresAt) || session.expiresAt <= now) return null
-    if (!session.user || ['id', 'email', 'name'].some((key) => typeof session.user[key] !== 'string' || !session.user[key])) return null
+    if (
+      !session.user ||
+      ['id', 'email', 'name'].some(
+        (key) => typeof session.user[key] !== 'string' || !session.user[key]
+      )
+    )
+      return null
     return session as SessionCookie
   } catch {
     return null

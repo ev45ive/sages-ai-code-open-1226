@@ -12,7 +12,11 @@ interface SearchParams {
   inStock?: string
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
   const params = await searchParams
   const [categories, result] = await Promise.all([
     getCategories(),
@@ -22,7 +26,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       query: params.q,
       page: params.page ? parseInt(params.page) : 1,
       inStock: params.inStock === '1' ? true : undefined,
-    })
+    }),
   ])
 
   // Build prev/next page URLs
@@ -50,10 +54,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </Suspense>
       <p className="text-gray-500 mt-4 mb-6">Znaleziono {result.total} produktów</p>
       {result.items.length === 0 ? (
-        <p className="text-center py-12 text-gray-500">Brak produktów spełniających kryteria wyszukiwania.</p>
+        <p className="text-center py-12 text-gray-500">
+          Brak produktów spełniających kryteria wyszukiwania.
+        </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {result.items.map(product => (
+          {result.items.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
@@ -62,13 +68,21 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       {result.totalPages > 1 && (
         <div className="flex justify-center gap-4 mt-8">
           {result.hasPrev && (
-            <Link href={buildPageUrl(result.page - 1)} className="px-4 py-2 border rounded hover:bg-gray-100">
+            <Link
+              href={buildPageUrl(result.page - 1)}
+              className="px-4 py-2 border rounded hover:bg-gray-100"
+            >
               ← Poprzednia
             </Link>
           )}
-          <span className="px-4 py-2">Strona {result.page} z {result.totalPages}</span>
+          <span className="px-4 py-2">
+            Strona {result.page} z {result.totalPages}
+          </span>
           {result.hasNext && (
-            <Link href={buildPageUrl(result.page + 1)} className="px-4 py-2 border rounded hover:bg-gray-100">
+            <Link
+              href={buildPageUrl(result.page + 1)}
+              className="px-4 py-2 border rounded hover:bg-gray-100"
+            >
               Następna →
             </Link>
           )}

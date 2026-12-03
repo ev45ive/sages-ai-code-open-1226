@@ -25,14 +25,18 @@ const log = (step, message) => console.log(`[${step}] ${message}`)
 function run(commandLine) {
   const result = spawnSync(commandLine, { stdio: 'inherit', shell: true })
   if (result.status !== 0) {
-    console.error(`Krok nie powiódł się: ${commandLine}. Napraw błąd i uruchom ponownie npm run workshop:setup.`)
+    console.error(
+      `Krok nie powiódł się: ${commandLine}. Napraw błąd i uruchom ponownie npm run workshop:setup.`
+    )
     process.exit(result.status ?? 1)
   }
 }
 
 // 1. Plik .env z szablonu; SESSION_SECRET generowany tylko gdy brak lub jest za krótki.
 function ensureEnv() {
-  const base = existsSync(envPath) ? readFileSync(envPath, 'utf8') : readFileSync(examplePath, 'utf8')
+  const base = existsSync(envPath)
+    ? readFileSync(envPath, 'utf8')
+    : readFileSync(examplePath, 'utf8')
   const current = base.match(/^SESSION_SECRET="?([^"\n]*)"?$/m)?.[1] ?? ''
   if (existsSync(envPath) && current.length >= 32) return log('env', '.env już istnieje, pomijam')
 

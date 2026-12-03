@@ -21,7 +21,10 @@ export async function POST(req: NextRequest) {
   }
 
   if (resetToken.expiresAt < new Date()) {
-    return NextResponse.json({ error: 'Link do resetowania hasła wygasł. Wygeneruj nowy.' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'Link do resetowania hasła wygasł. Wygeneruj nowy.' },
+      { status: 400 }
+    )
   }
 
   const passwordHash = await bcrypt.hash(password, 12)

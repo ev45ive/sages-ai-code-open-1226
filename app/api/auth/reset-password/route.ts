@@ -15,7 +15,10 @@ export async function POST(req: NextRequest) {
   const { email } = parsed.data
 
   // Zawsze zwracamy sukces — nie ujawniamy czy email istnieje (security)
-  const SUCCESS = { success: true, message: 'Jeśli konto istnieje, wyślemy link do resetowania hasła.' }
+  const SUCCESS = {
+    success: true,
+    message: 'Jeśli konto istnieje, wyślemy link do resetowania hasła.',
+  }
 
   const user = await db.user.findUnique({ where: { email } })
   if (!user) return NextResponse.json(SUCCESS)

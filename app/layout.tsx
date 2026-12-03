@@ -1,22 +1,19 @@
-import type { Metadata } from "next";
-import "./globals.css";
+import type { Metadata } from 'next'
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: "ShopEasy",
-  description: "Sklep demonstracyjny — fikcyjne produkty i lokalne płatności.",
-};
+  title: 'ShopEasy',
+  description: 'Sklep demonstracyjny — fikcyjne produkty i lokalne płatności.',
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="pl"
-      className="h-full antialiased"
-    >
+    <html lang="pl" className="h-full antialiased">
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
-  );
+  )
 }

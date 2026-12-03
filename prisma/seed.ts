@@ -8,7 +8,14 @@ import { fileURLToPath } from 'node:url'
 const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const configuredUrl = process.env.DATABASE_URL ?? ''
 const targetFile = resolve(configuredUrl.replace(/^file:/, ''))
-if (process.env.WORKSHOP_MODE !== 'true' || !configuredUrl.startsWith('file:') || ![resolve(workspaceRoot, 'workshop.db'), resolve(workspaceRoot, '.workshop/integration.db')].includes(targetFile)) {
+if (
+  process.env.WORKSHOP_MODE !== 'true' ||
+  !configuredUrl.startsWith('file:') ||
+  ![
+    resolve(workspaceRoot, 'workshop.db'),
+    resolve(workspaceRoot, '.workshop/integration.db'),
+  ].includes(targetFile)
+) {
   throw new Error('Seed obsługuje wyłącznie bazy w tym lokalnym workspace warsztatu.')
 }
 
@@ -80,8 +87,7 @@ async function main() {
     {
       name: 'Mysz gamingowa SwiftClick 8K',
       slug: 'mysz-swiftclick-8k',
-      description:
-        'Mysz optyczna 8000 DPI, 6 programowalnych przycisków, RGB, przewód w oplocie.',
+      description: 'Mysz optyczna 8000 DPI, 6 programowalnych przycisków, RGB, przewód w oplocie.',
       price: 19999,
       stock: 20,
       categoryId: electronics.id,
@@ -172,14 +178,22 @@ async function main() {
   ]
 
   for (const product of products) {
-    await db.product.create({ data: { ...product, id: `product-${product.slug}`, imageUrl: '/images/product.svg' } })
+    await db.product.create({
+      data: { ...product, id: `product-${product.slug}`, imageUrl: '/images/product.svg' },
+    })
   }
 
   // Warianty rozmiaru dla t-shirta
   const tshirt = await db.product.findUniqueOrThrow({ where: { slug: 'tshirt-basictee' } })
   for (const size of ['XS', 'S', 'M', 'L', 'XL']) {
     await db.productVariant.create({
-      data: { id: `variant-tshirt-${size}`, productId: tshirt.id, label: 'Rozmiar', value: size, stock: 10 },
+      data: {
+        id: `variant-tshirt-${size}`,
+        productId: tshirt.id,
+        label: 'Rozmiar',
+        value: size,
+        stock: 10,
+      },
     })
   }
 
@@ -187,7 +201,13 @@ async function main() {
   const sneakers = await db.product.findUniqueOrThrow({ where: { slug: 'sneakersy-urbanrun-pro' } })
   for (const size of ['38', '39', '40', '41', '42', '43', '44']) {
     await db.productVariant.create({
-      data: { id: `variant-sneakers-${size}`, productId: sneakers.id, label: 'Rozmiar EU', value: size, stock: 0 },
+      data: {
+        id: `variant-sneakers-${size}`,
+        productId: sneakers.id,
+        label: 'Rozmiar EU',
+        value: size,
+        stock: 0,
+      },
     })
   }
 

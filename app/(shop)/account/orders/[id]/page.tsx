@@ -11,11 +11,7 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Anulowane',
 }
 
-export default async function OrderDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const order = await getOrderDetail(id)
   if (!order) notFound()
@@ -57,8 +53,7 @@ export default async function OrderDetailPage({
             {order.items.map((item) => (
               <div key={item.id} className="flex justify-between text-sm">
                 <span>
-                  {item.productName}{' '}
-                  <span className="text-gray-400">× {item.quantity}</span>
+                  {item.productName} <span className="text-gray-400">× {item.quantity}</span>
                 </span>
                 <span className="font-medium">{formatPrice(item.price * item.quantity)}</span>
               </div>

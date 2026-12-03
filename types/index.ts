@@ -31,7 +31,6 @@ export type MockEmail = {
 // ─── Płatność ───────────────────────────────────────────
 
 export type PaymentResult =
-  | { success: true; transactionId: string }
-  | { success: false; code: string; message: string }
+  { success: true; transactionId: string } | { success: false; code: string; message: string }
 
 export type PaymentMockMode = 'normal' | 'always_fail' | 'always_timeout'

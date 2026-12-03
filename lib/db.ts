@@ -6,7 +6,9 @@ const globalForPrisma = global as typeof globalThis & { prisma?: PrismaClient }
 
 function createClient() {
   const configured = process.env.DATABASE_URL ?? 'file:./workshop.db'
-  const url = configured.startsWith('file:./') ? `file:${resolve(configured.slice(5)).replaceAll('\\', '/')}` : configured
+  const url = configured.startsWith('file:./')
+    ? `file:${resolve(configured.slice(5)).replaceAll('\\', '/')}`
+    : configured
   const adapter = new PrismaBetterSqlite3({ url })
   return new PrismaClient({ adapter })
 }

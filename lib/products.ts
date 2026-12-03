@@ -3,11 +3,11 @@ import type { Prisma } from '@prisma/client'
 
 export type ProductFilters = {
   categorySlug?: string
-  priceMin?: number   // grosze
-  priceMax?: number   // grosze
+  priceMin?: number // grosze
+  priceMax?: number // grosze
   inStock?: boolean
   sort?: 'name_asc' | 'price_asc' | 'price_desc' | 'newest'
-  query?: string      // full-text search (KAT-03, min 2 znaki)
+  query?: string // full-text search (KAT-03, min 2 znaki)
   page?: number
   perPage?: number
 }
@@ -63,10 +63,13 @@ export async function getProducts(filters: ProductFilters = {}) {
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
-    sort === 'name_asc' ? { name: 'asc' }
-    : sort === 'price_asc' ? { price: 'asc' }
-    : sort === 'price_desc' ? { price: 'desc' }
-    : { id: 'desc' } // newest
+    sort === 'name_asc'
+      ? { name: 'asc' }
+      : sort === 'price_asc'
+        ? { price: 'asc' }
+        : sort === 'price_desc'
+          ? { price: 'desc' }
+          : { id: 'desc' } // newest
 
   const [items, total] = await Promise.all([
     db.product.findMany({

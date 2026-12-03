@@ -72,25 +72,16 @@ export function ProductCard({ product }: ProductCardProps) {
           </Link>
         </div>
 
-        <p className="text-lg font-bold text-blue-600 mt-auto">
-          {formatPrice(product.price)}
-        </p>
+        <p className="text-lg font-bold text-blue-600 mt-auto">{formatPrice(product.price)}</p>
 
-        {error && (
-          <p className="text-xs text-red-600 bg-red-50 rounded px-2 py-1">{error}</p>
-        )}
+        {error && <p className="text-xs text-red-600 bg-red-50 rounded px-2 py-1">{error}</p>}
 
         {product.stock === 0 ? (
           <Badge variant="destructive" className="self-start">
             Niedostępny
           </Badge>
         ) : (
-          <Button
-            size="sm"
-            className="w-full"
-            disabled={loading}
-            onClick={handleAddToCart}
-          >
+          <Button size="sm" className="w-full" disabled={loading} onClick={handleAddToCart}>
             {loading ? 'Dodawanie…' : 'Dodaj do koszyka'}
           </Button>
         )}

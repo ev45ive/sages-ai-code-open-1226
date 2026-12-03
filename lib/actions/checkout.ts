@@ -31,7 +31,10 @@ export async function createOrder(params: CreateOrderParams) {
   // Waliduj adres
   const addrParsed = AddressSchema.safeParse(params.address)
   if (!addrParsed.success) {
-    return { error: 'Nieprawidłowe dane adresu.', fieldErrors: addrParsed.error.flatten().fieldErrors }
+    return {
+      error: 'Nieprawidłowe dane adresu.',
+      fieldErrors: addrParsed.error.flatten().fieldErrors,
+    }
   }
 
   // Pobierz koszyk
@@ -84,7 +87,7 @@ export async function createOrder(params: CreateOrderParams) {
         create: cartItems.map((i) => ({
           productId: i.productId,
           productName: i.product.name, // snapshot
-          price: i.product.price,       // snapshot
+          price: i.product.price, // snapshot
           quantity: i.quantity,
         })),
       },

@@ -6,7 +6,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 export interface CartItem {
   productId: string
   name: string
-  price: number   // grosze
+  price: number // grosze
   quantity: number
   imageUrl: string
 }
@@ -31,9 +31,7 @@ export const useCartStore = create<CartState>()(
           if (existing) {
             return {
               items: s.items.map((i) =>
-                i.productId === item.productId
-                  ? { ...i, quantity: i.quantity + item.quantity }
-                  : i
+                i.productId === item.productId ? { ...i, quantity: i.quantity + item.quantity } : i
               ),
             }
           }
@@ -45,15 +43,12 @@ export const useCartStore = create<CartState>()(
 
       updateQuantity: (productId, quantity) =>
         set((s) => ({
-          items: s.items.map((i) =>
-            i.productId === productId ? { ...i, quantity } : i
-          ),
+          items: s.items.map((i) => (i.productId === productId ? { ...i, quantity } : i)),
         })),
 
       clearCart: () => set({ items: [] }),
 
-      total: () =>
-        get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+      total: () => get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
     }),
     {
       name: 'shopeasy-guest-cart',

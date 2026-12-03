@@ -36,7 +36,10 @@ export async function POST(req: NextRequest) {
   // REG-03: wymaga aktywacji e-mail
   if (!user.emailVerified) {
     return NextResponse.json(
-      { error: 'Konto nie zostało aktywowane. Sprawdź skrzynkę e-mail i kliknij link weryfikacyjny.' },
+      {
+        error:
+          'Konto nie zostało aktywowane. Sprawdź skrzynkę e-mail i kliknij link weryfikacyjny.',
+      },
       { status: 403 }
     )
   }

@@ -14,8 +14,18 @@ import type { z } from 'zod'
 type DeliveryMethod = 'COURIER' | 'PARCEL_LOCKER'
 
 const DELIVERY_OPTIONS = [
-  { id: 'COURIER' as DeliveryMethod, label: 'Kurier DHL', sublabel: '1–2 dni robocze', price: 1499 },
-  { id: 'PARCEL_LOCKER' as DeliveryMethod, label: 'Paczkomat InPost', sublabel: '2–3 dni robocze', price: 999 },
+  {
+    id: 'COURIER' as DeliveryMethod,
+    label: 'Kurier DHL',
+    sublabel: '1–2 dni robocze',
+    price: 1499,
+  },
+  {
+    id: 'PARCEL_LOCKER' as DeliveryMethod,
+    label: 'Paczkomat InPost',
+    sublabel: '2–3 dni robocze',
+    price: 999,
+  },
 ]
 
 function formatPrice(grosze: number) {
@@ -82,9 +92,7 @@ export default function DeliveryPage() {
               <div className="space-y-1">
                 <Label htmlFor="street">Ulica i numer</Label>
                 <Input id="street" {...register('street')} placeholder="ul. Kwiatowa 12/5" />
-                {errors.street && (
-                  <p className="text-red-500 text-sm">{errors.street.message}</p>
-                )}
+                {errors.street && <p className="text-red-500 text-sm">{errors.street.message}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -98,18 +106,14 @@ export default function DeliveryPage() {
                 <div className="space-y-1">
                   <Label htmlFor="city">Miasto</Label>
                   <Input id="city" {...register('city')} placeholder="Warszawa" />
-                  {errors.city && (
-                    <p className="text-red-500 text-sm">{errors.city.message}</p>
-                  )}
+                  {errors.city && <p className="text-red-500 text-sm">{errors.city.message}</p>}
                 </div>
               </div>
 
               <div className="space-y-1">
                 <Label htmlFor="phone">Telefon</Label>
                 <Input id="phone" {...register('phone')} placeholder="+48 600 000 000" />
-                {errors.phone && (
-                  <p className="text-red-500 text-sm">{errors.phone.message}</p>
-                )}
+                {errors.phone && <p className="text-red-500 text-sm">{errors.phone.message}</p>}
               </div>
 
               <input type="hidden" {...register('country')} />
@@ -173,7 +177,9 @@ export default function DeliveryPage() {
                     <span className="text-gray-700">
                       {item.name} × {item.quantity}
                     </span>
-                    <span className="font-medium">{cartFormatPrice(item.price * item.quantity)}</span>
+                    <span className="font-medium">
+                      {cartFormatPrice(item.price * item.quantity)}
+                    </span>
                   </div>
                 ))}
               </div>
