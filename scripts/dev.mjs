@@ -31,7 +31,7 @@ process.argv = [
   '--hostname',
   '127.0.0.1',
   '--port',
-  '3100',
+  '3000',
   ...process.argv.slice(2),
 ]
 await import('../node_modules/next/dist/bin/next')

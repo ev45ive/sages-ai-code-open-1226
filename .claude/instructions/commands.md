@@ -5,7 +5,7 @@
 | Cel | Komenda |
 |-----|---------|
 | Przygotowanie środowiska i bazy (idempotentne) | `npm run workshop:setup` |
-| Dev (domyślnie port 3100, `-- --port N` nadpisuje) | `npm run dev` |
+| Dev (domyślnie port 3000, `-- --port N` nadpisuje) | `npm run dev` |
 | Build / start | `npm run build` / `npm run start` |
 | Lint | `npm run lint` (poprawki: `npm run lint:fix`) |
 | Format (Prettier) | `npm run format` / `npm run format:check` |

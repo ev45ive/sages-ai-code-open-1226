@@ -32,7 +32,7 @@ Wymagania: Node.js 20+ i npm.
    npm run dev -- --port 3000
    ```
 
-   Skrypt `dev` domyślnie używa portu 3100, a argument `--port` nadpisuje go.
+   Skrypt `dev` domyślnie używa portu 3000, a argument `--port` nadpisuje go.
 
 ## Weryfikacja w przeglądarce
 
