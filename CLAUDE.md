@@ -53,7 +53,7 @@ Alias importów: `@/*` → katalog główny ([tsconfig.json](tsconfig.json)).
 | [prisma/](prisma) | `schema.prisma`, `seed.ts` |
 | [scripts/](scripts) | `dev.mjs`, `workshop-setup.mjs` |
 | [docs/](docs) | Dokumentacja (patrz niżej) |
-| [.claude/skills/](.claude/skills) | Skille projektu: `project-analysis`, `project-docs` |
+| [.claude/skills/](.claude/skills) | Skille projektu: `project-analysis`, `project-docs`, `scenario-test-run` |
 | [.claude/rules/](.claude/rules) | Reguły ładowane warunkowo (patrz niżej) |
 
 ### Konwencje nazewnicze (wg stanu repo)
@@ -120,6 +120,7 @@ Nowy obszar = nowy plik `.claude/rules/<obszar>.md` z frontmatter `paths:` + wie
 | Instalacja / uruchomienie lokalne | [README.md](README.md) |
 | Dokumentowanie zmiany (create/update/audit) | skill `project-docs` ([SKILL.md](.claude/skills/project-docs/SKILL.md)) |
 | Analiza legacy / mapa terenu | skill `project-analysis` ([SKILL.md](.claude/skills/project-analysis/SKILL.md)) |
+| Semi-manualny test scenariusza w przeglądarce, handoff testowy | skill `scenario-test-run` ([SKILL.md](.claude/skills/scenario-test-run/SKILL.md)); handoffy w `docs/testy/handoffs/` (katalog roboczy, tworzony przez skill) |
 | Zmienne środowiskowe | [.env.example](.env.example) (tylko nazwy i opisy) |
 | Specyfikacja funkcji | `docs/specs/<plik>` — tylko wskazany przez użytkownika |
 
