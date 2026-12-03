@@ -25,6 +25,11 @@ Szczegóły: [references/workflow.md](references/workflow.md).
 5. Odczyt i weryfikacja: rozdziel akcje po polu `actor`, stan UI sprawdź przez `readPage`.
 6. Zamknięcie: wynik kryteriów akceptacji, otwarte pytania, błędy.
 
+## Dane testowe
+- Testowy użytkownik: `test@shopeasy.pl` / `Test1234!` (konto aktywne, bez weryfikacji e-mail).
+- Źródło: [prisma/seed.ts](../../../prisma/seed.ts), blok „Testowy użytkownik” (ok. linia 215). Seed tworzy użytkownika o `id: 'user-workshop'`, imię „Jan Testowy”.
+- Odtworzenie danych: `npm run seed` (czyści tabelę `user` i tworzy ją ponownie).
+
 ## Pliki
 | Co | Gdzie |
 |----|-------|

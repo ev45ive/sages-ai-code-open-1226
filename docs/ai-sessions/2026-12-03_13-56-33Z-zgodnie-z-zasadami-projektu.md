@@ -6420,3 +6420,80 @@ I removed the temporary file and the test cache.
 - I haven't tested automatic triggering inside Claude Code or Copilot.
 - The changes to both hook scripts and [commands.md](.claude/instructions/commands.md) are uncommitted.
 - `settings.json` has no `if` rule from me. If you want `js` and `jsx` too, the filter in both scripts needs to include them.
+
+---
+
+_**User (2026-12-03 15:54:18Z)**_
+
+if script errors can hook stop current session - confinue:false
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-03 15:54:26Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./scripts/dev.mjs` pattern `3000|3100`
+
+```text
+34:  '3000',
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-03 15:54:31Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./README.md` pattern `3100`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-03 15:54:36Z)**_
+
+**Yes.** A hook can stop the whole session by printing JSON with `continue: false` and exiting with code `0`:
+
+```json
+{ "continue": false, "stopReason": "Hook script failed: <message>" }
+```
+
+| Hook result | Effect |
+|---|---|
+| Script crashes (exit `1`) | Non-blocking error, the session **continues** |
+| Exit `2` | stderr goes back to Claude; it doesn't end the session |
+| `{"decision": "block"}` | In `Stop`, forces Claude to keep working |
+| `{"continue": false}` | Claude **stops completely**; overrides `decision` |
+
+`stopReason` is shown to you, not to Claude. This comes from my knowledge of the [hooks documentation](https://code.claude.com/docs/en/hooks); I haven't re-checked or tested it here.
+
+## Change to the scripts
+
+Add this right after the imports in both hooks:
+
+```js
+function stopSession(error) {
+  console.log(
+    JSON.stringify({
+      continue: false,
+      stopReason: `Błąd skryptu hooka: ${error?.message ?? error}`,
+    })
+  )
+  process.exit(0) // JSON output is only processed on exit code 0.
+}
+
+process.on('uncaughtException', stopSession)
+```
+
+## Limits
+
+- **Script errors only:** lint, type and formatting failures should stay as they are, so Claude gets the chance to fix them.
+- **Silent failures:** if `git` or a tool binary fails to start, `spawnSync` doesn't throw. Check `result.error` and call `stopSession(result.error)`. In `verify-done`, a failing `git` currently looks like "no changes".
+- **Not caught:** a syntax error, a failed import or a missing script file fails before the handler exists, so the session continues.
+- **Timeouts:** a hook killed by its timeout can't print anything.
+- **Copilot:** I haven't confirmed that it honors `continue: false`.
+
+**Recommendation:** use it in `verify-done`, where a broken script means nothing gets verified. For `format-file`, I'd only report the error, because a formatting glitch shouldn't end your session.
+
+Should I add it to `verify-done` only, or to both?
