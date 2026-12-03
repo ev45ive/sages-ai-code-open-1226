@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint:fix": "eslint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "seed": "tsx prisma/seed.ts",
     "workshop:setup": "node scripts/workshop-setup.mjs",
     "typecheck": "tsc --noEmit"
@@ -48,6 +51,7 @@
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
+    "eslint-config-prettier": "^10.1.9",
     "playwright": "^1.61.1",
     "prettier": "^3.10.2",
     "prisma": "^7.8.0",

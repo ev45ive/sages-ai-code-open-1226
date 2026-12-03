@@ -1,7 +1,8 @@
 {
-    "recommendations": [
-        "anthropic.claude-code",
-        "GitHub.copilot", 
-        "GitHub.copilot-chat"
-    ]
+  "recommendations": [
+    "anthropic.claude-code",
+    "GitHub.copilot",
+    "GitHub.copilot-chat",
+    "esbenp.prettier-vscode"
+  ]
 }

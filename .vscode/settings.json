@@ -1,4 +1,8 @@
 {
-    "specstory.autoSave.enabled": true,
-    "specstory.cloudSync.enabled": "always"
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "[markdown]": { "editor.formatOnSave": false },
+  "[prisma]": { "editor.defaultFormatter": "Prisma.prisma" },
+  "specstory.autoSave.enabled": true,
+  "specstory.cloudSync.enabled": "always"
 }

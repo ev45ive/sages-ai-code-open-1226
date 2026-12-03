@@ -50,6 +50,9 @@ Wymagania: Node.js 20+ i npm.
 | `npm run seed` | Ponowne załadowanie danych testowych (czyści tabele) |
 | `npm run typecheck` | Sprawdzenie typów TypeScript |
 | `npm run lint` | Lint (ESLint) |
+| `npm run lint:fix` | Lint z automatycznymi poprawkami |
+| `npm run format` | Formatowanie kodu (Prettier) |
+| `npm run format:check` | Sprawdzenie formatowania |
 
 ## Rozwiązywanie problemów
 
