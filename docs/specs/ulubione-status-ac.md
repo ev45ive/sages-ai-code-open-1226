@@ -10,6 +10,7 @@ Legenda: ✅ spełnione · ❌ niespełnione · ⬜ nie sprawdzono
 | ID | Temat (skrót) | Status | Metoda i data | Dowód / uwagi |
 | --- | --- | --- | --- | --- |
 | K10 | Verify K10: favorites actions reject guest mutations without touching data | ✅ | test automatyczny (integration), bramka + mutacja + ac-verifier, 2026-12-04 | docs/factory/ulubione-f1/slices/K10.md; Uruchomiono `npm test -- -t "K10:"`: 1 plik zaliczony, 2 pominięte; 4 testy zaliczone, 13 pominiętych. Macierz w tests/integration/favorites.test.ts: - :56-60 odrzucenie addFavorite bez sesji, komunikat 'Zaloguj się, aby dodać do ulubionych.', tabela Favorite bez zmian (dokładnie 1 wiersz fav-other/fa) - :63-67 odrzucenie removeFavorite bez sesji, komunikat |
+| K12 | Verify K12: re-adding a favorite is idempotent without error | ✅ | test automatyczny (integration), bramka + mutacja + ac-verifier, 2026-12-04 | docs/factory/ulubione-f1/slices/K12.md; npm test -- -t "K12:" → 2 passed, 17 skipped (1 file passed). Claim matrix: tests/integration/favorites.test.ts:88,90 toStrictEqual({success:true}) for both the first and the repeated add, so no error is returned; :100-102 two concurrent adds both return {success:true}; :93,:103 getFavorites() toMatchObject([{productId:'fa'}]), and array matching requires ex |
 
 ## Obserwacje i warunki sprawdzenia
 
