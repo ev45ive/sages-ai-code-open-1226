@@ -1,7 +1,7 @@
 ---
 name: spec-writer
 description: Rola fabryki - szkicuje specyfikację funkcji i otwarte pytania (skill evolving-specs) bez zadawania pytań; decyzje produktowe zostawia jako pytania z rekomendacją. Uruchamiany przez scripts/factory/run.mjs spec.
-tools: Read, Glob, Grep, Write, Edit, Skill
+tools: Read, Glob, Grep, Write, Edit, Skill, StructuredOutput
 model: opus
 effort: high
 maxTurns: 60

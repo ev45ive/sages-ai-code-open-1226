@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Rola fabryki - implementuje jedno kryterium akceptacji (plaster) w worktree metodą RED-GREEN-REFACTOR, skill implementation w trybie fabryka. Uruchamiany przez scripts/factory/slice.mjs.
-tools: Read, Glob, Grep, Edit, Write, Bash, Skill, TodoWrite
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill, TodoWrite, StructuredOutput
 model: sonnet
 effort: high
 maxTurns: 150

@@ -1,7 +1,7 @@
 ---
 name: docs-writer
 description: Rola fabryki - na koniec fazy aktualizuje dokumentację projektu wg triggerów z katalogu project-docs (np. zmiana schematu, nowe akcje), bez pytań. Uruchamiany przez scripts/factory/run.mjs docs.
-tools: Read, Glob, Grep, Write, Edit, Bash, Skill
+tools: Read, Glob, Grep, Write, Edit, Bash, Skill, StructuredOutput
 model: sonnet
 effort: medium
 maxTurns: 40

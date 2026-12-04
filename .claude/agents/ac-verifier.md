@@ -1,7 +1,7 @@
 ---
 name: ac-verifier
 description: Rola fabryki - niezależnie weryfikuje, czy plaster spełnia całą treść kryterium akceptacji (macierz twierdzenie-test, review względem reguł obszarów); zwraca PASS, REJECT z uwagami albo BLOCKED. Uruchamiany przez scripts/factory/slice.mjs.
-tools: Read, Glob, Grep, Bash, Write, Edit, Skill
+tools: Read, Glob, Grep, Bash, Write, Edit, Skill, StructuredOutput
 model: opus
 effort: high
 maxTurns: 80

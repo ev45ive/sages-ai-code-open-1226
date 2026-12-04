@@ -1,7 +1,7 @@
 ---
 name: slice-planner
 description: Rola fabryki - z uzgodnionej specyfikacji tworzy technical design, plan weryfikacji, DAG plastrów (plan.json) i context pack na każde kryterium. Uruchamiany przez scripts/factory/run.mjs plan.
-tools: Read, Glob, Grep, Write, Edit, Skill, Bash
+tools: Read, Glob, Grep, Write, Edit, Skill, Bash, StructuredOutput
 model: opus
 effort: high
 maxTurns: 80
