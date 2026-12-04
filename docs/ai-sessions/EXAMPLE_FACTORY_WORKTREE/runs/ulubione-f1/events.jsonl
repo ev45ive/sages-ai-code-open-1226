@@ -1,0 +1,4 @@
+{"ts":"2026-12-04T16:27:59.013Z","event":"run-init","from":"main","fromSha":"d04764e"}
+{"ts":"2026-12-04T16:28:04.232Z","event":"agent-start","role":"spec-writer","k":"","attempt":1,"sessionId":"dbe47767-7ada-4cd2-93cc-390b180bab5a"}
+{"ts":"2026-12-04T16:30:55.107Z","event":"agent-end","role":"spec-writer","k":"","attempt":1,"result":"DONE","costUsd":0.9213960000000001,"commit":"64fa89a"}
+{"ts":"2026-12-04T16:37:43.763Z","event":"agent-start","role":"spec-writer","k":"","attempt":2,"sessionId":"a15a1f07-03b8-4bb3-8f7f-0cdd059e2577"}

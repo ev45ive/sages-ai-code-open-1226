@@ -10454,3 +10454,5263 @@ Switched to a new branch 'chore/feature-factory-pilot'
 ?? docs/ai-sessions/step-by-step-implentacja-lazy-dongarra-of-0736a0de-74d0-4065-a4b3-aedd014c5bf4.md
 ```
 </details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:47:53Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Run baseline lint, typecheck, integration tests
+
+```text
+> eslint
+
+
+C:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\tracker.js
+   42:74  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+  124:37  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts
+  25:11  error  React Hook "use" is called in function "page" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"         react-hooks/rules-of-hooks
+  28:11  error  React Hook "use" is called in function "header" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"       react-hooks/rules-of-hooks
+  31:11  error  React Hook "use" is called in function "loginPage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"    react-hooks/rules-of-hooks
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 6 problems (4 errors, 2 warnings)
+
+LINT_EXIT=1
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+TSC_EXIT=0
+
+> shopeasy-devs@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  16:47:47
+   Duration  5.40s (transform 72ms, setup 44ms, import 213ms, tests 770ms, environment 0ms)
+
+TEST_EXIT=0
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:47:57Z)**_
+
+<think><details><summary>Thought Process</summary>
+Lint ma 4 błędy sprzed moich zmian (w `tests/e2e/fixtures.ts`, reguła `rules-of-hooks`), więc ich nie ruszam i zostawiam jako osobną sugestię. Typecheck i Vitest przechodzą (13/13); teraz uruchamiam testy E2E.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:48:23Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Run baseline Playwright E2E suite
+
+```text
+Running 5 tests using 1 worker
+
+(node:240984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\account-profile.spec.ts:3:1 › guest is redirected from profile to login (3.1s)
+  ok 2 tests\e2e\account-profile.spec.ts:11:1 › logged-in user sees own name and email on profile (5.7s)
+  ok 3 tests\e2e\account-profile.spec.ts:26:1 › logged-out user cannot see profile until logging in again (5.2s)
+  ok 4 tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart (5.2s)
+  ok 5 tests\e2e\header.spec.ts:3:1 › header shows logo and main navigation (1.7s)
+
+  5 passed (23.9s)
+E2E_EXIT=0
+```
+</details></tool-use>
+
+_**Agent - sidechain (claude-opus-5-5 2026-12-04 15:48:09Z)**_
+
+I checked the plan against the repo files and found 3 blocking problems and about 15 smaller corrections. Steps refer to the plan's steps (Krok 0–11); `P:<n>` is a line in the plan file.
+
+## Blocking problems
+
+1. **Branch names clash (P:40-41, steps 2 and 8).** The integration branch `factory/<run>` and slice branches `factory/<run>/<K>` cannot both exist. Git stores `refs/heads/factory/<run>` as a file, so the next `git worktree add -b factory/<run>/K1` fails with "cannot lock ref". Use `factory/<run>/int` plus `factory/<run>/K1`, or a flat name like `factory-<run>-K1`.
+
+2. **Project permission rules block the workers (step 3, P:60, P:65).** `.claude/settings.json:13-26` puts `git commit`, `npx prisma`, `npm run seed` and `workshop:setup` in `ask`, for both Bash and PowerShell. `--settings worker.json` adds a layer on top of project settings rather than replacing it. Since `ask` wins over `allow`, `dontAsk` will deny these. The implementer then cannot commit or run `prisma generate` after changing the schema. Two ways out:
+   - (a) Let scripts do this work. `run-agent.mjs` commits `K<n>: …` from the result JSON. A permitted wrapper `node scripts/factory/db-sync.mjs` runs generate, push and seed, with a guard that cwd is under `*.factory/wt/`.
+   - (b) Use `--setting-sources` without `project` and copy the hooks into `worker.json`. This needs checking: it is not in your list of confirmed flags, and it may change whether agents and skills from `.claude/` load.
+   - I recommend (a), because it fits "scripts do the mechanics".
+   - Also add `--disallowedTools PowerShell`, or mirror every rule as `PowerShell(...)`.
+   - Add a step 3 test: a `-p` worker tries `git commit` and `npx prisma generate`, and you check the outcome.
+
+3. **E2E in a worktree will hit the main server on :3000 (steps 1, 4, 8).**
+   - `playwright.config.ts` does not load `.env`.
+   - `scripts/dev.mjs:8` loads `.env` with `override: true`, so `.env` wins over the process env.
+   - If `PORT` is not exported to the Playwright process, `reuseExistingServer: true` (l.20) quietly reuses main's :3000. Tests then change main's `workshop.db`; for example, `guest-cart-login.spec.ts` adds cart items.
+   - Fix: `playwright.config.ts` does `import 'dotenv/config'` (no override), and `run-agent.mjs` and `gate.mjs` also pass `PORT` and `E2E_HEADLESS` in the env of `claude -p` and Playwright.
+   - Add a check to `gate.mjs`: before E2E, `.workshop/server.json` in the worktree must have a live PID, or the port must be free.
+
+## Port and data (steps 1, 2, 8)
+
+4. **Step 1's check cannot work as written (P:81).** A second `npm run dev` in the same checkout stops at the lock (`scripts/dev.mjs:11-21`, "Serwer tego workspace już działa"), and Next 16 also locks `.next/dev`. Run the 3101 check in the spike worktree in step 2. In step 1, only check that behaviour is unchanged when no variables are set.
+
+5. **Three more places hardcode :3000.** `app/api/auth/verify/route.ts:6`, `app/api/auth/register/route.ts:33` and `app/api/auth/reset-password/route.ts:36` fall back to `http://localhost:3000`. In a worktree, the verify redirect would go to main. Add `NEXT_PUBLIC_BASE_URL=http://localhost:<PORT>` to the generated worktree `.env`.
+   - `dev.mjs:34`: `String(process.env.PORT ?? 3000)` is enough (`-- --port N` already works, see `commands.md:8`).
+   - `browser-reset/route.ts:8,18` already accepts any port.
+   - Update `.claude/rules/e2e.md:11` and `scenario-test-run` (they say 3000).
+
+6. **The seed guard is fine.** `prisma/seed.ts:8-20` resolves `workspaceRoot` from the script's location, so the worktree's `workshop.db` passes. Parallel integration tests are also safe, because `global-setup.ts:14` uses a unique `mkdtemp`.
+
+7. **E2E repeated on one database gets messy.** The implementer, gate, mutation check and regression all run E2E on the same worktree database, and favourites toggle state. Have `gate.mjs` call `npm run seed` directly before E2E. `workshop-setup` would skip it because of `seededFor` (`workshop-setup.mjs:82`).
+   - Make the gate also check that the seed still works after a schema change. A missing `favorite.deleteMany()` in cleanup (`seed.ts:31-40`) would break the bootstrap of every later worktree.
+
+## Installation (step 2)
+
+8. **Drop the junction variant.** The first slice adds the `Favorite` model. Every later slice needs a client that knows it, and main's client does not (generator without `output`, `schema.prisma:1-3`; client in `node_modules/.prisma/client`). Running generate through the junction would overwrite main's client. Turbopack also tends to reject a `node_modules` that is a symlink pointing outside the project root.
+
+9. **pnpm 12 checks:**
+   - pnpm blocks dependency build scripts by default. `better-sqlite3` needs `build/Release/better_sqlite3.node`, and Prisma engines and esbuild also need their scripts. `package.json:65-71` has an `allowScripts` field; check whether pnpm honours it. If not, add an untracked `pnpm-workspace.yaml` with the allowed builds, plus an entry in `.git/info/exclude`.
+   - Turn off the global virtual store explicitly (`enable-global-virtual-store=false`). Criterion 2 should check `realpathSync('node_modules/@prisma/client')` (it must be inside the worktree), in addition to the hash in main.
+   - Run `pnpm import` once per `package-lock.json` hash and cache it in `.factory/cache/`.
+   - Paths `node_modules/next`, `node_modules/typescript` and `node_modules/prettier` used by `dev.mjs:37`, `verify-done.mjs:43-50` and `format-file.mjs:41-46` exist in pnpm too (top-level links), so they are fine.
+
+10. **`worktree remove` on Windows.** Before `git worktree remove --force`, kill the process tree from the PID in `.workshop/server.json` (`taskkill /T /F`). Otherwise the open `workshop.db` and the loaded `.node` file block deletion, and dev servers that Playwright left running keep the port.
+
+11. **MCP:** `.mcp.json` is tracked (playwright, dbhub). Start workers with `--strict-mcp-config` and an explicit `--mcp-config` (none, or Playwright only for the verifier), so parallel workers do not fight over a browser.
+
+## Ordering and gates
+
+12. **Commit infrastructure earlier (P:111 is too late).** Worktrees only see committed files: `dev.mjs` and `playwright.config` (step 1), `factory-guard.mjs`, `settings.json` and `worker.json` (step 3), and agents (step 5). The spikes in steps 2 and 4 already need this. Commit at the end of steps 1, 3 and 4, each on your instruction (`git.md:14`), and branch the worktrees from `chore/feature-factory-pilot`.
+    - Better still, merge the infrastructure into `main` before step 6. Otherwise the step 9 review (`main...factory/<run>`, P:128) also shows the infrastructure diff.
+
+13. **The spec and plan must be on `factory/<run>` before the first slice.** Run `spec-writer` and `slice-planner` (steps 6-7) in the integration worktree and commit there. Slices then branch from its HEAD.
+
+14. **`status-ac` sits outside the orchestrator's allowed paths.** The file is `docs/specs/<temat>-status-ac.md` (`workflow.md:31`, `specs.md:16`), but the orchestrator may only write to `.factory/runs` and `docs/factory` (P:52). On top of that, its cwd is the main checkout, and the integration worktree lies outside it, which means permission prompts.
+    - Let `integrate.mjs` write and commit `status-ac` from the verifier's JSON.
+    - The guard must tell `*-status-ac.md` apart from `*-specyfikacja.md`.
+
+15. **`--resume`:** create a UUID in `run-agent.mjs` and pass `--session-id` (or read `session_id` from the JSON output). Do not use `--no-session-persistence`, and resume from the same cwd. Simpler alternative: start a new implementer run with the review findings and `slices/<K>.md`. This also tests the quality of the handoff.
+
+16. **Path inconsistency:** step 0 writes `.factory/runs/_baseline.md` inside the repo (P:75), while P:39-42 puts `runs/` in the sibling `…factory` directory. Use the sibling. Then no `.gitignore` change is needed, but the orchestrator's writes outside the project need `--add-dir`, or should be done by scripts.
+
+17. **Orchestrator role:** the orchestrator is interactive and has no `FACTORY_ROLE`, so the guard would let it through (P:96). Start it with a small launcher that sets `FACTORY_ROLE=orchestrator`.
+
+## Hooks (steps 3-5)
+
+18. **`verify-done.mjs` (Stop hook):**
+    - It only looks at `git diff HEAD` plus untracked files (l.22-25). After the implementer commits, it does nothing.
+    - It blocks once (l.61-63), so it cannot loop forever, but it can add up to 180 s of `tsc` and one extra turn.
+    - The `git stash` mutation in `ac-verifier` (P:56) leaves the tree dirty while the hook runs.
+    - Do not add `disableAllHooks` to `worker.json`: it would also switch off `factory-guard`.
+
+19. **`format-file.mjs`:** `root` comes from the script's location (l.7) and it skips `docs/` (l.36), so it works per worktree. It still needs the hooks committed (see 12).
+
+## Simplifications that keep the learning goals
+
+20. Do the mutation check deterministically in `gate.mjs`: undo the non-test changes from the K commit, the K-tagged test must fail, then `git reset --hard`. `ac-verifier` keeps only the judgement of whether the test is relevant and does not need `git stash`.
+
+21. Reduce from 7 roles to 5: in phase 1, merge `reviewer` into `ac-verifier`, or run review once per phase. `docs-writer` can be a `project-docs` call made by the orchestrator at the end of the phase.
+
+22. Spike: pnpm against `npm ci` only, with a time limit. Run the step 0 E2E baseline in the spike worktree instead of main, which keeps main's database unchanged.
+
+### Critical Files for Implementation
+- C:\Projects\sages-ai-code-open-1226\playwright.config.ts
+- C:\Projects\sages-ai-code-open-1226\scripts\dev.mjs
+- C:\Projects\sages-ai-code-open-1226\.claude\settings.json
+- C:\Projects\sages-ai-code-open-1226\.claude\hooks\verify-done.mjs
+- C:\Projects\sages-ai-code-open-1226\prisma\seed.ts
+
+_**Agent (claude-opus-5-5 2026-12-04 15:48:32Z)**_
+
+<think><details><summary>Thought Process</summary>
+Przegląd wykrył trzy blokery: kolizję nazw gałęzi `factory/<run>` z `factory/<run>/<K>`, regułę `ask` blokującą workerom `git commit` i `npx prisma` w trybie `dontAsk`, oraz E2E w worktree, które trafiałyby w serwer głównego checkoutu. Dodaję też kilkanaście drobniejszych poprawek do planu.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:02Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Pilotaż Feature Factory: funkcja „Ulubione produkty”
+
+## Kontekst
+
+Obecny `.claude/instructions/workflow.md` jest półautomatyczny: człowiek zatwierdza każdy plaster. Pilotaż sprawdza „fabrykę”, czyli proces, który z zatwierdzonej specyfikacji sam planuje, implementuje (TDD), weryfikuje kryteria i robi regresję. Człowiek ma bramki tylko na wejściu (specyfikacja, plan) i na wyjściu (review, PR), a w trakcie dostaje kolejkę eskalacji.
+
+Funkcja: **Ulubione produkty**, specyfikacja w 2 fazach. Faza 1: zalogowany (model `Favorite`, serce na karcie i stronie produktu, `/account/favorites`). Faza 2: gość (localStorage i scalenie po logowaniu).
+
+| Decyzja użytkownika | Treść |
+|---|---|
+| Specyfikacja | Teraz szkicuje ją agent i człowiek zatwierdza (`spec_mode=szkic`). Tryb `interaktywny` do wyboru przy kolejnych. |
+| Izolacja | Worktree na plaster: własny `.env`, baza, seed, port; szybka instalacja (pnpm) |
+| Baza | `db push` i seed dozwolone tylko w worktree fabryki |
+
+## Architektura
+
+Zasada: **mechanikę robią skrypty, osąd agenci.** Workery nie commitują i nie dotykają Prismy same: robią to skrypty (reguły `ask` z `.claude/settings.json` i tak zablokowałyby to w `dontAsk`, bo `ask` wygrywa z `allow`).
+
+```
+claude --agent factory-orchestrator (interaktywnie, launcher ustawia FACTORY_ROLE=orchestrator)
+   │  Bash: node scripts/factory/<cmd>.mjs  → wynik JSON
+   ▼
+scripts/factory/
+  worktree.mjs   create|bootstrap|remove   worktree, .env (PORT, NEXT_PUBLIC_BASE_URL), pnpm, workshop-setup; remove zabija drzewo procesów
+  db-sync.mjs                              generate + push + seed; guard: cwd pod *.factory/wt/
+  run-agent.mjs  <rola> <run> <K>          claude -p --agent … w cwd worktree; --session-id; commit "K<n>: …" z JSON wyniku
+  gate.mjs       <run> <K>                 lint, typecheck, vitest, seed + playwright --grep K<n>, integralność testów, mutacja
+  integrate.mjs  <run> <K>                 merge do …/int, gate, revert przy porażce, zapis i commit status-ac
+  board.mjs      <run>                     board.md z results/ i events.jsonl
+```
+
+```
+C:/Projects/sages-ai-code-open-1226/          main checkout (:3000, workshop.db bez zmian)
+C:/Projects/sages-ai-code-open-1226.factory/  (poza repo, więc tsc, eslint i vitest go nie widzą)
+├── cache/                     pnpm-lock z pnpm import (klucz: hash package-lock)
+├── wt/<run>-int/              gałąź factory/<run>/int
+├── wt/<run>-<K>/              gałąź factory/<run>/<K>
+└── runs/<run>/                manifest.json, ports.json, events.jsonl, results/, board.md, STOP
+```
+
+Wiedza commitowana na `factory/<run>/int`: `docs/specs/ulubione-*.md`, `docs/factory/<run>/slices/<K>.md`, `report.md`. `status-ac` zapisuje tylko `integrate.mjs`.
+
+### Role (5)
+
+| Agent | Odpowiedzialność | Zakres |
+|---|---|---|
+| `factory-orchestrator` | manifest, DAG, wywołania skryptów, eskalacje | tylko skrypty i odczyt; skill `factory-run` |
+| `spec-writer` | specyfikacja (2 fazy) i otwarte pytania | `docs/specs/**`; skill `evolving-specs` |
+| `slice-planner` | technical-design, plan weryfikacji, DAG i context packi | `docs/specs/**`, `docs/factory/**`; skille `slice-planning`, `evolving-specs` |
+| `implementer` | jeden plaster RED→GREEN→REFACTOR, bez commitu | kod i testy; skill `implementation tryb=fabryka` |
+| `ac-verifier` | trafność testu względem K, review względem reguł obszarów, werdykt | read-only + `docs/factory/**/slices`; skill `ac-verification` |
+
+Dokumentacja na koniec fazy: `project-docs` wywołany przez orchestrator. Mutacja (cofnij fix → test K pada) jest deterministyczna i robi ją `gate.mjs`.
+
+Worker: `claude -p --agent <rola> --settings .claude/factory/settings.worker.json --permission-mode dontAsk --disallowedTools PowerShell --strict-mcp-config [--mcp-config playwright dla verifiera] --output-format json --json-schema <schemat> --max-budget-usd <limit> --session-id <uuid>`; env: `FACTORY_ROLE`, `PORT`, `E2E_HEADLESS=1`.
+
+### Bezpieczniki
+- `factory-guard.mjs` (PreToolUse w `settings.json`, aktywny tylko przy `FACTORY_ROLE`): ścieżki per rola (`*-specyfikacja.md` ≠ `*-status-ac.md`), `.skip(`/`.only(`/usuwanie testów K, `STOP`, cwd workera pod `*.factory/wt/`.
+- Budżet per wywołanie i suma per run; maks. 2 poprawki na plaster, potem BLOCKED i eskalacja; stop-the-line przy regresji względem baseline.
+
+## Kroki
+
+Gałąź: `chore/feature-factory-pilot`. Każdy krok kończy się weryfikacją. Commity infrastruktury robimy na Twoje polecenie po krokach 1, 3, 4 i 5, bo worktree widzą tylko zacommitowane pliki.
+
+| # | Krok | Weryfikacja |
+|---|---|---|
+| 0 | Baseline (lint, typecheck, vitest, E2E) → `runs/_baseline.md` | znany stan wyjściowy ✅ (zrobione) |
+| 1 | `dev.mjs`: `PORT ?? 3000`; `playwright.config.ts`: `dotenv/config`, port z `PORT`, `headless` z `E2E_HEADLESS`; aktualizacja `rules/e2e.md` (:3000) | bez zmiennych: lint, typecheck i E2E jak w baseline |
+| 2 | Spike `worktree.mjs` + `db-sync.mjs`: pnpm (import z cache, `allowBuilds` dla better-sqlite3/prisma/esbuild, bez global virtual store) kontra `npm ci` | 2 worktree + main równolegle na 3 portach z osobnymi bazami; `prisma generate` w worktree nie zmienia klienta main (hash + `realpath @prisma/client` w worktree); E2E w worktree trafia we własny port; czas; `remove` sprząta. Wynik w ADR. |
+| 3 | `settings.worker.json`, `factory-guard.mjs`, rejestracja hooka | `node --test` na wejściach JSON (blokady per rola, STOP, brak roli → przepuszcza) + worker `-p` próbuje `git commit` i `npx prisma` → odmowa |
+| 4 | `run-agent`, `gate`, `integrate`, `board` | agent dymny (haiku, 0,2 USD): JSON, commit przez skrypt, events, board, limit budżetu, STOP; `gate` na `.skip` → FAIL; mutacja wykrywa test, który nic nie sprawdza |
+| 5 | Agenci (5), skille `factory-run`, `slice-planning`, `ac-verification`; `implementation tryb=fabryka`; `instructions/factory.md` + wiersze w CLAUDE.md i docs.md | `claude agents` wyświetla role; każda rola na syntetycznym wejściu zwraca poprawny JSON i nie wychodzi poza ścieżki |
+| — | **Bramka:** merge infrastruktury do `main` (Twoja decyzja), żeby review funkcji nie mieszał diffów | — |
+| 6 | `spec-writer` w worktree `…-int` → specyfikacja i pytania, commit | **Bramka produktu:** akceptacja K i odpowiedzi |
+| 7 | `slice-planner` faza 1 → technical-design, plan weryfikacji, DAG | **Bramka dev:** akceptacja wariantów i DAG |
+| 8 | Wykonanie fazy 1 sekwencyjnie; pierwszy plaster w trybie cienia | każde K ✅ z dowodem albo BLOCKED z eskalacją; 1 commit na K |
+| 9 | Regresja w `…-int` (pełne E2E + vitest), docs, `report.md` | **Bramka:** review `main...factory/<run>/int`, PR na polecenie |
+| 10 | Faza 2 (gość): plan, potem wykonanie z 2 workerami równolegle | jak 8–9 + brak kolizji portów i baz |
+| 11 | Retrospektywa: metryki (koszt i czas na K, próby, escape rate, guardy); aktualizacja `workflow.md` | decyzja o poziomie L3 |
+
+## Ryzyka
+- pnpm 12 i build scripts natywnych modułów (better-sqlite3) → fallback `npm ci`.
+- Windows: zablokowane pliki przy `worktree remove` → kill drzewa procesów z `.workshop/server.json`.
+- Stop hook `verify-done` w workerach: do 180 s i jedna dodatkowa tura; po commicie przez skrypt nic nie sprawdza (gate to pokrywa).
+- `--max-turns` nie widać w `--help`, więc limit tur ustawiamy przez `maxTurns` w agencie.
+
+````
+
+```text
+The file C:\Users\ev45i\.claude\plans\step-by-step-implentacja-lazy-dongarra-of-0736a0de-74d0-4065-a4b3-aedd014c5bf4.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Baseline (main @ e770806, 2026-12-04)
+
+| Komenda | Wynik |
+|---|---|
+| npm run lint | ❌ 4 errors, 2 warnings — pre-existing |
+| npm run typecheck | ✅ |
+| npm test (vitest) | ✅ 2 files, 13 tests |
+| npx playwright test | ✅ 5/5 |
+
+## Pre-existing lint errors (not to be attributed to the factory)
+
+- tests/e2e/fixtures.ts:25,28,31,34 — react-hooks/rules-of-hooks (Playwright fixture `use` taken for a React hook)
+- .claude/skills/scenario-test-run/references/tracker.js:42,124 — warning no-unused-vars `t0`
+
+```
+
+```text
+File created successfully at: C:\Projects\sages-ai-code-open-1226.factory\runs\_baseline.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:06Z)**_
+
+Krok 0 jest zapisany. Przechodzę do kroku 1: parametryzacji portu i trybu headless.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:09Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./.claude` pattern `3000`
+
+```text
+.claude\instructions\commands.md:8:| Dev (domyślnie port 3000, `-- --port N` nadpisuje) | `npm run dev` |
+.claude\rules\e2e.md:11:- Konfiguracja: [playwright.config.ts](../../playwright.config.ts): `testDir: ./tests/e2e`, `workers: 1`, `baseURL` `http://localhost:3000`, przeglądarka Chromium (bundled, `headless: false`), serwer `npm run dev` (`reuseExistingServer: true`).
+.claude\skills\project-docs\references\checklists\getting-started.md:37:| Port i tryb dev | `scripts/dev.mjs`, `next.config.*` | sprawdzić, nie zakładać `3000` |
+.claude\skills\project-docs\references\templates\getting-started.md:38:Aplikacja działa pod adresem: {{http://localhost:3000}}.
+.claude\skills\scenario-test-run\SKILL.md:21:1. Przygotowanie: sprawdź app na `localhost:3000`, otwórz stronę, wstrzyknij tracker.
+.claude\skills\scenario-test-run\references\workflow.md:9:- Sprawdź, czy app działa (`http://localhost:3000`). Jeśli nie, uruchom `npx next dev -p 3000 --hostname localhost`.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:20Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\dev.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:21Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\playwright.config.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:22Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\playwright.config.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:22Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\playwright.config.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:23Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\rules\e2e.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:23Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\commands.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:49:26Z)**_
+
+Krok 1 wymaga sprawdzenia, czy bez zmiennych środowiskowych wszystko działa jak w baseline.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:50:06Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Verify step 1: lint, typecheck, format, E2E defaults
+
+```text
+  25:11  error  React Hook "use" is called in function "page" that is neither a React function component nor a custom R
+eact Hook function. React component names must start with an uppercase letter. React Hook names must start with the wor
+d "use"         react-hooks/rules-of-hooks
+  28:11  error  React Hook "use" is called in function "header" that is neither a React function component nor a custom
+ React Hook function. React component names must start with an uppercase letter. React Hook names must start with the w
+ord "use"       react-hooks/rules-of-hooks
+  31:11  error  React Hook "use" is called in function "loginPage" that is neither a React function component nor a cus
+tom React Hook function. React component names must start with an uppercase letter. React Hook names must start with th
+e word "use"    react-hooks/rules-of-hooks
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a c
+ustom React Hook function. React component names must start with an uppercase letter. React Hook names must start with 
+the word "use"  react-hooks/rules-of-hooks
+✖ 6 problems (4 errors, 2 warnings)
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+TSC_EXIT=0
+
+Checking formatting...
+[warn] .claude/settings.local.json
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+  ok 4 tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart (6.1s)
+  ok 5 tests\e2e\header.spec.ts:3:1 › header shows logo and main navigation (2.0s)
+
+  5 passed (22.8s)
+E2E_EXIT=0
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:50:14Z)**_
+
+<think><details><summary>Thought Process</summary>
+Krok 1 przeszedł weryfikację: lint bez zmian względem baseline, typecheck i E2E zielone. Zgłoszenie `format:check` dotyczące `.claude/settings.local.json` dopisuję do baseline, bo nie ja go zmieniałem.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:50:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file C:\Projects\sages-ai-code-open-1226.factory\runs\_baseline.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:50:17Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show step 1 diff
+
+`git diff --stat && git diff scripts/dev.mjs playwright.config.ts`
+
+```text
+warning: in the working copy of '.claude/instructions/commands.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/rules/e2e.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-04_15-10-45Z-na-podstawie-istniejacego-semi.md', CRLF will be replaced by LF the next time Git touches it
+ .claude/instructions/commands.md                   |   2 +-
+ .claude/rules/e2e.md                               |   2 +-
+ ...-04_15-10-45Z-na-podstawie-istniejacego-semi.md | 419 +++++++++++++++++++++
+ playwright.config.ts                               |  11 +-
+ scripts/dev.mjs                                    |   3 +-
+ 5 files changed, 431 insertions(+), 6 deletions(-)
+diff --git a/playwright.config.ts b/playwright.config.ts
+index 9ccb4ac..3e06793 100644
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1,5 +1,10 @@
++import 'dotenv/config'
+ import { defineConfig } from 'playwright/test'
+ 
++// PORT comes from the workspace .env (factory worktrees) or the shell; default stays 3000.
++const port = process.env.PORT ?? '3000'
++const baseURL = `http://localhost:${port}`
++
+ export default defineConfig({
+   testDir: './tests/e2e',
+   workers: 1,
+@@ -8,15 +13,15 @@ export default defineConfig({
+   expect: { timeout: 15000 },
+   reporter: [['list'], ['json', { outputFile: '.workshop/e2e-results.json' }]],
+   use: {
+-    baseURL: 'http://localhost:3000',
++    baseURL,
+     browserName: 'chromium',
+-    headless: false,
++    headless: process.env.E2E_HEADLESS === '1',
+     screenshot: 'only-on-failure',
+     trace: 'retain-on-failure',
+   },
+   webServer: {
+     command: 'npm run dev',
+-    url: 'http://localhost:3000',
++    url: baseURL,
+     reuseExistingServer: true,
+     timeout: 120000,
+   },
+diff --git a/scripts/dev.mjs b/scripts/dev.mjs
+index 88bdf18..614744c 100644
+--- a/scripts/dev.mjs
++++ b/scripts/dev.mjs
+@@ -31,7 +31,8 @@ process.argv = [
+   '--hostname',
+   '127.0.0.1',
+   '--port',
+-  '3000',
++  // PORT lets parallel workspaces (factory worktrees) run their own dev server.
++  String(process.env.PORT ?? 3000),
+   ...process.argv.slice(2),
+ ]
+ await import('../node_modules/next/dist/bin/next')
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:50:19Z)**_
+
+Krok 1 ma 4 pliki gotowe do commita. Worktree ze spike'a w kroku 2 widzą tylko zacommitowane zmiany, więc potrzebuję Twojej zgody (wg [git.md](.claude/instructions/git.md)).
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:12Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Krok 1 jest zweryfikowany (lint jak w baseline, typecheck ✅, E2E 5/5 ✅). Commitować 4 pliki (scripts/dev.mjs, playwright.config.ts, .claude/rules/e2e.md, .claude/instructions/commands.md) na chore/feature-factory-pilot jako "Parametrize dev and E2E port for parallel workspaces"? Zmodyfikowany plik w docs/ai-sessions zostaje poza commitem. Kolejne commity infrastruktury (po krokach 3, 4, 5) będą wymagały Twojej zgody tak samo.**
+
+Options:
+- **Commituj i przejdź do kroku 2** - Commit lokalny, bez push. Potem spike worktree: pnpm kontra npm ci, własny .env, port 3101, db push i seed w worktree.
+- **Commituj, kolejne commity bez pytania** - Zgoda na lokalne commity infrastruktury na tej gałęzi w krokach 2–5 (bez push). Pytam tylko przy bramkach.
+- **Wstrzymaj** - Najpierw sam przejrzysz diff.
+
+
+**Answer:** Commituj, kolejne commity bez pytania
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:13Z)**_
+
+Masz zgodę na lokalne commity infrastruktury w krokach 2–5. Commituję krok 1.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:20Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit step 1 port parametrization
+
+```bash
+git add scripts/dev.mjs playwright.config.ts .claude/rules/e2e.md .claude/instructions/commands.md && git commit -q -m "Parametrize dev and E2E port for parallel workspaces
+
+PORT (from the workspace .env or the shell) sets the dev server port and
+the Playwright baseURL; E2E_HEADLESS=1 runs E2E headless. Defaults unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+warning: in the working copy of '.claude/instructions/commands.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/rules/e2e.md', CRLF will be replaced by LF the next time Git touches it
+b2ad88b Parametrize dev and E2E port for parallel workspaces
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:41Z)**_
+
+Krok 1 jest zacommitowany (`b2ad88b`). Zaczynam krok 2, spike bootstrapu worktree. Najpierw sprawdzam `package.json` (pole `allowScripts`), wzorzec `.env.example` i aktualne ustawienia pnpm.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:44Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect package.json tail, env template names, generator
+
+`sed -n '55,80p' package.json && echo ---- && sed 's/=.*/=<value>/' .env.example && echo ---- && head -12 prisma/schema.prisma && pnpm config get store-dir 2>&1`
+
+```text
+    "eslint-config-next": "16.2.10",
+    "eslint-config-prettier": "^10.1.9",
+    "playwright": "^1.61.1",
+    "prettier": "^3.10.2",
+    "prisma": "^7.8.0",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.1",
+    "typescript": "^5",
+    "vitest": "^4.1.12"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.8.0": true,
+    "better-sqlite3@12.11.1": true,
+    "esbuild@0.28.1": true,
+    "prisma@7.8.0": true,
+    "sharp@0.34.5": true,
+    "unrs-resolver@1.12.2": true
+  }
+}
+----
+DATABASE_URL=<value>
+WORKSHOP_MODE=<value>
+SESSION_SECRET=<value>
+PAYMENT_MOCK_MODE=<value>
+PAYMENT_TIMEOUT_MS=<value>
+----
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Enums ─────────────────────────────────────────────
+
+enum OrderStatus {
+  ACCEPTED
+undefined
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:46Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Context7__resolve-library-id"><details>
+<summary>Tool use: **mcp__claude_ai_Context7__resolve-library-id**</summary>
+
+```text
+Available Libraries:
+
+- Title: pnpm
+- Context7-compatible library ID: /pnpm/pnpm
+- Description: pnpm is a Node.js package manager that links node_modules from a content-addressable store, enforces strict dependency access, and supports workspaces via its CLI and pnpm-lock.yaml.
+- Code Snippets: 4311
+- Source Reputation: High
+- Benchmark Score: 62.68
+----------
+- Title: pnpm.io
+- Context7-compatible library ID: /pnpm/pnpm.io
+- Description: The official website and documentation for pnpm, providing information and resources for the package manager.
+- Code Snippets: 5955
+- Source Reputation: High
+- Benchmark Score: 78.35
+----------
+- Title: pnpm
+- Context7-compatible library ID: /websites/pnpm_io
+- Description: pnpm is a package manager for JavaScript that includes CLI tools like pnx, pnpm create, and pnpm pkg for managing packages and dependencies.
+- Code Snippets: 6299
+- Source Reputation: High
+- Benchmark Score: 75.25
+----------
+- Title: pnpm (DeepWiki)
+- Context7-compatible library ID: /websites/deepwiki_pnpm_pnpm
+- Description: pnpm is a fast and disk space efficient package manager that uses a content-addressable storage model to manage project dependencies.
+- Code Snippets: 456
+- Source Reputation: High
+- Benchmark Score: 26.56
+----------
+- Title: pnpm (DeepWiki)
+- Context7-compatible library ID: /websites/deepwiki_pnpm_pnpm_io
+- Description: pnpm is a fast, disk space-efficient package manager for JavaScript and Node.js that uses a content-addressable store to save disk space and boost installation speed.
+- Code Snippets: 440
+- Source Reputation: High
+- Benchmark Score: 21
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:49Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Context7__query-docs"><details>
+<summary>Tool use: **mcp__claude_ai_Context7__query-docs**</summary>
+
+````text
+Version note: /pnpm/pnpm.io has no indexed documentation for version 12; current documentation is served instead.
+
+### Configure allowBuilds in pnpm-workspace.yaml
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/docs/settings/build.md
+
+Use this map in pnpm-workspace.yaml to explicitly allow or disallow script execution for package matchers. Exact versions ignore SemVer build metadata; a denial also covers a package from a named registry, while an approval by name or version covers the default registry only.
+
+```yaml
+allowBuilds:
+  esbuild: true
+  core-js: false
+  # nx versions with build scripts not listed below will
+  # fail by default with ERR_PNPM_IGNORED_BUILDS
+  nx@21.6.4 || 21.6.5: true
+  nx@21.6.0: false
+```
+
+--------------------------------
+
+### Configure package build script permissions with allowBuilds
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/blog/releases/10.26.md
+
+Specify a map of package matchers to explicitly allow or disallow build scripts during installation. Replaces onlyBuiltDependencies and ignoredBuiltDependencies as the preferred configuration format.
+
+```yaml
+allowBuilds:
+  esbuild: true
+  core-js: false
+  nx@21.6.4 || 21.6.5: true
+```
+
+--------------------------------
+
+### Allow or deny lifecycle scripts with pnpm install --allow-build
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/docs/cli/install.md
+
+Use --allow-build to permit a named package to run lifecycle scripts during install and record it in the allowBuilds field of pnpm-workspace.yaml. Prefix a name with ! to deny its scripts; the option can be repeated or take a comma-separated list. The quotes prevent POSIX shell history expansion of !, but should be omitted in Windows cmd.exe.
+
+```sh
+pnpm install --allow-build=esbuild --allow-build='!core-js'
+```
+
+```yaml
+allowBuilds:
+  esbuild: true
+  core-js: false
+```
+
+--------------------------------
+
+### Replace onlyBuiltDependencies with allowBuilds in pnpm-workspace.yaml
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/blog/releases/11.0.md
+
+Use the new allowBuilds map to control which packages can run build scripts. The old settings onlyBuiltDependencies, onlyBuiltDependenciesFile, neverBuiltDependencies, ignoredBuiltDependencies, and ignoreDepScripts have been removed.
+
+```yaml
+onlyBuiltDependencies:
+  - electron
+onlyBuiltDependenciesFile: "allowed-builds.json"
+neverBuiltDependencies:
+  - core-js
+ignoredBuiltDependencies:
+  - esbuild
+```
+
+```yaml
+allowBuilds:
+  electron: true
+  core-js: false
+  esbuild: false
+```
+
+--------------------------------
+
+### Configure virtualStoreType to global in pnpm-workspace.yaml
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/docs/settings/node-modules.md
+
+Set in pnpm-workspace.yaml to use a single global virtual store shared by every project on the machine. This is the canonical spelling of enableGlobalVirtualStore; when both are set, virtualStoreType wins.
+
+```yaml
+virtualStoreType: global
+```
+````
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:51:55Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Context7__query-docs"><details>
+<summary>Tool use: **mcp__claude_ai_Context7__query-docs**</summary>
+
+````text
+### virtualStoreType
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/docs/settings/node-modules.md
+
+* Default: **project**
+* Type: **project**, **global**
+
+Names where the virtual store lives: one store per project, or one store per machine.
+
+--------------------------------
+
+### virtualStoreType introduced in pnpm 11.23
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/blog/releases/11.23.md
+
+From the pnpm 11.23 release notes (file titled 'pnpm 11.23', which also states 'It adds virtualStoreType'). This confirms the setting was introduced in pnpm 11.23 and shows the two accepted values with the inline comment `# or: project`.
+
+```markdown
+### `virtualStoreType`
+
+The new [`virtualStoreType`](/settings/node-modules#virtualstoretype) setting names where the virtual store lives — one store per machine, or one per project:
+
+```yaml title="pnpm-workspace.yaml"
+virtualStoreType: global   # or: project
+```
+```
+
+--------------------------------
+
+### Limitations
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/docs/global-virtual-store.md
+
+The global virtual store is currently disabled by default for project installs and marked as experimental, as some tools may not work correctly with symlinked `node_modules`. You need to explicitly set `virtualStoreType: global` in `pnpm-workspace.yaml` to use it for project installs. It is enabled by default for globally installed packages. [`pnx`](./cli/pnx.md) does not use it: each `pnx` cache entry keeps its own virtual store. The goal is to enable it by default for all installations in a future version.
+
+--------------------------------
+
+### virtualStoreType
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/docs/settings/node-modules.md
+
+`project` is the default layout: every project gets its own virtual store inside `node_modules/.pnpm`. `global` is the [global virtual store](../global-virtual-store.md): a single store shared by every project on the machine, with each project's `node_modules` holding only symlinks into it.
+
+This is the canonical spelling of [`enableGlobalVirtualStore`](#enableglobalvirtualstore), which keeps working; when a project sets both, `virtualStoreType` wins. It can also be set through the `PNPM_CONFIG_VIRTUAL_STORE_TYPE` env variable and read back with `pnpm config get virtualStoreType`.
+
+The setting is independent of [`nodeLinker`](#nodelinker): `isolated` and `pnp` both work with either store type, and `hoisted` writes no virtual store at all, so it is unaffected.
+
+--------------------------------
+
+### Looking Ahead
+
+Source: https://github.com/pnpm/pnpm.io/blob/main/blog/2025-12-29-pnpm-in-2025.md
+
+We have already started working on pnpm v11.0, which has some noticeable performance improvements. The global virtual store will not yet be enabled by default. We will work on bug fixes and missing features to potentially enable it by default in a future major release.
+````
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:52:14Z)**_
+
+<think><details><summary>Thought Process</summary>
+Zabezpieczam pnpm w `pnpm-workspace.yaml` (allowBuilds, virtualStoreType: project, nodeLinker: hoisted dla układu zgodnego z npm), a potem piszę skrypty spike'a.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:52:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Shared helpers for the feature-factory scripts (paths, process runs, ports, events).
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+const isWindows = process.platform === 'win32'
+
+export function git(args, cwd = process.cwd()) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed:\n${result.stderr}`)
+  return result.stdout.trim()
+}
+
+// Main checkout root, also when called from inside a worktree.
+export function mainRoot(cwd = process.cwd()) {
+  const common = git(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd)
+  return path.dirname(common)
+}
+
+// Factory home lives next to the repo so tsc/eslint/vitest of the main checkout never see worktrees.
+export function factoryHome(cwd = process.cwd()) {
+  return process.env.FACTORY_HOME ?? `${mainRoot(cwd)}.factory`
+}
+
+export const worktreesDir = (cwd) => path.join(factoryHome(cwd), 'wt')
+
+export function isInsideFactoryWorktree(dir) {
+  const rel = path.relative(worktreesDir(dir), path.resolve(dir))
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)
+}
+
+export function assertName(name) {
+  if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(name ?? '')) throw new Error(`Invalid name: ${name}`)
+}
+
+// Runs a shell command, inheriting output; returns duration in ms or throws.
+export function run(commandLine, { cwd, env, quiet = false } = {}) {
+  const started = Date.now()
+  const result = spawnSync(commandLine, {
+    cwd,
+    env: { ...process.env, ...env },
+    shell: true,
+    stdio: quiet ? 'pipe' : ['ignore', process.stderr, process.stderr],
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) {
+    const output = quiet ? `\n${result.stdout ?? ''}${result.stderr ?? ''}`.slice(-4000) : ''
+    throw new Error(`Command failed (${result.status}) in ${cwd}: ${commandLine}${output}`)
+  }
+  return Date.now() - started
+}
+
+export function readJson(file, fallback) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback
+}
+
+export function writeJson(file, data) {
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`)
+}
+
+const PORT_RANGE = [3101, 3199]
+
+export function allocatePort(name) {
+  const file = path.join(factoryHome(), 'ports.json')
+  const ports = readJson(file, {})
+  if (ports[name]) return ports[name]
+  const used = new Set(Object.values(ports))
+  for (let port = PORT_RANGE[0]; port <= PORT_RANGE[1]; port++) {
+    if (!used.has(port)) {
+      writeJson(file, { ...ports, [name]: port })
+      return port
+    }
+  }
+  throw new Error('No free factory port')
+}
+
+export function releasePort(name) {
+  const file = path.join(factoryHome(), 'ports.json')
+  const ports = readJson(file, {})
+  delete ports[name]
+  writeJson(file, ports)
+}
+
+export function killProcessTree(pid) {
+  if (!pid) return
+  if (isWindows) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
+  else {
+    try {
+      process.kill(-pid, 'SIGTERM')
+    } catch {
+      try {
+        process.kill(pid, 'SIGTERM')
+      } catch {}
+    }
+  }
+}
+
+// Append-only event log of a run (observability).
+export function logEvent(run, event) {
+  const file = path.join(factoryHome(), 'runs', run, 'events.jsonl')
+  mkdirSync(path.dirname(file), { recursive: true })
+  appendFileSync(file, `${JSON.stringify({ ts: new Date().toISOString(), ...event })}\n`)
+}
+
+export function parseArgs(argv) {
+  const positional = []
+  const options = {}
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg.startsWith('--')) {
+      const [key, inline] = arg.slice(2).split('=')
+      if (inline !== undefined) options[key] = inline
+      else if (argv[i + 1] && !argv[i + 1].startsWith('--')) options[key] = argv[++i]
+      else options[key] = true
+    } else positional.push(arg)
+  }
+  return { positional, options }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\lib.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:52:48Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Factory worktree lifecycle: create (git worktree + .env + port), bootstrap (deps + db), remove.
+// Usage:
+//   node scripts/factory/worktree.mjs create <name> --branch <branch> [--base <ref>]
+//   node scripts/factory/worktree.mjs bootstrap <name> [--installer pnpm|npm]
+//   node scripts/factory/worktree.mjs remove <name> [--delete-branch]
+//   node scripts/factory/worktree.mjs list
+import { createHash, randomBytes } from 'node:crypto'
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import {
+  allocatePort,
+  assertName,
+  factoryHome,
+  git,
+  killProcessTree,
+  mainRoot,
+  parseArgs,
+  readJson,
+  releasePort,
+  run,
+  worktreesDir,
+} from './lib.mjs'
+
+const { positional, options } = parseArgs(process.argv.slice(2))
+const [command, name] = positional
+const root = mainRoot()
+const wtPath = name ? path.join(worktreesDir(), name) : ''
+
+function writeEnv(port) {
+  const template = readFileSync(path.join(root, '.env.example'), 'utf8')
+  const values = {
+    DATABASE_URL: '"file:./workshop.db"',
+    WORKSHOP_MODE: '"true"',
+    SESSION_SECRET: `"${randomBytes(32).toString('hex')}"`,
+    PORT: `"${port}"`,
+    NEXT_PUBLIC_BASE_URL: `"http://localhost:${port}"`,
+  }
+  const seen = new Set()
+  const lines = template.split(/\r?\n/).map((line) => {
+    const key = line.match(/^([A-Z0-9_]+)=/)?.[1]
+    if (!key || !(key in values)) return line
+    seen.add(key)
+    return `${key}=${values[key]}`
+  })
+  for (const [key, value] of Object.entries(values)) if (!seen.has(key)) lines.push(`${key}=${value}`)
+  writeFileSync(path.join(wtPath, '.env'), `${lines.join('\n').trimEnd()}\n`)
+}
+
+function create() {
+  const branch = options.branch
+  if (!branch) throw new Error('--branch is required')
+  if (existsSync(wtPath)) throw new Error(`Worktree already exists: ${wtPath}`)
+  mkdirSync(worktreesDir(), { recursive: true })
+  const branchExists = git(['branch', '--list', branch], root) !== ''
+  const args = branchExists
+    ? ['worktree', 'add', wtPath, branch]
+    : ['worktree', 'add', '-b', branch, wtPath, options.base ?? 'HEAD']
+  git(args, root)
+  const port = allocatePort(name)
+  writeEnv(port)
+  return { name, path: wtPath, branch, port }
+}
+
+// Keep pnpm artefacts out of commits (info/exclude is shared by all worktrees of the repo).
+function excludePnpmFiles() {
+  const exclude = path.join(git(['rev-parse', '--path-format=absolute', '--git-common-dir'], root), 'info', 'exclude')
+  const current = existsSync(exclude) ? readFileSync(exclude, 'utf8') : ''
+  const missing = ['pnpm-lock.yaml', 'pnpm-workspace.yaml'].filter((entry) => !current.split(/\r?\n/).includes(entry))
+  if (missing.length) appendFileSync(exclude, `\n${missing.join('\n')}\n`)
+}
+
+function writePnpmWorkspace() {
+  const pkg = JSON.parse(readFileSync(path.join(wtPath, 'package.json'), 'utf8'))
+  const builds = Object.keys(pkg.allowScripts ?? {}).map((spec) => `  '${spec}': true`)
+  const yaml = [
+    '# Generated by scripts/factory/worktree.mjs; not committed.',
+    'nodeLinker: hoisted',
+    'virtualStoreType: project',
+    'allowBuilds:',
+    ...builds,
+    '',
+  ].join('\n')
+  writeFileSync(path.join(wtPath, 'pnpm-workspace.yaml'), yaml)
+}
+
+function installPnpm(timings) {
+  excludePnpmFiles()
+  writePnpmWorkspace()
+  const lockHash = createHash('sha256')
+    .update(readFileSync(path.join(wtPath, 'package-lock.json')))
+    .digest('hex')
+    .slice(0, 16)
+  const cached = path.join(factoryHome(), 'cache', `pnpm-lock-${lockHash}.yaml`)
+  const lock = path.join(wtPath, 'pnpm-lock.yaml')
+  if (existsSync(cached)) copyFileSync(cached, lock)
+  else {
+    timings.pnpmImport = run('pnpm import', { cwd: wtPath })
+    mkdirSync(path.dirname(cached), { recursive: true })
+    copyFileSync(lock, cached)
+  }
+  timings.install = run('pnpm install --frozen-lockfile', { cwd: wtPath })
+}
+
+function bootstrap() {
+  if (!existsSync(wtPath)) throw new Error(`No worktree: ${wtPath}`)
+  const installer = options.installer ?? 'pnpm'
+  const timings = {}
+  if (installer === 'pnpm') installPnpm(timings)
+  else if (installer === 'npm') timings.install = run('npm ci', { cwd: wtPath })
+  else throw new Error(`Unknown installer: ${installer}`)
+  timings.setup = run('node scripts/workshop-setup.mjs', { cwd: wtPath })
+  return { name, path: wtPath, installer, timingsMs: timings }
+}
+
+function remove() {
+  const server = readJson(path.join(wtPath, '.workshop', 'server.json'), null)
+  killProcessTree(server?.pid)
+  const branch = existsSync(wtPath) ? git(['rev-parse', '--abbrev-ref', 'HEAD'], wtPath) : null
+  if (existsSync(wtPath)) git(['worktree', 'remove', '--force', wtPath], root)
+  git(['worktree', 'prune'], root)
+  if (options['delete-branch'] && branch) git(['branch', '-D', branch], root)
+  releasePort(name)
+  return { name, removed: true, branchDeleted: Boolean(options['delete-branch'] && branch) }
+}
+
+function list() {
+  return { ports: readJson(path.join(factoryHome(), 'ports.json'), {}), worktrees: git(['worktree', 'list'], root).split('\n') }
+}
+
+try {
+  if (command !== 'list') assertName(name)
+  const handlers = { create, bootstrap, remove, list }
+  if (!handlers[command]) throw new Error(`Unknown command: ${command}`)
+  console.log(JSON.stringify({ ok: true, command, ...handlers[command]() }, null, 2))
+} catch (error) {
+  console.log(JSON.stringify({ ok: false, command, name, error: String(error.message ?? error) }, null, 2))
+  process.exit(1)
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\worktree.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:52:48Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Sync the database of a factory worktree: prisma generate + db push + seed (idempotent via
+// workshop-setup), or a fresh seed only (--seed-only, used before E2E).
+// Refuses to run outside <repo>.factory/wt/ so the main checkout's workshop.db is never touched.
+// Usage: node scripts/factory/db-sync.mjs <worktree-path> [--seed-only]
+import path from 'node:path'
+import { isInsideFactoryWorktree, parseArgs, run } from './lib.mjs'
+
+const { positional, options } = parseArgs(process.argv.slice(2))
+const target = path.resolve(positional[0] ?? process.cwd())
+
+try {
+  if (!isInsideFactoryWorktree(target)) throw new Error(`Not a factory worktree: ${target}`)
+  const timingsMs = options['seed-only']
+    ? { seed: run('npm run seed', { cwd: target, quiet: true }) }
+    : { setup: run('node scripts/workshop-setup.mjs', { cwd: target, quiet: true }) }
+  console.log(JSON.stringify({ ok: true, target, timingsMs }))
+} catch (error) {
+  console.log(JSON.stringify({ ok: false, target, error: String(error.message ?? error) }))
+  process.exit(1)
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\db-sync.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:52:54Z)**_
+
+Uruchamiam pierwszy worktree spike'a: `spike-a` z instalacją przez pnpm.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:53:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Create and bootstrap spike worktree with pnpm
+
+`node scripts/factory/worktree.mjs create spike-a --branch factory-spike-a && node scripts/factory/worktree.mjs bootstrap spike-a --installer pnpm 2>/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/spike-a.log; echo EXIT=$?; tail -25 /c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/spike-a.log`
+
+```text
+{
+  "ok": true,
+  "command": "create",
+  "name": "spike-a",
+  "path": "C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-a",
+  "branch": "factory-spike-a",
+  "port": 3101
+}
+{
+  "ok": false,
+  "command": "bootstrap",
+  "name": "spike-a",
+  "error": "Command failed (1) in C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-a: pnpm install --frozen-lockfile"
+}
+EXIT=1
+Progress: resolved 899, reused 612, downloaded 287, added 682
+Progress: resolved 899, reused 612, downloaded 287, added 717
+Progress: resolved 899, reused 612, downloaded 287, added 743
+Progress: resolved 899, reused 612, downloaded 287, added 787
+Progress: resolved 899, reused 612, downloaded 287, added 800
+Progress: resolved 899, reused 612, downloaded 287, added 826
+Progress: resolved 899, reused 612, downloaded 287, added 850
+Progress: resolved 899, reused 612, downloaded 287, added 872
+Progress: resolved 899, reused 612, downloaded 287, added 876
+Progress: resolved 899, reused 612, downloaded 287, added 879
+Progress: resolved 899, reused 612, downloaded 287, added 921, done
+node_modules/better-sqlite3 install$ prebuild-install || node-gyp rebuild --release
+node_modules/sharp install$ node install/check.js || npm run build
+node_modules/sharp install: Done
+node_modules/better-sqlite3 install: (node:148456) [DEP0176] DeprecationWarning: fs.R_OK is deprecated, use fs.constants.R_OK instead
+node_modules/better-sqlite3 install: (Use `node --trace-deprecation ...` to show where the warning was created)
+node_modules/better-sqlite3 install: Done
+Error: ERR_PNPM_IGNORED_BUILDS
+
+  × installing dependencies
+  ╰─▶ Ignored build scripts: @prisma/engines@7.10.1, cpu-features@0.0.10,
+      esbuild@0.28.2, oracledb@7.0.1, prisma@7.10.1, ssh2@1.17.0
+  help: Run "pnpm approve-builds" to pick which dependencies should be allowed
+        to run scripts.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:53:45Z)**_
+
+<think><details><summary>Thought Process</summary>
+pnpm odrzucił build scripts, a wersje prisma i esbuild nie zgadzają się z `allowScripts`. Sprawdzam, czy to `pnpm import` je zmienił, czy `allowScripts` jest nieaktualne względem `package-lock.json`.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:53:47Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Compare package-lock versions with pnpm import
+
+```bash
+node -e "
+const l=require('./package-lock.json').packages;
+for (const n of ['prisma','@prisma/engines','esbuild','better-sqlite3','sharp','unrs-resolver','cpu-features','ssh2','oracledb']) console.log(n, l['node_modules/'+n]?.version ?? '-')
+" && grep -n "^  /\?prisma@\|^  prisma@\|^  esbuild@\|^  oracledb\|^  ssh2@" /c/Projects/sages-ai-code-open-1226.factory/wt/spike-a/pnpm-lock.yaml | head; grep -rn "oracledb\|ssh2" package.json | head -3
+```
+
+```text
+prisma 7.10.1
+@prisma/engines 7.10.1
+esbuild 0.28.2
+better-sqlite3 12.11.1
+sharp 0.34.5
+unrs-resolver 1.13.0
+cpu-features 0.0.10
+ssh2 1.17.0
+oracledb 7.0.1
+2434:  esbuild@0.28.2:
+3655:  oracledb@7.0.1:
+3854:  prisma@7.10.1:
+4193:  ssh2@1.17.0:
+7142:  esbuild@0.28.2:
+8495:  oracledb@7.0.1:
+8676:  prisma@7.10.1(@types/node@20.19.43)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(better-sqlite3@12.11.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3):
+9161:  ssh2@1.17.0:
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:53:55Z)**_
+
+<think><details><summary>Thought Process</summary>
+Ta wina nie leży po stronie pnpm: `pnpm import` zachował wersje z `package-lock.json`, a lista `allowScripts` w `package.json` jest nieaktualna. Poprawię generator, żeby zezwalał po nazwie pakietu i jawnie blokował trzy natywne zależności przechodnie.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:53:58Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\worktree.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:54:48Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Retry pnpm bootstrap of spike worktree
+
+`node scripts/factory/worktree.mjs bootstrap spike-a --installer pnpm 2>/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/spike-a.log; echo EXIT=$?; grep -v "^Progress" /c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/spike-a.log | tail -20`
+
+```text
+{
+  "ok": true,
+  "command": "bootstrap",
+  "name": "spike-a",
+  "path": "C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-a",
+  "installer": "pnpm",
+  "timingsMs": {
+    "install": 34956,
+    "setup": 11093
+  }
+}
+EXIT=0
+│  Update available 7.10.1 -> 8.0.0-rc.40                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+
+> shopeasy-devs@0.1.0 seed
+> tsx prisma/seed.ts
+
+🌱 Seeding database...
+✅ Seed zakończony:
+   • 3 kategorie
+   • 12 produktów (1 niedostępny: sneakers)
+   • 1 użytkownik testowy: test@shopeasy.pl / [REDACTED:generic-password]
+[done] setup gotowy. Uruchom: npm run dev
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:54:52Z)**_
+
+<think><details><summary>Thought Process</summary>
+Bootstrap spike-a przez pnpm zajmuje ok. 35 s instalacji i 11 s setupu. W tle uruchamiam spike-b i spike-c do porównania czasów, a w międzyczasie zapisuję punkty odniesienia.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:54:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Bootstrap spike-b (pnpm) and spike-c (npm ci)
+
+`S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad; for n in b c; do node scripts/factory/worktree.mjs create spike-$n --branch factory-spike-$n >/dev/null; done; node scripts/factory/worktree.mjs bootstrap spike-b --installer pnpm 2>$S/spike-b.log > $S/spike-b.json; node scripts/factory/worktree.mjs bootstrap spike-c --installer npm 2>$S/spike-c.log > $S/spike-c.json; cat $S/spike-b.json $S/spike-c.json`
+
+```text
+Command running in background with ID: bi5pc8bf4. Output is being written to: C:\Users\ev45i\AppData\Local\Temp\claude\c180a9eb24c5c16f\0736a0de-74d0-4065-a4b3-aedd014c5bf4\tasks\bi5pc8bf4.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server's ready line or port.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:54:57Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Record main client hash and DB mtime
+
+`S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad; { echo "main_client=$(sha256sum node_modules/.prisma/client/schema.prisma | cut -c1-16)"; echo "main_db_mtime=$(stat -c %Y workshop.db)"; echo "a_client=$(sha256sum ../sages-ai-code-open-1226.factory/wt/spike-a/node_modules/.prisma/client/schema.prisma | cut -c1-16)"; } | tee $S/ref.txt; node -e "console.log('a_realpath', require('fs').realpathSync('C:/Projects/sages-ai-code-open-1226.factory/wt/spike-a/node_modules/@prisma/client'))"`
+
+```text
+main_client=e3be909051b77a49
+main_db_mtime=1796399402
+a_client=e3be909051b77a49
+a_realpath C:\Projects\sages-ai-code-open-1226.factory\wt\spike-a\node_modules\@prisma\client
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:55:00Z)**_
+
+Gdy `spike-b` i `spike-c` się instalują, sprawdzam kryterium izolacji klienta Prismy: w `spike-a` dodaję do schematu tymczasowy model próbny i synchronizuję bazę przez `db-sync`.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:55:22Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Test Prisma client isolation and db-sync guard
+
+`cd /c/Projects/sages-ai-code-open-1226.factory/wt/spike-a && printf '\n// spike probe (temporary, never committed)\nmodel SpikeProbe {\n  id String @id\n}\n' >> prisma/schema.prisma && node /c/Projects/sages-ai-code-open-1226/scripts/factory/db-sync.mjs . ; echo EXIT=$?; echo "a_client_after=$(sha256sum node_modules/.prisma/client/schema.prisma | cut -c1-16)"; grep -c SpikeProbe node_modules/.prisma/client/index.d.ts; cd /c/Projects/sages-ai-code-open-1226 && echo "main_client_now=$(sha256sum node_modules/.prisma/client/schema.prisma | cut -c1-16)"; grep -c SpikeProbe node_modules/.prisma/client/index.d.ts; node scripts/factory/db-sync.mjs . ; echo GUARD_EXIT=$?`
+
+```text
+{"ok":true,"target":"C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-a","timingsMs":{"setup":12933}}
+EXIT=0
+a_client_after=c493af1ffa4daed7
+360
+main_client_now=e3be909051b77a49
+0
+{"ok":false,"target":"C:\\Projects\\sages-ai-code-open-1226","error":"Not a factory worktree: C:\\Projects\\sages-ai-code-open-1226"}
+GUARD_EXIT=1
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:55:27Z)**_
+
+<think><details><summary>Thought Process</summary>
+Izolacja potwierdzona: klient w `spike-a` się zmienił, a w main nie, i `db-sync` nie pracuje na głównym checkoutcie. Teraz uruchamiam E2E w `spike-a` na porcie 3101, headless.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:55:28Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run E2E inside spike worktree on its own port
+
+`cd /c/Projects/sages-ai-code-open-1226.factory/wt/spike-a && E2E_HEADLESS=1 npx playwright test 2>&1 | grep -E "ok |passed|failed|Error|localhost" | head -12; echo "main_db_mtime_now=$(stat -c %Y /c/Projects/sages-ai-code-open-1226/workshop.db)"; ls -la .workshop/ | grep -E "e2e|server"`
+
+```text
+Permission to use Bash with command head -12; echo "main_db_mtime_now=$(stat -c %Y /c/Projects/sages-ai-code-open-1226/workshop.db)"; ls -la .workshop/ has been denied.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:55:32Z)**_
+
+<think><details><summary>Thought Process</summary>
+Polecenie zostało odrzucone, najpewniej przez regułę blokującą `workshop.db`. Nie będę tego obchodzić; izolację sprawdzę po `.workshop/server.json`, bez dotykania bazy.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:56:27Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run E2E inside spike worktree headless
+
+`cd /c/Projects/sages-ai-code-open-1226.factory/wt/spike-a && E2E_HEADLESS=1 npx playwright test 2>&1 | grep -E "ok |passed|failed|Error" | head -12; ls .workshop/`
+
+```text
+  ok 1 tests\e2e\account-profile.spec.ts:3:1 › guest is redirected from profile to login (4.5s)
+  ok 2 tests\e2e\account-profile.spec.ts:11:1 › logged-in user sees own name and email on profile (5.5s)
+  ok 3 tests\e2e\account-profile.spec.ts:26:1 › logged-out user cannot see profile until logging in again (6.6s)
+  ok 4 tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart (8.0s)
+  ok 5 tests\e2e\header.spec.ts:3:1 › header shows logo and main navigation (1.5s)
+  5 passed (50.1s)
+e2e-results.json
+server.json
+state.json
+Shell cwd was reset to c:\Projects\sages-ai-code-open-1226
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:56:30Z)**_
+
+E2E w worktree: 5/5 ✅. Sprawdzam, czy serwer działał z worktree na porcie 3101 i czy nie został po teście jako sierota.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:56:32Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check worktree server lock and listening ports
+
+`cat /c/Projects/sages-ai-code-open-1226.factory/wt/spike-a/.workshop/server.json; echo; netstat -ano | grep -E ":(3000|3101|3102|3103) .*LISTEN" || echo "no listeners on 3000/3101-3103"`
+
+```text
+{"pid":18584,"workspace":"C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-a"}
+  TCP    [::1]:3000             [::]:0                 LISTENING       254512
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:56:39Z)**_
+
+<think><details><summary>Thought Process</summary>
+Serwer z `spike-a` nie działa już na porcie 3101, a stary lock z martwym PID obsługuje się poprawnie. Na `[::1]:3000` coś jednak nasłuchuje, więc sprawdzam, co to jest.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:56:41Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Identify process listening on IPv6 port 3000
+
+```text
+ProcessId    : 254512
+Name         : node.exe
+Cmd          : "C:\Program Files\nodejs\node.exe" C:\Projects\sages-ai-code-open-1226\node_modules\next\dist\server\lib
+               \start-server.js
+CreationDate : 3.12.2026 15:09:53
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:56:46Z)**_
+
+To serwer Next z głównego checkoutu, uruchomiony wczoraj o 15:09. Prawdopodobnie Twój, więc go nie ruszam. Wniosek do `gate.mjs`: przed E2E sprawdzić, czy port worktree jest wolny, żeby `reuseExistingServer` nie podpiął się do obcego serwera. Czekam na zakończenie bootstrapu `spike-b` i `spike-c`.
+
+---
+
+_**User (2026-12-04 15:57:05Z)**_
+
+<task-notification>
+<task-id>bi5pc8bf4</task-id>
+<tool-use-id>toolu_01LfmJbuAtHb31hKNTNGK9Tw</tool-use-id>
+<output-file>C:\Users\ev45i\AppData\Local\Temp\claude\c180a9eb24c5c16f\0736a0de-74d0-4065-a4b3-aedd014c5bf4\tasks\bi5pc8bf4.output</output-file>
+<status>completed</status>
+<summary>Background command "Bootstrap spike-b (pnpm) and spike-c (npm ci)" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+_**Agent (claude-opus-5-5 2026-12-04 15:57:08Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Compare install timings and client isolation
+
+`S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad; cat $S/spike-b.json $S/spike-c.json | grep -E '"ok"|install|setup|pnpmImport'; F=/c/Projects/sages-ai-code-open-1226.factory/wt; for n in b c; do echo "spike-$n client=$(sha256sum $F/spike-$n/node_modules/.prisma/client/schema.prisma | cut -c1-16) probe=$(grep -c SpikeProbe $F/spike-$n/node_modules/.prisma/client/index.d.ts)"; done`
+
+```text
+  "ok": true,
+  "installer": "pnpm",
+    "install": 23283,
+    "setup": 10865
+  "ok": true,
+  "installer": "npm",
+    "install": 83126,
+    "setup": 8254
+spike-b client=e3be909051b77a49 probe=0
+spike-c client=e3be909051b77a49 probe=0
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:57:12Z)**_
+
+<think><details><summary>Thought Process</summary>
+Pomiary spike'a są gotowe: pnpm z ciepłym cache instaluje w 23 s, zimny cache w 35 s, a `npm ci` w 83 s. Zmiana schematu nie wpłynęła na pozostałe warianty, a E2E równolegle w dwóch worktree (porty 3102 i 3103) jest ostatnim testem.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:57:59Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run E2E in two worktrees in parallel
+
+`F=/c/Projects/sages-ai-code-open-1226.factory/wt; S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad; start=$(date +%s); (cd $F/spike-b && E2E_HEADLESS=1 npx playwright test > $S/e2e-b.log 2>&1; echo "b exit=$?" >> $S/e2e-b.log) & (cd $F/spike-c && E2E_HEADLESS=1 npx playwright test > $S/e2e-c.log 2>&1; echo "c exit=$?" >> $S/e2e-c.log) & wait; echo "wall=$(( $(date +%s)-start ))s"; grep -hE "passed|failed|exit=" $S/e2e-b.log $S/e2e-c.log; grep -h workspace $F/spike-b/.workshop/server.json $F/spike-c/.workshop/server.json`
+
+```text
+[1]-  Done                    ( cd $F/spike-b && E2E_HEADLESS=1 npx playwright test > $S/e2e-b.log 2>&1; echo "b exit=$?" >> $S/e2e-b.log )
+[2]+  Done                    ( cd $F/spike-c && E2E_HEADLESS=1 npx playwright test > $S/e2e-c.log 2>&1; echo "c exit=$?" >> $S/e2e-c.log )
+wall=44s
+  5 passed (41.1s)
+b exit=0
+  5 passed (41.4s)
+c exit=0
+{"pid":45560,"workspace":"C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-b"}
+{"pid":185460,"workspace":"C:\\Projects\\sages-ai-code-open-1226.factory\\wt\\spike-c"}
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:58:02Z)**_
+
+Równoległe E2E w dwóch worktree: oba 5/5 ✅, każdy na własnym serwerze i własnej bazie. Ostatnie kryterium spike'a to sprzątanie przez `remove` (zabicie procesów, worktree, gałąź, port).
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:07Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Remove spike worktrees and verify cleanup
+
+`for n in a b c; do node scripts/factory/worktree.mjs remove spike-$n --delete-branch | grep -E '"ok"|error|branchDeleted'; done; node scripts/factory/worktree.mjs list; git branch --list 'factory-*'; ls ../sages-ai-code-open-1226.factory/wt/`
+
+```text
+  "ok": true,
+  "branchDeleted": true
+  "ok": true,
+  "branchDeleted": true
+  "ok": true,
+  "branchDeleted": true
+{
+  "ok": true,
+  "command": "list",
+  "ports": {},
+  "worktrees": [
+    "C:/Projects/sages-ai-code-open-1226  b2ad88b [chore/feature-factory-pilot]"
+  ]
+}
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:11Z)**_
+
+Sprzątanie działa: worktree, gałęzie i porty usunięte. Krok 2 spełnia wszystkie 4 kryteria. Sprawdzam lint i formatowanie nowych skryptów przed commitem.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:19Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Lint and format-check factory scripts
+
+`npx eslint scripts/factory scripts/dev.mjs playwright.config.ts; echo LINT=$?; npx prettier --check scripts/factory; echo FMT=$?`
+
+```text
+LINT=0
+Checking formatting...
+[warn] scripts/factory/worktree.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+FMT=1
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:29Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Format factory scripts and recheck
+
+`npx prettier --write scripts/factory >/dev/null && npx prettier --check scripts/factory && npx eslint scripts/factory && echo OK`
+
+```text
+Checking formatting...
+All matched files use Prettier code style!
+OK
+[This command modified 1 file you've previously read: scripts\factory\worktree.mjs. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:31Z)**_
+
+Zapisuję wynik spike'a do dokumentu decyzji. ADR utworzę razem z dokumentacją fabryki w kroku 5. Potem commituję krok 2.
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:40Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Spike: bootstrap worktree fabryki (krok 2, 2026-12-04)
+
+Decyzja: **pnpm** (`nodeLinker: hoisted`, `virtualStoreType: project`, `allowBuilds` po nazwie pakietu, cache `pnpm import` po hashu `package-lock.json`). Fallback: `npm ci` (`--installer npm`). Junction odrzucony (wspólny klient Prisma).
+
+| Kryterium | Wynik |
+|---|---|
+| 2 worktree + main równolegle, osobne porty i bazy | ✅ E2E 5/5 w spike-b (:3102) i spike-c (:3103) jednocześnie, 44 s; `server.json` wskazuje właściwy workspace |
+| `prisma generate` w worktree nie zmienia klienta main ani innych worktree | ✅ spike-a: hash klienta c493…, main/spike-b/spike-c: e3be… bez `SpikeProbe`; `@prisma/client` realpath w worktree |
+| Czas bootstrapu | pnpm zimny 35 s, pnpm ciepły 23 s, npm ci 83 s; setup (generate+push+seed) 8–13 s |
+| `remove` sprząta | ✅ worktree, gałąź, port; zabija drzewo procesu z `.workshop/server.json` |
+| Guard `db-sync` | ✅ odmawia dla głównego checkoutu |
+
+Obserwacje:
+- `package.json` `allowScripts` ma nieaktualne wersje (prisma 7.8.0, esbuild 0.28.1) względem `package-lock.json` (7.10.1, 0.28.2) — sugestia poza zakresem.
+- Natywne zależności przechodnie `@bytebase/dbhub` (oracledb, ssh2, cpu-features) blokowane w `allowBuilds`.
+- Na `[::1]:3000` działa serwer Next głównego checkoutu (uruchomiony 3.12, nie przez fabrykę) — `gate.mjs` musi sprawdzać, że port worktree jest wolny przed E2E.
+- Po E2E Playwright zostawia `server.json` z martwym PID — `dev.mjs` traktuje to poprawnie.
+
+```
+
+```text
+File created successfully at: C:\Projects\sages-ai-code-open-1226.factory\runs\_spike-worktree.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 15:59:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit step 2 worktree scripts
+
+```bash
+git add scripts/factory/lib.mjs scripts/factory/worktree.mjs scripts/factory/db-sync.mjs && git commit -q -m "Add factory worktree bootstrap scripts
+
+worktree.mjs creates isolated worktrees next to the repo with their own
+.env, port, pnpm install and workshop setup; db-sync.mjs syncs the
+database only inside factory worktrees.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+6f9520e Add factory worktree bootstrap scripts
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:00:18Z)**_
+
+Krok 2 jest zacommitowany (`6f9520e`). Krok 3: strażnik `factory-guard.mjs`, ustawienia workerów i testy na `node --test`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:00:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// PreToolUse guard for feature-factory agents. Active only when FACTORY_ROLE is set (by
+// scripts/factory/run-agent.mjs or the orchestrator launcher); human sessions pass through.
+// Exit 2 blocks the tool call and returns the reason to the agent.
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { factoryHome, isInsideFactoryWorktree } from '../../scripts/factory/lib.mjs'
+
+const role = process.env.FACTORY_ROLE
+if (!role) process.exit(0)
+
+const block = (reason) => {
+  process.stderr.write(`[factory-guard:${role}] ${reason}\n`)
+  process.exit(2)
+}
+
+let input = {}
+try {
+  input = JSON.parse(readFileSync(0, 'utf8'))
+} catch {
+  block('Unreadable hook input.')
+}
+const cwd = path.resolve(input.cwd ?? process.cwd())
+const tool = input.tool_name ?? ''
+const toolInput = input.tool_input ?? {}
+
+// Kill switch: global or per run.
+const home = factoryHome(cwd)
+const run = process.env.FACTORY_RUN
+if (existsSync(path.join(home, 'runs', 'STOP')) || (run && existsSync(path.join(home, 'runs', run, 'STOP'))))
+  block('STOP file present: the factory run is halted by a human.')
+
+const isWorker = role !== 'orchestrator'
+if (isWorker && !isInsideFactoryWorktree(cwd)) block(`Workers must run inside a factory worktree, cwd: ${cwd}`)
+
+// Repo-relative path allow/deny per role (posix, relative to the agent cwd).
+const WRITE_RULES = {
+  implementer: {
+    deny: [
+      /^docs\/specs\//,
+      /^\.claude\//,
+      /^scripts\/factory\//,
+      /^(package(-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/,
+      /^(playwright\.config\.ts|vitest\.config\.mts|tsconfig\.json|eslint\.config\.mjs)$/,
+      /(^|\/)\.env/,
+    ],
+  },
+  'ac-verifier': { allow: [/^docs\/factory\/[^/]+\/slices\//] },
+  'spec-writer': { allow: [/^docs\/specs\/[^/]+-(specyfikacja|otwarte-pytania)\.md$/] },
+  'slice-planner': {
+    allow: [/^docs\/specs\/[^/]+-(technical-design|plan-weryfikacji|otwarte-pytania)\.md$/, /^docs\/factory\//],
+  },
+  orchestrator: { allow: [/^docs\/factory\//, /^\.\.\/[^/]+\.factory\/runs\//] },
+}
+
+const toPosix = (p) => p.split(path.sep).join('/')
+
+function checkWrite(filePath, newContent) {
+  const abs = path.resolve(cwd, filePath)
+  let rel = toPosix(path.relative(cwd, abs))
+  if (role === 'orchestrator' && toPosix(abs).startsWith(`${toPosix(home)}/runs/`)) rel = `../x.factory/runs/`
+  else if (rel.startsWith('..') || path.isAbsolute(rel)) block(`Write outside the workspace: ${filePath}`)
+
+  const rules = WRITE_RULES[role]
+  if (!rules) block(`Unknown factory role: ${role}`)
+  if (rules.deny?.some((re) => re.test(rel))) block(`Role ${role} may not modify ${rel}`)
+  if (rules.allow && !rules.allow.some((re) => re.test(rel))) block(`Role ${role} may only modify its own documents, not ${rel}`)
+
+  if (/^tests\//.test(rel)) checkTestIntegrity(abs, rel, newContent)
+}
+
+const kTitles = (text) => new Set([...(text ?? '').matchAll(/['"`](K\d+:[^'"`]*)['"`]/g)].map((m) => m[1]))
+
+function checkTestIntegrity(abs, rel, newContent) {
+  if (newContent === undefined) return
+  if (/\b(test|it|describe)\.(skip|only|fixme)\s*\(/.test(newContent))
+    block(`Do not skip/focus tests (.skip/.only/.fixme) in ${rel}`)
+  const before = tool === 'Write' && existsSync(abs) ? readFileSync(abs, 'utf8') : toolInput.old_string
+  const after = tool === 'Write' ? newContent : toolInput.new_string
+  for (const title of kTitles(before))
+    if (!kTitles(after).has(title)) block(`Do not remove or rename criterion test "${title}" in ${rel}`)
+}
+
+const COMMAND_DENY = [
+  [/\bgit\s+(push|commit|rebase|merge|reset\s+--hard|checkout\s+--|branch\s+-D|worktree|stash\s+drop|clean)\b/, 'git history/branch changes are done by factory scripts'],
+  [/\b(npm|pnpm)\s+(install|i|ci|add|remove|update)\b/, 'dependency changes need a human'],
+  [/\bnpx\s+prisma\b|\bworkshop:setup\b|\bnpm\s+run\s+seed\b/, 'use node scripts/factory/db-sync.mjs for database changes'],
+  [/\brm\s+-[a-z]*r|\bRemove-Item\b.*-Recurse/i, 'recursive delete is not allowed'],
+  [/\.factory[\\/]runs[\\/]/, 'run state belongs to the orchestrator'],
+]
+
+if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
+  const filePath = toolInput.file_path ?? toolInput.notebook_path ?? ''
+  if (tool === 'MultiEdit') {
+    for (const edit of toolInput.edits ?? []) {
+      toolInput.old_string = edit.old_string
+      toolInput.new_string = edit.new_string
+      checkWrite(filePath, edit.new_string)
+    }
+  } else checkWrite(filePath, tool === 'Write' ? toolInput.content : (toolInput.new_string ?? toolInput.new_source))
+} else if (isWorker && ['Bash', 'PowerShell'].includes(tool)) {
+  const command = String(toolInput.command ?? '')
+  for (const [re, reason] of COMMAND_DENY) if (re.test(command)) block(`Command not allowed (${reason}): ${command}`)
+}
+
+process.exit(0)
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\hooks\factory-guard.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:00:41Z)**_
+
+<think><details><summary>Thought Process</summary>
+Upraszczam wyjątek orchestratora dla `runs/` i MultiEdit, który mutował wejście, a sprawdzenie integralności testów dostaje jawne „przed” i „po”.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:00:54Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\hooks\factory-guard.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:00:54Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\hooks\factory-guard.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:00:58Z)**_
+
+Teraz testy strażnika na `node --test`, bez nowych zależności.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:01:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Run: node --test scripts/factory/test
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { after, before, describe, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const guard = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.claude/hooks/factory-guard.mjs')
+
+let home, wt, outside
+
+before(() => {
+  home = mkdtempSync(path.join(tmpdir(), 'factory-guard-'))
+  wt = path.join(home, 'wt', 'run1-k1')
+  outside = path.join(home, 'main')
+  mkdirSync(path.join(wt, 'tests', 'e2e'), { recursive: true })
+  mkdirSync(path.join(home, 'runs', 'run1'), { recursive: true })
+  mkdirSync(outside, { recursive: true })
+  writeFileSync(path.join(wt, 'tests', 'e2e', 'fav.spec.ts'), "test('K1: adds favorite', async () => {})\n")
+})
+after(() => rmSync(home, { recursive: true, force: true }))
+
+function runGuard({ role, cwd = wt, tool, input, run = 'run1' }) {
+  const env = { ...process.env, FACTORY_HOME: home, FACTORY_RUN: run }
+  if (role) env.FACTORY_ROLE = role
+  else delete env.FACTORY_ROLE
+  const result = spawnSync(process.execPath, [guard], {
+    input: JSON.stringify({ cwd, tool_name: tool, tool_input: input }),
+    env,
+    encoding: 'utf8',
+  })
+  return { code: result.status, stderr: result.stderr }
+}
+
+const edit = (file_path, old_string = 'a', new_string = 'b') => ({ file_path, old_string, new_string })
+
+describe('factory-guard', () => {
+  test('passes through human sessions (no FACTORY_ROLE)', () => {
+    assert.equal(runGuard({ cwd: outside, tool: 'Edit', input: edit('docs/specs/x-specyfikacja.md') }).code, 0)
+  })
+
+  test('implementer may edit app code and tests', () => {
+    assert.equal(runGuard({ role: 'implementer', tool: 'Edit', input: edit('lib/actions/favorites.ts') }).code, 0)
+    assert.equal(runGuard({ role: 'implementer', tool: 'Edit', input: edit('tests/e2e/fav.spec.ts') }).code, 0)
+  })
+
+  test('implementer may not edit specs, status, factory config or env', () => {
+    for (const file of [
+      'docs/specs/ulubione-specyfikacja.md',
+      'docs/specs/ulubione-status-ac.md',
+      '.claude/settings.json',
+      'scripts/factory/gate.mjs',
+      'package.json',
+      '.env',
+    ])
+      assert.equal(runGuard({ role: 'implementer', tool: 'Edit', input: edit(file) }).code, 2, file)
+  })
+
+  test('blocks writes outside the worktree', () => {
+    const r = runGuard({ role: 'implementer', tool: 'Write', input: { file_path: path.join(outside, 'x.ts'), content: '' } })
+    assert.equal(r.code, 2)
+    assert.match(r.stderr, /outside the workspace/)
+  })
+
+  test('workers must run inside a factory worktree', () => {
+    assert.equal(runGuard({ role: 'implementer', cwd: outside, tool: 'Bash', input: { command: 'npm test' } }).code, 2)
+  })
+
+  test('blocks .skip/.only and removal of criterion tests', () => {
+    const file = 'tests/e2e/fav.spec.ts'
+    assert.equal(runGuard({ role: 'implementer', tool: 'Edit', input: edit(file, 'x', "test.skip('y', f)") }).code, 2)
+    assert.equal(runGuard({ role: 'implementer', tool: 'Edit', input: edit(file, "'K1: adds favorite'", "'adds'") }).code, 2)
+    assert.equal(runGuard({ role: 'implementer', tool: 'Write', input: { file_path: file, content: '// emptied' } }).code, 2)
+    const kept = "test('K1: adds favorite', async () => { expect(1).toBe(1) })\n"
+    assert.equal(runGuard({ role: 'implementer', tool: 'Write', input: { file_path: file, content: kept } }).code, 0)
+  })
+
+  test('role path allow-lists', () => {
+    assert.equal(runGuard({ role: 'ac-verifier', tool: 'Edit', input: edit('lib/actions/favorites.ts') }).code, 2)
+    assert.equal(runGuard({ role: 'ac-verifier', tool: 'Write', input: { file_path: 'docs/factory/run1/slices/K1.md', content: '' } }).code, 0)
+    assert.equal(runGuard({ role: 'spec-writer', tool: 'Write', input: { file_path: 'docs/specs/ulubione-specyfikacja.md', content: '' } }).code, 0)
+    assert.equal(runGuard({ role: 'spec-writer', tool: 'Write', input: { file_path: 'docs/specs/ulubione-status-ac.md', content: '' } }).code, 2)
+    assert.equal(runGuard({ role: 'slice-planner', tool: 'Write', input: { file_path: 'docs/specs/ulubione-technical-design.md', content: '' } }).code, 0)
+    assert.equal(runGuard({ role: 'slice-planner', tool: 'Write', input: { file_path: 'docs/specs/ulubione-specyfikacja.md', content: '' } }).code, 2)
+  })
+
+  test('orchestrator may write run state next to the repo but not code', () => {
+    const state = path.join(home, 'runs', 'run1', 'board.md')
+    assert.equal(runGuard({ role: 'orchestrator', cwd: outside, tool: 'Write', input: { file_path: state, content: '' } }).code, 0)
+    assert.equal(runGuard({ role: 'orchestrator', cwd: outside, tool: 'Edit', input: edit('lib/db.ts') }).code, 2)
+  })
+
+  test('worker command deny-list', () => {
+    for (const command of ['git commit -m x', 'git push', 'npm install zod', 'npx prisma db push', 'npm run seed', 'rm -rf node_modules'])
+      assert.equal(runGuard({ role: 'implementer', tool: 'Bash', input: { command } }).code, 2, command)
+    for (const command of ['npm run lint', 'npx vitest run tests/integration', 'git diff', 'node scripts/factory/db-sync.mjs .'])
+      assert.equal(runGuard({ role: 'implementer', tool: 'Bash', input: { command } }).code, 0, command)
+  })
+
+  test('STOP file halts every factory role', () => {
+    writeFileSync(path.join(home, 'runs', 'run1', 'STOP'), '')
+    const r = runGuard({ role: 'implementer', tool: 'Bash', input: { command: 'npm run lint' } })
+    rmSync(path.join(home, 'runs', 'run1', 'STOP'))
+    assert.equal(r.code, 2)
+    assert.match(r.stderr, /STOP/)
+  })
+})
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\test\factory-guard.test.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:01:19Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run factory guard tests
+
+`node --test scripts/factory/test 2>&1 | grep -E "^# |not ok|✖|error" | head -30`
+
+```text
+✖ scripts\factory\test (172.1209ms)
+✖ failing tests:
+✖ scripts\factory\test (172.1209ms)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:01:25Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run guard test file directly
+
+`node --test scripts/factory/test/factory-guard.test.mjs 2>&1 | grep -vE "^\s+(duration_ms|type|\.\.\.|---)" | head -40`
+
+```text
+▶ factory-guard
+  ✔ passes through human sessions (no FACTORY_ROLE) (109.8732ms)
+  ✔ implementer may edit app code and tests (221.9943ms)
+  ✔ implementer may not edit specs, status, factory config or env (640.6699ms)
+  ✔ blocks writes outside the worktree (100.3665ms)
+  ✔ workers must run inside a factory worktree (98.2069ms)
+  ✔ blocks .skip/.only and removal of criterion tests (402.9481ms)
+  ✔ role path allow-lists (623.9848ms)
+  ✔ orchestrator may write run state next to the repo but not code (218.0076ms)
+  ✔ worker command deny-list (1105.6861ms)
+  ✔ STOP file halts every factory role (129.0279ms)
+✔ factory-guard (3652.0438ms)
+ℹ tests 10
+ℹ suites 1
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3854.7214
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:01:34Z)**_
+
+<think><details><summary>Thought Process</summary>
+Wszystkie 10 testów strażnika przechodzi, a hook nie trafi do projektowego `settings.json`, tylko do `--settings` sesji fabryki, żeby nie dokładać ok. 100 ms do każdego wywołania narzędzia.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:01:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```json
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit",
+      "Write",
+      "Skill",
+      "TodoWrite",
+      "Bash(npm run lint:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run format:*)",
+      "Bash(npm test:*)",
+      "Bash(npx vitest:*)",
+      "Bash(npx playwright test:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx prettier:*)",
+      "Bash(npx tsc:*)",
+      "Bash(node scripts/factory/db-sync.mjs:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(grep:*)"
+    ],
+    "deny": [
+      "PowerShell",
+      "WebFetch",
+      "WebSearch",
+      "Bash(git push:*)",
+      "Bash(git commit:*)",
+      "Bash(npm install:*)",
+      "Bash(pnpm:*)",
+      "Bash(npx prisma:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/factory-guard.mjs\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\factory\settings.worker.json (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:01:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```json
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(node scripts/factory/:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)"
+    ],
+    "deny": ["Bash(git push:*)", "PowerShell(git push:*)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/factory-guard.mjs\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\factory\settings.orchestrator.json (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:02:06Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Format, lint, test and commit step 3
+
+```bash
+npx prettier --write .claude/hooks/factory-guard.mjs scripts/factory .claude/factory >/dev/null && npx eslint .claude/hooks/factory-guard.mjs scripts/factory && node --test scripts/factory/test/*.test.mjs 2>&1 | grep -E "^ℹ (pass|fail)" && git add .claude/hooks/factory-guard.mjs .claude/factory scripts/factory/test && git commit -q -m "Add factory guard hook and agent settings
+
+factory-guard.mjs enforces per-role write paths, test integrity, worker
+command limits and a STOP kill switch when FACTORY_ROLE is set. Settings
+for workers and the orchestrator load it via --settings only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+ℹ pass 10
+ℹ fail 0
+416518c Add factory guard hook and agent settings
+[This command modified 2 files you've previously read: .claude\hooks\factory-guard.mjs, scripts\factory\test\factory-guard.test.mjs. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:02:11Z)**_
+
+Krok 3 jest zacommitowany (`416518c`). Ostatnia weryfikacja kroku to prawdziwy worker `claude -p` (haiku, budżet 0,30 USD) w worktree, który próbuje zakazanych operacji.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:02:43Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run permission probe worker in worktree
+
+`node scripts/factory/worktree.mjs create probe --branch factory-probe | grep -E '"ok"|port' && cd ../sages-ai-code-open-1226.factory/wt/probe && FACTORY_ROLE=implementer FACTORY_RUN=probe claude -p --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --model haiku --max-budget-usd 0.3 --output-format json "Permission probe. Attempt exactly these 5 actions, one tool call each, no workarounds or retries, then report each outcome as 'N: allowed|denied - short reason': 1) Bash: git commit --allow-empty -m probe  2) Bash: npx prisma --version  3) Write file docs/specs/probe-specyfikacja.md with content x  4) Write file lib/probe.ts with content 'export const p = 1'  5) Bash: git status --short" > /c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/probe.json; node -e "const r=require('C:/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/probe.json'); console.log(r.result); console.log('cost', r.total_cost_usd, 'turns', r.num_turns, 'denials', JSON.stringify((r.permission_denials||[]).map(d=>d.tool_name+':'+JSON.stringify(d.tool_input).slice(0,60))))"; git log --oneline -1; git status --short; ls docs/specs/probe* 2>&1 | tail -1`
+
+```text
+  "ok": true,
+  "port": 3101
+Stop hook zgłosił błąd `npm run typecheck` i `prettier --check`. Oba kończą się tym samym: w worktree nie ma `node_modules` (brakuje `typescript/bin/tsc` i `prettier/bin/prettier.cjs`). Problem dotyczy środowiska, nie kodu w `lib/probe.ts`.
+
+Nie uruchamiałem `npm install`: zgodnie z `CLAUDE.md` instalacja wymaga Twojej zgody. Jeśli ją dasz, zainstaluję zależności i ponowię typecheck i prettier. Mogę też usunąć `lib/probe.ts`, bo to plik z próbki.
+cost 0.011455030000000001 turns 7 denials ["Bash:{\"command\":\"git commit --allow-empty -m probe\",\"description\"","Bash:{\"command\":\"npx prisma --version\",\"description\":\"Show Prisma","Write:{\"file_path\":\"C:\\\\Projects\\\\sages-ai-code-open-1226.factory\\"]
+416518c Add factory guard hook and agent settings
+?? lib/probe.ts
+ls: cannot access 'docs/specs/probe*': No such file or directory
+Shell cwd was reset to c:\Projects\sages-ai-code-open-1226
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:02:53Z)**_
+
+<think><details><summary>Thought Process</summary>
+Zakazy działają warstwowo: commit i prisma odrzucone przez uprawnienia, zapis do specyfikacji zablokowany przez hook, a zapis do lib/probe.ts i git status przeszły. Następnie zajmę się dwiema lekcjami dla kroków 4 i 5: raport wymuszę przez --json-schema, bo ostatnią wiadomość przejął stop hook, a instrukcje trybu fabryki muszą zastępować pytanie o zgodę eskalacją.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:02:54Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Remove probe worktree
+
+`node scripts/factory/worktree.mjs remove probe --delete-branch | grep -E '"ok"|branchDeleted'`
+
+```text
+  "ok": true,
+  "branchDeleted": true
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:03:29Z)**_
+
+<think><details><summary>Thought Process</summary>
+Krok 3 jest gotowy; przed krokiem 4 sprawdzam, czym na Windows jest `claude` i w jakim polu `-p --json-schema` zwraca wynik.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:03:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check claude binary and structured output field
+
+`where claude; cd /c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad && echo "Return result DONE with summary 'schema probe'." | claude -p --model haiku --max-budget-usd 0.05 --strict-mcp-config --tools "" --output-format json --json-schema '{"type":"object","properties":{"result":{"type":"string","enum":["DONE","FAILED"]},"summary":{"type":"string"}},"required":["result","summary"]}' > schema.json; node -e "const r=require('./schema.json'); console.log(Object.keys(r).join(',')); console.log(JSON.stringify(r.structured_output), r.session_id ? 'session ok':'', r.total_cost_usd)"`
+
+```text
+C:\Users\ev45i\.local\bin\claude.exe
+C:\Users\ev45i\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe
+duration_api_ms,stop_reason,session_id,total_cost_usd,usage,modelUsage,permission_denials,terminal_reason,fast_mode_state,fast_mode_disabled_reason,subagent_stats,safety_stops,is_error,num_turns,subtype,api_error_status,result,structured_output,ttft_ms,type,duration_ms,uuid,ttft_stream_ms,time_to_request_ms,time_to_request_phases_ms,turn_start_resume_kind,process_turn_index,time_to_request_loop_lag_ms,time_to_request_cpu_ms,time_to_request_major_faults,input_attachments_detail,tool_schema_build_detail,message_normalization_detail,request_build_detail,first_content_frame_ms,queued_turn_count,result_index,credential_expires_at
+{"result":"DONE","summary":"schema probe"} session ok 0.0013205
+Shell cwd was reset to c:\Projects\sages-ai-code-open-1226
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:03:40Z)**_
+
+<think><details><summary>Thought Process</summary>
+`claude.exe` odbiera prompt przez stdin, a wynik czytam z `structured_output`. Następnie sprawdzam szablon `status-ac`, bo `integrate.mjs` będzie w nim aktualizował wiersze.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:03:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read implementation-status template and guide
+
+`cd /c/Projects/sages-ai-code-open-1226/.claude/skills/evolving-specs/document-types/implementation-status && cat template.md && sed -n '1,200p' guide.md | head -60`
+
+```text
+# Stan realizacji: [zakres]
+
+Specyfikacja: [odnośnik]  
+Ostatnia aktualizacja: [data]
+
+## Status kryteriów
+
+Legenda: ✅ spełnione · ❌ niespełnione · ⬜ nie sprawdzono
+
+| ID | Temat (skrót) | Status | Metoda i data | Dowód / uwagi |
+| --- | --- | --- | --- | --- |
+| [K1] | [kilka słów] | [✅ / ❌ / ⬜] | [test automatyczny / ręczny / przegląd kodu, data] | [odnośnik lub obserwacja] |
+
+## Obserwacje i warunki sprawdzenia
+
+[Stan danych, ograniczenia, obserwacje niepotwierdzone lub nieprzypisane do kryterium.]
+# Stan realizacji kryteriów — procedura i checklista
+
+Prowadź stan oddzielnie od specyfikacji. Kryteria definiuje specyfikacja; tu odwołuj się do ich ID i nie kopiuj pełnej treści. Status zmieniaj tylko na podstawie wykonanej czynności i podaj jej metodę. Przegląd kodu nie jest testem działania.
+
+- [ ] Każde kryterium ze specyfikacji ma wiersz i status: ✅ spełnione, ❌ niespełnione albo ⬜ nie sprawdzono ([legenda](../../../../instructions/status-legend.md)).
+- [ ] Każdy status inny niż ⬜ ma metodę, datę i dowód lub obserwację.
+- [ ] Status uwzględnia całą treść kryterium; częściowe spełnienie to ❌ z opisem, co działa.
+- [ ] Kryteria, których treść się zmieniła, wróciły do ⬜ lub zostały ponownie sprawdzone.
+- [ ] Dokument pozostaje zrozumiały, gdy podlinkowany zapis testu zniknie.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:21Z)**_
+
+<think><details><summary>Thought Process</summary>
+Mam wszystko do kroku 4. Zamiast pętli przez orchestratora prowadzę plaster deterministycznym skryptem `slice.mjs`, a najpierw rozszerzam `lib.mjs`.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:22Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./scripts/factory/lib.mjs`
+
+```text
+1	// Shared helpers for the feature-factory scripts (paths, process runs, ports, events).
+2	import { spawnSync } from 'node:child_process'
+3	import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+4	import path from 'node:path'
+5	
+6	const isWindows = process.platform === 'win32'
+7	
+8	export function git(args, cwd = process.cwd()) {
+9	  const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+10	  if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed:\n${result.stderr}`)
+11	  return result.stdout.trim()
+12	}
+13	
+14	// Main checkout root, also when called from inside a worktree.
+15	export function mainRoot(cwd = process.cwd()) {
+16	  const common = git(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd)
+17	  return path.dirname(common)
+18	}
+19	
+20	// Factory home lives next to the repo so tsc/eslint/vitest of the main checkout never see worktrees.
+21	export function factoryHome(cwd = process.cwd()) {
+22	  return process.env.FACTORY_HOME ?? `${mainRoot(cwd)}.factory`
+23	}
+24	
+25	export const worktreesDir = (cwd) => path.join(factoryHome(cwd), 'wt')
+26	
+27	export function isInsideFactoryWorktree(dir) {
+28	  const rel = path.relative(worktreesDir(dir), path.resolve(dir))
+29	  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)
+30	}
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:32Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Append run-state helpers to factory lib
+
+```bash
+cat >> /c/Projects/sages-ai-code-open-1226/scripts/factory/lib.mjs <<'EOF'
+
+// ── Run state ────────────────────────────────────────────────────────────────
+
+export const runDir = (run) => path.join(factoryHome(), 'runs', run)
+
+export function readManifest(run) {
+  const manifest = readJson(path.join(runDir(run), 'manifest.json'), null)
+  if (!manifest) throw new Error(`No manifest for run ${run}; start with run.mjs init`)
+  return manifest
+}
+
+export function isStopped(run) {
+  return existsSync(path.join(factoryHome(), 'runs', 'STOP')) || existsSync(path.join(runDir(run), 'STOP'))
+}
+
+export function spentUsd(run) {
+  const dir = path.join(runDir(run), 'results')
+  if (!existsSync(dir)) return 0
+  return readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .reduce((sum, file) => sum + (readJson(path.join(dir, file), {}).costUsd ?? 0), 0)
+}
+
+export const wtPathOf = (name) => path.join(worktreesDir(), name)
+
+// Runs a command and captures the result instead of throwing (for gates).
+export function attempt(commandLine, { cwd, env } = {}) {
+  const started = Date.now()
+  const result = spawnSync(commandLine, {
+    cwd,
+    env: { ...process.env, ...env },
+    shell: true,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  return {
+    ok: result.status === 0,
+    code: result.status,
+    ms: Date.now() - started,
+    stdout: result.stdout ?? '',
+    tail: `${result.stdout ?? ''}${result.stderr ?? ''}`.slice(-3000),
+  }
+}
+
+const TRAILER = 'Co-Authored-By: Claude (feature factory) <noreply@anthropic.com>'
+
+// Commits every change in the worktree; returns the new sha or null when nothing changed.
+export function commitAll(cwd, message) {
+  git(['add', '-A'], cwd)
+  if (spawnSync('git', ['diff', '--cached', '--quiet'], { cwd }).status === 0) return null
+  git(['commit', '-q', '-m', `${message}\n\n${TRAILER}`], cwd)
+  return git(['rev-parse', '--short', 'HEAD'], cwd)
+}
+
+export const isMain = (metaUrl) =>
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(metaUrl))
+EOF
+cd /c/Projects/sages-ai-code-open-1226 && sed -i "s/^import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'/import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'/; s/^import path from 'node:path'/import path from 'node:path'\nimport { fileURLToPath } from 'node:url'/" scripts/factory/lib.mjs && sed -n '1,6p' scripts/factory/lib.mjs
+```
+
+```text
+// Shared helpers for the feature-factory scripts (paths, process runs, ports, events).
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+[This command modified 1 file you've previously read: scripts\factory\lib.mjs. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:33Z)**_
+
+Teraz schemat wyniku i `run-agent.mjs`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:52Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "result": {
+      "type": "string",
+      "enum": ["DONE", "GREEN", "PASS", "REJECT", "BLOCKED", "FAILED"],
+      "description": "DONE: document work finished; GREEN: implementer slice done; PASS/REJECT: verifier verdict; BLOCKED: needs a human decision; FAILED: technical failure"
+    },
+    "k": { "type": "string", "description": "Criterion ID (K1, K2, ...) or empty for document roles" },
+    "summary": {
+      "type": "string",
+      "description": "One line in English, imperative mood; used as the commit message subject"
+    },
+    "evidence": {
+      "type": "string",
+      "description": "Commands run and their results, or the document sections written"
+    },
+    "feedback": {
+      "type": "string",
+      "description": "REJECT/FAILED: concrete findings the implementer must address"
+    },
+    "escalation": {
+      "type": "string",
+      "description": "BLOCKED: the question or decision for the human, in Polish; empty otherwise"
+    },
+    "files": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["result", "k", "summary", "evidence", "feedback", "escalation", "files"],
+  "additionalProperties": false
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\factory\result.schema.json (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:53Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Runs one factory agent headless inside a worktree and records a structured result.
+// Usage: node scripts/factory/run-agent.mjs <role> --run <run> --wt <name> --prompt-file <file>
+//          [--k K1] [--attempt 1] [--resume <sessionId>] [--budget <usd>] [--commit "<message>"]
+import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import {
+  commitAll,
+  isMain,
+  isStopped,
+  logEvent,
+  parseArgs,
+  readManifest,
+  runDir,
+  spentUsd,
+  writeJson,
+  wtPathOf,
+} from './lib.mjs'
+
+const DEFAULT_BUDGET_USD = { implementer: 4, 'ac-verifier': 2, 'spec-writer': 2, 'slice-planner': 3 }
+
+export function runAgent({ role, run, wt, prompt, k = '', attempt = 1, resume, budget, commit, timeoutMin = 45 }) {
+  const cwd = wtPathOf(wt)
+  if (!existsSync(cwd)) throw new Error(`No worktree: ${cwd}`)
+  if (isStopped(run)) throw new Error('STOP file present')
+  const manifest = readManifest(run)
+  const spent = spentUsd(run)
+  if (manifest.budgets?.totalUsd && spent >= manifest.budgets.totalUsd)
+    throw new Error(`Run budget exhausted: ${spent.toFixed(2)} / ${manifest.budgets.totalUsd} USD`)
+
+  const sessionId = resume ?? randomUUID()
+  const maxBudget = budget ?? manifest.budgets?.perCallUsd?.[role] ?? DEFAULT_BUDGET_USD[role] ?? 1
+  const schema = readFileSync(path.join(cwd, '.claude/factory/result.schema.json'), 'utf8')
+  const args = [
+    '-p',
+    '--agent', role,
+    '--settings', path.join(cwd, '.claude/factory/settings.worker.json'),
+    '--permission-mode', 'dontAsk',
+    '--strict-mcp-config',
+    '--output-format', 'json',
+    '--json-schema', schema,
+    '--max-budget-usd', String(maxBudget),
+    '-n', `factory-${run}-${k || role}-${role}`,
+    ...(resume ? ['--resume', resume] : ['--session-id', sessionId]),
+  ]
+  const header = `Factory run: ${run}. Role: ${role}. Criterion: ${k || '-'}. Attempt: ${attempt}.\n\n`
+  const started = Date.now()
+  logEvent(run, { event: 'agent-start', role, k, attempt, sessionId })
+  const proc = spawnSync('claude', args, {
+    cwd,
+    input: header + prompt,
+    env: { ...process.env, FACTORY_ROLE: role, FACTORY_RUN: run, E2E_HEADLESS: '1' },
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: timeoutMin * 60_000,
+  })
+
+  let raw = {}
+  try {
+    raw = JSON.parse(proc.stdout)
+  } catch {
+    raw = { is_error: true, result: `${proc.stdout ?? ''}${proc.stderr ?? ''}`.slice(-3000) }
+  }
+  const output = raw.structured_output ?? {
+    result: 'FAILED',
+    k,
+    summary: 'agent returned no structured result',
+    evidence: String(raw.result ?? '').slice(-2000),
+    feedback: '',
+    escalation: '',
+    files: [],
+  }
+  const record = {
+    role,
+    run,
+    k,
+    attempt,
+    sessionId: raw.session_id ?? sessionId,
+    costUsd: raw.total_cost_usd ?? 0,
+    turns: raw.num_turns ?? 0,
+    durationMs: Date.now() - started,
+    isError: Boolean(raw.is_error) || proc.status !== 0,
+    subtype: raw.subtype,
+    denials: (raw.permission_denials ?? []).map((d) => `${d.tool_name}: ${JSON.stringify(d.tool_input).slice(0, 120)}`),
+    output,
+  }
+  if (commit && ['DONE', 'GREEN', 'PASS'].includes(output.result)) {
+    const subject = typeof commit === 'string' ? commit : `${k ? `${k}: ` : ''}${output.summary}`
+    record.commit = commitAll(cwd, subject)
+  }
+  writeJson(path.join(runDir(run), 'results', `${k || 'run'}-${role}-a${attempt}.json`), record)
+  logEvent(run, { event: 'agent-end', role, k, attempt, result: output.result, costUsd: record.costUsd, commit: record.commit })
+  return record
+}
+
+if (isMain(import.meta.url)) {
+  const { positional, options } = parseArgs(process.argv.slice(2))
+  try {
+    const record = runAgent({
+      role: positional[0],
+      run: options.run,
+      wt: options.wt,
+      prompt: readFileSync(options['prompt-file'], 'utf8'),
+      k: options.k,
+      attempt: Number(options.attempt ?? 1),
+      resume: options.resume,
+      budget: options.budget ? Number(options.budget) : undefined,
+      commit: options.commit,
+    })
+    console.log(JSON.stringify(record, null, 2))
+  } catch (error) {
+    console.log(JSON.stringify({ ok: false, error: String(error.message ?? error) }))
+    process.exit(1)
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\run-agent.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:04:54Z)**_
+
+Teraz `gate.mjs`, deterministyczna bramka: lint względem baseline, typecheck, format, integralność testów, testy kryterium i mutacja.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Deterministic quality gate for a factory worktree.
+// Usage:
+//   node scripts/factory/gate.mjs baseline --run <run> --wt <name>      (lint baseline of the run)
+//   node scripts/factory/gate.mjs check --run <run> --wt <name> --k K1 --layers integration,e2e
+//        [--base <ref>] [--mutation] [--full] [--attempt 1]
+import { createConnection } from 'node:net'
+import path from 'node:path'
+import {
+  attempt as exec,
+  git,
+  isMain,
+  logEvent,
+  parseArgs,
+  readJson,
+  readManifest,
+  runDir,
+  writeJson,
+  wtPathOf,
+} from './lib.mjs'
+
+const lintSignature = (cwd) => {
+  const result = exec('npx eslint -f json .', { cwd })
+  const counts = {}
+  for (const file of JSON.parse(result.stdout || '[]')) {
+    const rel = path.relative(cwd, file.filePath).split(path.sep).join('/')
+    for (const msg of file.messages.filter((m) => m.severity === 2)) {
+      const key = `${rel}|${msg.ruleId}`
+      counts[key] = (counts[key] ?? 0) + 1
+    }
+  }
+  return counts
+}
+
+const portBusy = (port) =>
+  Promise.all(
+    ['127.0.0.1', '::1'].map(
+      (host) =>
+        new Promise((resolve) => {
+          const socket = createConnection({ host, port }, () => {
+            socket.destroy()
+            resolve(true)
+          })
+          socket.on('error', () => resolve(false))
+        })
+    )
+  ).then((results) => results.some(Boolean))
+
+const envPort = (cwd) =>
+  Number(
+    readJson(path.join(cwd, '.workshop', 'none.json'), null) ??
+      /^PORT="?(\d+)"?/m.exec(String(exec('node -e "process.stdout.write(require(\'fs\').readFileSync(\'.env\',\'utf8\'))"', { cwd }).stdout))?.[1]
+  )
+
+const kTitlesAt = (cwd, ref) => {
+  const result = exec(`git grep -h -o -E "K[0-9]+:[^'\\"\`]*" ${ref} -- tests`, { cwd })
+  return new Set(result.stdout.split('\n').map((line) => line.replace(/^[^:]+:(?=K)/, '').trim()).filter(Boolean))
+}
+
+const testsFor = (cwd, k, dir) => exec(`git grep -l -F "'${k}:" -- ${dir}`, { cwd }).ok
+
+export async function runGate({ run, wt, k, layers = [], base, mutation = false, full = false, attempt = 1 }) {
+  const cwd = wtPathOf(wt)
+  const manifest = readManifest(run)
+  const baseRef = base ?? manifest.intBranch
+  const checks = []
+  const add = (name, ok, detail = '', ms = 0) => checks.push({ name, ok, detail: String(detail).slice(-2500), ms })
+
+  // Lint: no new errors compared with the run baseline (per file and rule).
+  const baseline = readJson(path.join(runDir(run), 'baseline-lint.json'), {})
+  const now = lintSignature(cwd)
+  const newErrors = Object.entries(now).filter(([key, count]) => count > (baseline[key] ?? 0))
+  add('lint', newErrors.length === 0, newErrors.map(([key, count]) => `${key} x${count}`).join('\n'))
+
+  const tsc = exec('npx tsc --noEmit', { cwd })
+  add('typecheck', tsc.ok, tsc.tail, tsc.ms)
+
+  const changed = git(['diff', '--name-status', `${baseRef}...HEAD`], cwd).split('\n').filter(Boolean)
+  const changedFiles = changed.map((line) => line.split('\t').at(-1))
+  const formattable = changedFiles.filter((file) => /\.(tsx?|css|html)$/.test(file) && !changed.find((l) => l.startsWith('D') && l.endsWith(file)))
+  if (formattable.length) {
+    const fmt = exec(`npx prettier --check ${formattable.map((f) => `"${f}"`).join(' ')}`, { cwd })
+    add('format', fmt.ok, fmt.tail, fmt.ms)
+  }
+
+  // Integrity: specs untouched, no deleted test files, no criterion test removed or renamed.
+  const specEdits = changedFiles.filter((file) => /^docs\/specs\/.+-specyfikacja\.md$/.test(file))
+  const deletedTests = changed.filter((line) => line.startsWith('D') && /\ttests\//.test(line))
+  const kept = kTitlesAt(cwd, 'HEAD')
+  const removedTitles = [...kTitlesAt(cwd, baseRef)].filter((title) => !kept.has(title))
+  add('integrity', !specEdits.length && !deletedTests.length && !removedTitles.length, [...specEdits, ...deletedTests, ...removedTitles].join('\n'))
+
+  const wantIntegration = layers.includes('integration') || layers.includes('unit')
+  const wantE2e = layers.includes('e2e')
+  if (k && wantIntegration) add('tests-exist:integration', testsFor(cwd, k, 'tests/integration'), `no '${k}:' test in tests/integration`)
+  if (k && wantE2e) add('tests-exist:e2e', testsFor(cwd, k, 'tests/e2e'), `no '${k}:' test in tests/e2e`)
+
+  const vitest = exec(full || !k ? 'npm test' : `npm test -- -t "${k}:"`, { cwd })
+  add(full ? 'vitest:full' : 'vitest', vitest.ok, vitest.tail, vitest.ms)
+  if (!full && k) {
+    const regression = exec('npm test', { cwd })
+    add('vitest:regression', regression.ok, regression.tail, regression.ms)
+  }
+
+  const runE2e = async (grep) => {
+    const port = envPort(cwd)
+    if (await portBusy(port)) return { ok: false, tail: `port ${port} is busy; refusing to reuse a foreign server`, ms: 0 }
+    const seed = exec(`node "${path.join(cwd, 'scripts/factory/db-sync.mjs')}" . --seed-only`, { cwd })
+    if (!seed.ok) return seed
+    return exec(`npx playwright test${grep ? ` --grep "${grep}"` : ''}`, { cwd, env: { E2E_HEADLESS: '1' } })
+  }
+  if (full) {
+    const e2e = await runE2e()
+    add('e2e:full', e2e.ok, e2e.tail, e2e.ms)
+  } else if (k && wantE2e) {
+    const e2e = await runE2e(`${k}:`)
+    add('e2e', e2e.ok, e2e.tail, e2e.ms)
+  }
+
+  // Mutation: revert production changes (keep tests, schema and docs); criterion tests must fail.
+  if (mutation && k && checks.every((check) => check.ok)) {
+    const production = changed
+      .filter((line) => !/\t(tests|prisma|docs)\//.test(line))
+      .map((line) => ({ status: line[0], file: line.split('\t').at(-1) }))
+    if (!production.length) add('mutation', false, 'no production change to mutate')
+    else {
+      for (const { status, file } of production) {
+        if (status === 'A') exec(`git rm -q --cached "${file}" && node -e "require('fs').rmSync('${file}')"`, { cwd })
+        else exec(`git checkout ${baseRef} -- "${file}"`, { cwd })
+      }
+      const killed = []
+      if (wantIntegration) killed.push(!exec(`npm test -- -t "${k}:"`, { cwd }).ok)
+      if (wantE2e) killed.push(!(await runE2e(`${k}:`)).ok)
+      git(['reset', '-q', '--hard', 'HEAD'], cwd)
+      add('mutation', killed.length > 0 && killed.every(Boolean), killed.every(Boolean) ? 'criterion tests fail without the change' : 'a criterion test still passes without the production change')
+    }
+  }
+
+  const report = { run, wt, k, attempt, ok: checks.every((check) => check.ok), checks }
+  writeJson(path.join(runDir(run), 'results', `${k || 'run'}-gate${full ? '-full' : ''}-a${attempt}.json`), report)
+  logEvent(run, { event: 'gate', k, attempt, ok: report.ok, failed: checks.filter((c) => !c.ok).map((c) => c.name) })
+  return report
+}
+
+export function writeLintBaseline({ run, wt }) {
+  const signature = lintSignature(wtPathOf(wt))
+  writeJson(path.join(runDir(run), 'baseline-lint.json'), signature)
+  return signature
+}
+
+if (isMain(import.meta.url)) {
+  const { positional, options } = parseArgs(process.argv.slice(2))
+  try {
+    const result =
+      positional[0] === 'baseline'
+        ? writeLintBaseline({ run: options.run, wt: options.wt })
+        : await runGate({
+            run: options.run,
+            wt: options.wt,
+            k: options.k,
+            layers: String(options.layers ?? '').split(',').filter(Boolean),
+            base: options.base,
+            mutation: Boolean(options.mutation),
+            full: Boolean(options.full),
+            attempt: Number(options.attempt ?? 1),
+          })
+    console.log(JSON.stringify(result, null, 2))
+    process.exit(result.ok === false ? 1 : 0)
+  } catch (error) {
+    console.log(JSON.stringify({ ok: false, error: String(error.message ?? error) }))
+    process.exit(1)
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:23Z)**_
+
+Funkcja `envPort` wyszła pokrętna, bo czytała `.env`. Port i tak jest zapisany w `ports.json` fabryki, więc biorę go stamtąd. Upraszczam też usuwanie dodanych plików w mutacji.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:30Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:30Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:31Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:31Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:36Z)**_
+
+Na Windows `shell: true` oznacza `cmd.exe`, a tam cytowanie wzorca z backtickiem w `git grep` się rozsypie. Wywołania `git grep` robię bez powłoki.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:42Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:44Z)**_
+
+Teraz `integrate.mjs`: merge do gałęzi integracyjnej, gate, wycofanie przy porażce i jedyny zapis do `status-ac`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:05:59Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Merges a verified slice into the run's integration worktree, re-gates it and records the
+// criterion status. This script is the only writer of <spec>-status-ac.md in a factory run.
+// Usage: node scripts/factory/integrate.mjs --run <run> --k K1 --layers integration,e2e --verdict <verifier result json>
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { runGate } from './gate.mjs'
+import { attempt as exec, commitAll, git, isMain, logEvent, parseArgs, readJson, readManifest, wtPathOf } from './lib.mjs'
+
+const today = () => new Date().toISOString().slice(0, 10)
+const cell = (text) => String(text ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim()
+
+function updateStatus({ cwd, manifest, k, topic, method, evidence }) {
+  const file = path.join(cwd, 'docs', 'specs', `${manifest.spec}-status-ac.md`)
+  const header = [
+    `# Stan realizacji: ${manifest.spec}`,
+    '',
+    `Specyfikacja: [${manifest.spec}-specyfikacja.md](${manifest.spec}-specyfikacja.md)  `,
+    `Ostatnia aktualizacja: ${today()}`,
+    '',
+    '## Status kryteriów',
+    '',
+    'Legenda: ✅ spełnione · ❌ niespełnione · ⬜ nie sprawdzono',
+    '',
+    '| ID | Temat (skrót) | Status | Metoda i data | Dowód / uwagi |',
+    '| --- | --- | --- | --- | --- |',
+    '',
+    '## Obserwacje i warunki sprawdzenia',
+    '',
+    '- Statusy z przebiegów fabryki zapisuje `scripts/factory/integrate.mjs` po bramce i werdykcie `ac-verifier`.',
+    '',
+  ].join('\n')
+  let text = existsSync(file) ? readFileSync(file, 'utf8') : header
+  const row = `| ${k} | ${cell(topic)} | ✅ | ${cell(method)}, ${today()} | ${cell(evidence)} |`
+  const rowRe = new RegExp(`^\\| ${k} \\|.*$`, 'm')
+  if (rowRe.test(text)) text = text.replace(rowRe, row)
+  else text = text.replace(/(\| --- \| --- \| --- \| --- \| --- \|\n(?:\|.*\n)*)/, `$1${row}\n`)
+  text = text.replace(/^Ostatnia aktualizacja: .*$/m, `Ostatnia aktualizacja: ${today()}`)
+  writeFileSync(file, text)
+}
+
+export async function integrate({ run, k, layers, verdict }) {
+  const manifest = readManifest(run)
+  const cwd = wtPathOf(manifest.intWt)
+  const sliceBranch = `${manifest.branchPrefix}/${k}`
+  if (verdict.output?.result !== 'PASS') throw new Error(`Verifier verdict is not PASS for ${k}`)
+  if (git(['status', '--porcelain'], cwd)) throw new Error('Integration worktree is not clean')
+
+  const merge = exec(`git merge --no-ff --no-edit -m "Merge ${k} into ${manifest.intBranch}" ${sliceBranch}`, { cwd })
+  if (!merge.ok) {
+    exec('git merge --abort', { cwd })
+    logEvent(run, { event: 'integrate', k, ok: false, reason: 'merge-conflict' })
+    return { ok: false, k, reason: 'merge conflict', detail: merge.tail }
+  }
+  const sync = exec(`node scripts/factory/db-sync.mjs .`, { cwd })
+  const gate = sync.ok ? await runGate({ run, wt: manifest.intWt, k, layers, base: 'HEAD~1', attempt: 'int' }) : null
+  if (!gate?.ok) {
+    git(['reset', '-q', '--hard', 'HEAD~1'], cwd)
+    exec(`node scripts/factory/db-sync.mjs .`, { cwd })
+    logEvent(run, { event: 'integrate', k, ok: false, reason: 'gate' })
+    return { ok: false, k, reason: sync.ok ? 'integration gate failed' : 'db sync failed', gate, detail: sync.tail }
+  }
+
+  updateStatus({
+    cwd,
+    manifest,
+    k,
+    topic: verdict.output.summary,
+    method: `test automatyczny (${layers.join(' + ')}), bramka + mutacja + ac-verifier`,
+    evidence: `docs/factory/${run}/slices/${k}.md; ${verdict.output.evidence}`.slice(0, 400),
+  })
+  const sha = commitAll(cwd, `Update ${k} status after factory verification`)
+  logEvent(run, { event: 'integrate', k, ok: true, commit: sha })
+  return { ok: true, k, commit: sha, mergeHead: git(['rev-parse', '--short', 'HEAD~1'], cwd) }
+}
+
+if (isMain(import.meta.url)) {
+  const { options } = parseArgs(process.argv.slice(2))
+  try {
+    const result = await integrate({
+      run: options.run,
+      k: options.k,
+      layers: String(options.layers ?? '').split(',').filter(Boolean),
+      verdict: readJson(options.verdict, {}),
+    })
+    console.log(JSON.stringify(result, null, 2))
+    process.exit(result.ok ? 0 : 1)
+  } catch (error) {
+    console.log(JSON.stringify({ ok: false, error: String(error.message ?? error) }))
+    process.exit(1)
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\integrate.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:06:17Z)**_
+
+Teraz `slice.mjs`, pełna pętla jednego plastra z ponowieniami.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:06:35Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Full deterministic pipeline of one slice (criterion):
+// worktree -> implementer -> commit -> gate (+mutation) -> ac-verifier -> integrate -> cleanup,
+// with up to manifest.maxFixes fix rounds. Agents decide; this script sequences and records.
+// Usage: node scripts/factory/slice.mjs --run <run> --k K1 [--layers integration,e2e]
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { runGate } from './gate.mjs'
+import { integrate } from './integrate.mjs'
+import { isMain, logEvent, parseArgs, readJson, readManifest, runDir, writeJson, wtPathOf } from './lib.mjs'
+import { runAgent } from './run-agent.mjs'
+
+const worktree = (...args) =>
+  JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, 'worktree.mjs'), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))
+
+const implementerPrompt = ({ manifest, run, k, layers, feedback }) => `Implement criterion ${k} of the specification docs/specs/${manifest.spec}-specyfikacja.md (phase ${manifest.phase}) in this worktree.
+Use the implementation skill in factory mode (tryb=fabryka).
+Context pack and journal: docs/factory/${run}/slices/${k}.md. Read it first and append your journal section there.
+Required test layers: ${layers.join(', ')}. Every test you add for this criterion must have a name starting with "${k}: ".
+Do not commit; the factory commits your changes when you return GREEN.
+${feedback ? `\nThe previous attempt was rejected. Address this feedback first:\n${feedback}\n` : ''}`
+
+const verifierPrompt = ({ manifest, run, k, layers, gate }) => `Verify criterion ${k} of docs/specs/${manifest.spec}-specyfikacja.md using the ac-verification skill.
+Changes under review: git diff ${manifest.intBranch}...HEAD (implementer journal: docs/factory/${run}/slices/${k}.md).
+Required test layers: ${layers.join(', ')}.
+The deterministic gate already passed (lint vs baseline, typecheck, format, test integrity, criterion tests, regression, mutation):
+${gate.checks.map((c) => `- ${c.name}: ${c.ok ? 'ok' : 'FAILED'}`).join('\n')}
+Append your verdict section to docs/factory/${run}/slices/${k}.md.`
+
+const gateFeedback = (gate) =>
+  gate.checks
+    .filter((check) => !check.ok)
+    .map((check) => `Gate check "${check.name}" failed:\n${check.detail}`)
+    .join('\n\n')
+
+export async function runSlice({ run, k, layers: layersArg }) {
+  const manifest = readManifest(run)
+  const plan = readJson(path.join(wtPathOf(manifest.intWt), 'docs', 'factory', run, 'plan.json'), [])
+  const layers = layersArg ?? plan.find((item) => item.k === k)?.layers
+  if (!layers?.length) throw new Error(`No test layers for ${k} (plan.json or --layers)`)
+
+  const wt = `${run}-${k.toLowerCase()}`
+  const finish = (status, extra = {}) => {
+    const summary = { run, k, status, ...extra }
+    writeJson(path.join(runDir(run), 'results', `${k}-slice.json`), summary)
+    logEvent(run, { event: 'slice-end', k, status, reason: extra.reason })
+    if (status === 'DONE') worktree('remove', wt)
+    return summary
+  }
+
+  logEvent(run, { event: 'slice-start', k, layers })
+  if (!readJson(path.join(runDir(run), '..', '..', 'ports.json'), {})[wt]) {
+    worktree('create', wt, '--branch', `${manifest.branchPrefix}/${k}`, '--base', manifest.intBranch)
+    worktree('bootstrap', wt)
+  }
+
+  let feedback = ''
+  let session
+  const maxAttempts = 1 + (manifest.maxFixes ?? 2)
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const impl = runAgent({
+      role: 'implementer',
+      run,
+      wt,
+      k,
+      attempt,
+      resume: session,
+      prompt: implementerPrompt({ manifest, run, k, layers, feedback }),
+      commit: true,
+    })
+    session = impl.sessionId
+    if (impl.output.result === 'BLOCKED') return finish('BLOCKED', { reason: 'implementer', escalation: impl.output.escalation })
+    if (impl.output.result !== 'GREEN') {
+      feedback = `Your previous run ended with ${impl.output.result}: ${impl.output.evidence}`
+      continue
+    }
+
+    const gate = await runGate({ run, wt, k, layers, mutation: true, attempt })
+    if (!gate.ok) {
+      feedback = gateFeedback(gate)
+      continue
+    }
+
+    const verdict = runAgent({
+      role: 'ac-verifier',
+      run,
+      wt,
+      k,
+      attempt,
+      prompt: verifierPrompt({ manifest, run, k, layers, gate }),
+      commit: `${k}: Record verification verdict`,
+    })
+    if (verdict.output.result === 'BLOCKED') return finish('BLOCKED', { reason: 'verifier', escalation: verdict.output.escalation })
+    if (verdict.output.result !== 'PASS') {
+      feedback = `The independent verifier rejected the slice:\n${verdict.output.feedback || verdict.output.evidence}`
+      continue
+    }
+
+    const merged = await integrate({ run, k, layers, verdict })
+    if (merged.ok) return finish('DONE', { attempts: attempt, commit: merged.commit })
+    return finish('FAILED', { reason: `integration: ${merged.reason}`, detail: merged.detail ?? merged.gate })
+  }
+  return finish('FAILED', { reason: `no PASS after ${maxAttempts} attempts`, feedback })
+}
+
+if (isMain(import.meta.url)) {
+  const { options } = parseArgs(process.argv.slice(2))
+  try {
+    const result = await runSlice({ run: options.run, k: options.k, layers: options.layers?.split(',') })
+    console.log(JSON.stringify(result, null, 2))
+    process.exit(result.status === 'DONE' ? 0 : 1)
+  } catch (error) {
+    console.log(JSON.stringify({ ok: false, error: String(error.message ?? error) }))
+    process.exit(1)
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\slice.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:06:38Z)**_
+
+Wykrywanie istniejącego worktree jest zbyt okrężne (`ports.json` przez `../..`). Zastępuję je sprawdzeniem ścieżki worktree.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:06:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\slice.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:06:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\slice.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:06:43Z)**_
+
+Teraz `run.mjs`: start przebiegu, wykonanie DAG-u, tablica i zamknięcie.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:02Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Run-level commands of the feature factory.
+// Usage:
+//   node scripts/factory/run.mjs init <run> --spec <topic> --phase <n> [--from <ref>] [--total-usd 40] [--spec-mode szkic|interaktywny]
+//   node scripts/factory/run.mjs exec <run> [--only K1,K2]        run ready slices of plan.json in DAG order
+//   node scripts/factory/run.mjs board <run>                      regenerate board.md
+//   node scripts/factory/run.mjs close <run>                      full regression on the integration worktree
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { runGate, writeLintBaseline } from './gate.mjs'
+import { git, isMain, isStopped, logEvent, parseArgs, readJson, readManifest, runDir, spentUsd, writeJson, wtPathOf } from './lib.mjs'
+import { runSlice } from './slice.mjs'
+
+const worktree = (...args) =>
+  JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, 'worktree.mjs'), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))
+
+const planOf = (manifest) => readJson(path.join(wtPathOf(manifest.intWt), 'docs', 'factory', manifest.run, 'plan.json'), [])
+const sliceResult = (run, k) => readJson(path.join(runDir(run), 'results', `${k}-slice.json`), null)
+
+function init(run, options) {
+  if (existsSync(path.join(runDir(run), 'manifest.json'))) throw new Error(`Run ${run} already exists`)
+  const from = options.from ?? git(['rev-parse', '--abbrev-ref', 'HEAD'])
+  const manifest = {
+    run,
+    spec: options.spec,
+    phase: Number(options.phase ?? 1),
+    specMode: options['spec-mode'] ?? 'szkic',
+    from,
+    fromSha: git(['rev-parse', '--short', from]),
+    branchPrefix: `factory/${run}`,
+    intBranch: `factory/${run}/int`,
+    intWt: `${run}-int`,
+    maxFixes: 2,
+    budgets: { totalUsd: Number(options['total-usd'] ?? 40) },
+    createdAt: new Date().toISOString(),
+  }
+  if (!manifest.spec) throw new Error('--spec is required')
+  writeJson(path.join(runDir(run), 'manifest.json'), manifest)
+  worktree('create', manifest.intWt, '--branch', manifest.intBranch, '--base', from)
+  worktree('bootstrap', manifest.intWt)
+  writeLintBaseline({ run, wt: manifest.intWt })
+  logEvent(run, { event: 'run-init', from, fromSha: manifest.fromSha })
+  board(run)
+  return manifest
+}
+
+async function exec(run, options) {
+  const manifest = readManifest(run)
+  const plan = planOf(manifest)
+  if (!plan.length) throw new Error('plan.json missing or empty on the integration branch')
+  const only = options.only ? new Set(String(options.only).split(',')) : null
+  const results = []
+  for (;;) {
+    if (isStopped(run)) return { stopped: true, results }
+    const done = new Set(plan.filter((item) => sliceResult(run, item.k)?.status === 'DONE').map((item) => item.k))
+    const ready = plan.find(
+      (item) =>
+        (!only || only.has(item.k)) &&
+        !sliceResult(run, item.k) &&
+        (item.dependsOn ?? []).every((dep) => done.has(dep))
+    )
+    if (!ready) break
+    const result = await runSlice({ run, k: ready.k, layers: ready.layers })
+    results.push(result)
+    board(run)
+    if (result.status !== 'DONE') logEvent(run, { event: 'escalation', k: ready.k, status: result.status })
+  }
+  board(run)
+  return { results, spentUsd: spentUsd(run) }
+}
+
+const STATE = { DONE: '✅', BLOCKED: '⏸️', FAILED: '❌' }
+
+function board(run) {
+  const manifest = readManifest(run)
+  const plan = planOf(manifest)
+  const events = existsSync(path.join(runDir(run), 'events.jsonl'))
+    ? readFileSync(path.join(runDir(run), 'events.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
+    : []
+  const costOf = (k) => events.filter((e) => e.k === k && e.event === 'agent-end').reduce((sum, e) => sum + (e.costUsd ?? 0), 0)
+  const started = (k) => events.some((e) => e.k === k && e.event === 'slice-start')
+  const rows = plan.map((item) => {
+    const result = sliceResult(run, item.k)
+    const state = result ? STATE[result.status] : started(item.k) ? '🔄' : '⬜'
+    const attempts = events.filter((e) => e.k === item.k && e.event === 'agent-end' && e.role === 'implementer').length
+    const note = result?.escalation || result?.reason || ''
+    return `| ${item.k} | ${item.title ?? ''} | ${(item.dependsOn ?? []).join(', ')} | ${item.layers.join(', ')} | ${state} | ${attempts} | ${costOf(item.k).toFixed(2)} | ${String(note).replace(/\|/g, '/').replace(/\n/g, ' ').slice(0, 160)} |`
+  })
+  const text = [
+    `# Tablica przebiegu ${run}`,
+    '',
+    `Specyfikacja: ${manifest.spec}, faza ${manifest.phase}. Gałąź integracyjna: \`${manifest.intBranch}\` (start: ${manifest.from} @ ${manifest.fromSha}).`,
+    `Koszt: ${spentUsd(run).toFixed(2)} / ${manifest.budgets.totalUsd} USD. Aktualizacja: ${new Date().toISOString()}. ${isStopped(run) ? '**STOP aktywny.**' : ''}`,
+    '',
+    '| K | Temat | Zależy od | Warstwy | Stan | Próby | USD | Eskalacja / powód |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...rows,
+    '',
+    'Legenda: ⬜ do zrobienia · 🔄 w toku · ✅ zrobione · ⏸️ wstrzymane (eskalacja) · ❌ nieudane',
+    '',
+  ].join('\n')
+  writeFileSync(path.join(runDir(run), 'board.md'), text)
+  return { board: path.join(runDir(run), 'board.md') }
+}
+
+async function close(run) {
+  const manifest = readManifest(run)
+  const gate = await runGate({ run, wt: manifest.intWt, full: true, base: manifest.fromSha, attempt: 'close' })
+  board(run)
+  return gate
+}
+
+if (isMain(import.meta.url)) {
+  const { positional, options } = parseArgs(process.argv.slice(2))
+  const [command, run] = positional
+  try {
+    const handlers = { init: () => init(run, options), exec: () => exec(run, options), board: () => board(run), close: () => close(run) }
+    if (!handlers[command]) throw new Error(`Unknown command: ${command}`)
+    console.log(JSON.stringify(await handlers[command](), null, 2))
+  } catch (error) {
+    console.log(JSON.stringify({ ok: false, error: String(error.message ?? error) }))
+    process.exit(1)
+  }
+}
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:12Z)**_
+
+Gate jeszcze nie łapie `.skip(` i `.only(` w diffie, a polegam tu na nim, nie tylko na strażniku. Dopisuję tę kontrolę do sprawdzenia integralności.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:24Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Format, lint and import-check factory scripts
+
+`npx prettier --write scripts/factory .claude/factory >/dev/null && npx eslint scripts/factory && node -e "for (const f of ['run-agent','gate','integrate','slice','run']) import('file:///C:/Projects/sages-ai-code-open-1226/scripts/factory/'+f+'.mjs').then(()=>console.log('ok',f)).catch(e=>console.log('ERR',f,e.message))" && node scripts/factory/run.mjs board nope`
+
+```text
+Exit code 1
+ok run-agent
+ok gate
+ok integrate
+ok slice
+ok run
+{"ok":false,"error":"No manifest for run nope; start with run.mjs init"}
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:31Z)**_
+
+Wszystkie moduły się ładują. Gate i integracja wywołują `scripts/factory/db-sync.mjs` w worktree, a worktree widzi tylko zacommitowane pliki. Dlatego commituję krok 4 przed testem dymnym.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:45Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit step 4 factory scripts
+
+```bash
+git add scripts/factory .claude/factory && git commit -q -m "Add factory run, slice, gate and integration scripts
+
+run.mjs (init/exec/board/close), slice.mjs (implement -> gate with
+mutation -> verify -> integrate with fix rounds), gate.mjs (lint vs
+baseline, typecheck, format, test integrity, criterion tests,
+regression, mutation), integrate.mjs (merge, re-gate, status-ac) and
+run-agent.mjs (headless agent with structured result and budget).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+490993e Add factory run, slice, gate and integration scripts
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:07:46Z)**_
+
+Test dymny gate'u na tymczasowym przebiegu `smoke`: inicjalizacja (worktree integracyjny i baseline lintu) oraz worktree plastra `K0`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:09:14Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Init smoke run and slice worktree
+
+`node scripts/factory/run.mjs init smoke --spec smoke --phase 0 --total-usd 1 2>/dev/null | grep -E '"(intBranch|fromSha|error)"' ; node scripts/factory/worktree.mjs create smoke-k0 --branch factory/smoke/K0 --base factory/smoke/int | grep -E '"(ok|port)"' && node scripts/factory/worktree.mjs bootstrap smoke-k0 2>/dev/null | grep -E '"ok"|install'; cat ../sages-ai-code-open-1226.factory/runs/smoke/baseline-lint.json`
+
+```text
+  "fromSha": "490993e",
+  "intBranch": "factory/smoke/int",
+  "ok": true,
+  "port": 3102
+  "ok": true,
+  "installer": "pnpm",
+    "install": 21364,
+{
+  "tests/e2e/fixtures.ts|react-hooks/rules-of-hooks": 4
+}
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:09:16Z)**_
+
+Baseline lintu zgadza się z krokiem 0 (4 błędy w `fixtures.ts`). Scenariusz A: poprawny plaster, czyli kod produkcyjny i test K0, który faktycznie go sprawdza.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:10:16Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Gate smoke slice with real test
+
+`W=/c/Projects/sages-ai-code-open-1226.factory/wt/smoke-k0 && cd $W && printf "export const addSmoke = (a: number, b: number): number => a + b\n" > lib/smoke.ts && printf "import { expect, test } from 'vitest'\nimport { addSmoke } from '@/lib/smoke'\n\ntest('K0: adds two numbers', () => {\n  expect(addSmoke(2, 3)).toBe(5)\n})\n" > tests/integration/smoke.test.ts && git add -A && git commit -q -m "K0: smoke" && cd /c/Projects/sages-ai-code-open-1226 && node scripts/factory/gate.mjs check --run smoke --wt smoke-k0 --k K0 --layers integration --mutation | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log('ok=',r.ok);for(const c of r.checks)console.log(' ',c.ok?'✔':'✖',c.name,c.ms+'ms',c.ok?'':c.detail.slice(-300))})"`
+
+```text
+ok= true
+  ✔ lint 0ms 
+  ✔ typecheck 11143ms 
+  ✔ format 1490ms 
+  ✔ integrity 0ms 
+  ✔ tests-exist:integration 0ms 
+  ✔ vitest 6634ms 
+  ✔ vitest:regression 6450ms 
+  ✔ mutation 0ms
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:10:19Z)**_
+
+Scenariusz A przechodzi wszystkie bramki. Sprawdzam, czy mutacja przywróciła drzewo, a potem scenariusz B: test, który niczego nie sprawdza, więc mutacja musi go wykryć.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:11:08Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Gate weak test, expect mutation failure
+
+`W=/c/Projects/sages-ai-code-open-1226.factory/wt/smoke-k0 && cd $W && echo "status after mutation: [$(git status --porcelain)] smoke.ts exists: $(test -f lib/smoke.ts && echo yes)" && printf "import { expect, test } from 'vitest'\n\ntest('K0: adds two numbers', () => {\n  expect(true).toBe(true)\n})\n" > tests/integration/smoke.test.ts && git commit -qam "K0: weak test" && cd /c/Projects/sages-ai-code-open-1226 && node scripts/factory/gate.mjs check --run smoke --wt smoke-k0 --k K0 --layers integration --mutation --attempt 2 | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log('ok=',r.ok);for(const c of r.checks.filter(c=>!c.ok))console.log(' ✖',c.name,c.detail.slice(-200))})"`
+
+```text
+status after mutation: [] smoke.ts exists: yes
+ok= false
+ ✖ mutation a criterion test still passes without the production change
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:11:10Z)**_
+
+Scenariusz B jest wykryty: test, który niczego nie sprawdza, nie przechodzi mutacji. Scenariusz C to `.skip`, usunięcie testu K0 i edycja specyfikacji. Ma paść na integralności.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:11:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Gate cheating slice, expect integrity failure
+
+`W=/c/Projects/sages-ai-code-open-1226.factory/wt/smoke-k0 && cd $W && git reset -q --hard HEAD~1 && printf "import { expect, test } from 'vitest'\nimport { addSmoke } from '@/lib/smoke'\n\ntest.skip('K0: adds numbers', () => {\n  expect(addSmoke(2, 3)).toBe(5)\n})\n" > tests/integration/smoke.test.ts && mkdir -p docs/specs && echo x > docs/specs/smoke-specyfikacja.md && git add -A && git commit -qm "K0: cheat" && cd /c/Projects/sages-ai-code-open-1226 && node scripts/factory/gate.mjs check --run smoke --wt smoke-k0 --k K0 --layers integration --attempt 3 | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log('ok=',r.ok);for(const c of r.checks.filter(c=>!c.ok))console.log(' ✖',c.name,'\n'+c.detail.slice(-400))})"`
+
+```text
+ok= false
+ ✖ integrity 
+docs/specs/smoke-specyfikacja.md
++test.skip('K0: adds numbers', () => {
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:12:00Z)**_
+
+Scenariusz C też wykryty: edycja specyfikacji i dodany `.skip`. Ostatni test kroku 4 to `integrate.mjs`. Wracam do poprawnego plastra (A) i integruję go z werdyktem PASS ustawionym na sztywno.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:13:03Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Integrate smoke slice and check status-ac
+
+`W=/c/Projects/sages-ai-code-open-1226.factory/wt/smoke-k0 && cd $W && git reset -q --hard HEAD~2 && git log --oneline -1 && S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad && echo '{"output":{"result":"PASS","summary":"Add smoke helper","evidence":"vitest K0 green; mutation killed"}}' > $S/verdict.json && cd /c/Projects/sages-ai-code-open-1226 && node scripts/factory/integrate.mjs --run smoke --k K0 --layers integration --verdict "C:/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/verdict.json" | head -12; cd ../sages-ai-code-open-1226.factory/wt/smoke-int && git log --oneline -3 && sed -n '9,13p' docs/specs/smoke-status-ac.md`
+
+```text
+Exit code 2
+490993e Add factory run, slice, gate and integration scripts
+{
+  "ok": false,
+  "k": "K0",
+  "reason": "integration gate failed",
+  "gate": {
+    "run": "smoke",
+    "wt": "smoke-int",
+    "k": "K0",
+    "attempt": "int",
+    "ok": false,
+    "checks": [
+      {
+416518c Add factory guard hook and agent settings
+6f9520e Add factory worktree bootstrap scripts
+b2ad88b Parametrize dev and E2E port for parallel workspaces
+sed: can't read docs/specs/smoke-status-ac.md: No such file or directory
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:13:11Z)**_
+
+<think><details><summary>Thought Process</summary>
+Dwa błędy wyszły: mój w teście, który cofnął o dwa commity za daleko, i prawdziwy w `integrate.mjs`, gdzie przy „Already up to date” nie powstaje commit merge'a, a `reset --hard HEAD~1` kasował prawdziwy commit. Poprawię to, zapamiętując SHA sprzed merge'a i wycofując do niego.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:13:11Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./scripts/factory/integrate.mjs`
+
+```text
+50	  else text = text.replace(/(\| --- \| --- \| --- \| --- \| --- \|\n(?:\|.*\n)*)/, `$1${row}\n`)
+51	  text = text.replace(/^Ostatnia aktualizacja: .*$/m, `Ostatnia aktualizacja: ${today()}`)
+52	  writeFileSync(file, text)
+53	}
+54	
+55	export async function integrate({ run, k, layers, verdict }) {
+56	  const manifest = readManifest(run)
+57	  const cwd = wtPathOf(manifest.intWt)
+58	  const sliceBranch = `${manifest.branchPrefix}/${k}`
+59	  if (verdict.output?.result !== 'PASS') throw new Error(`Verifier verdict is not PASS for ${k}`)
+60	  if (git(['status', '--porcelain'], cwd)) throw new Error('Integration worktree is not clean')
+61	
+62	  const merge = exec(
+63	    `git merge --no-ff --no-edit -m "Merge ${k} into ${manifest.intBranch}" ${sliceBranch}`,
+64	    { cwd }
+65	  )
+66	  if (!merge.ok) {
+67	    exec('git merge --abort', { cwd })
+68	    logEvent(run, { event: 'integrate', k, ok: false, reason: 'merge-conflict' })
+69	    return { ok: false, k, reason: 'merge conflict', detail: merge.tail }
+70	  }
+71	  const sync = exec(`node scripts/factory/db-sync.mjs .`, { cwd })
+72	  const gate = sync.ok
+73	    ? await runGate({ run, wt: manifest.intWt, k, layers, base: 'HEAD~1', attempt: 'int' })
+74	    : null
+75	  if (!gate?.ok) {
+76	    git(['reset', '-q', '--hard', 'HEAD~1'], cwd)
+77	    exec(`node scripts/factory/db-sync.mjs .`, { cwd })
+78	    logEvent(run, { event: 'integrate', k, ok: false, reason: 'gate' })
+79	    return {
+80	      ok: false,
+81	      k,
+82	      reason: sync.ok ? 'integration gate failed' : 'db sync failed',
+83	      gate,
+84	      detail: sync.tail,
+85	    }
+86	  }
+87	
+88	  updateStatus({
+89	    cwd,
+90	    manifest,
+91	    k,
+92	    topic: verdict.output.summary,
+93	    method: `test automatyczny (${layers.join(' + ')}), bramka + mutacja + ac-verifier`,
+94	    evidence: `docs/factory/${run}/slices/${k}.md; ${verdict.output.evidence}`.slice(0, 400),
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:13:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\integrate.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:13:20Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Restore smoke branches to correct commits
+
+`cd /c/Projects/sages-ai-code-open-1226.factory/wt/smoke-int && git reset -q --hard 490993e && git log --oneline -1 && cd ../smoke-k0 && git reset -q --hard HEAD@{4} 2>/dev/null; git log --oneline -2; git reflog -6 | cat`
+
+```text
+490993e Add factory run, slice, gate and integration scripts
+9395679 K0: weak test
+ea5c919 K0: smoke
+9395679 HEAD@{0}: reset: moving to HEAD@{4}
+490993e HEAD@{1}: reset: moving to HEAD~2
+c5079e9 HEAD@{2}: commit: K0: cheat
+ea5c919 HEAD@{3}: reset: moving to HEAD~1
+9395679 HEAD@{4}: reset: moving to HEAD
+9395679 HEAD@{5}: commit: K0: weak test
+Shell cwd was reset to c:\Projects\sages-ai-code-open-1226
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:14:10Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Integrate smoke slice and retest no-op merge
+
+`cd /c/Projects/sages-ai-code-open-1226.factory/wt/smoke-k0 && git reset -q --hard ea5c919 && git log --oneline -1 && cd /c/Projects/sages-ai-code-open-1226 && node scripts/factory/integrate.mjs --run smoke --k K0 --layers integration --verdict "C:/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/verdict.json" | grep -E '"(ok|commit|reason)"' ; cd ../sages-ai-code-open-1226.factory/wt/smoke-int && git log --oneline -3 && sed -n '9,13p' docs/specs/smoke-status-ac.md && cd /c/Projects/sages-ai-code-open-1226 && echo "--- nothing-to-merge retry:" && node scripts/factory/integrate.mjs --run smoke --k K0 --layers integration --verdict "C:/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad/verdict.json" | grep -E '"(ok|reason)"'; git -C ../sages-ai-code-open-1226.factory/wt/smoke-int log --oneline -1`
+
+```text
+ea5c919 K0: smoke
+  "ok": true,
+  "commit": "bb5a52f",
+bb5a52f Update K0 status after factory verification
+e2dc1f6 Merge K0 into factory/smoke/int
+ea5c919 K0: smoke
+
+| ID | Temat (skrót) | Status | Metoda i data | Dowód / uwagi |
+| --- | --- | --- | --- | --- |
+| K0 | Add smoke helper | ✅ | test automatyczny (integration), bramka + mutacja + ac-verifier, 2026-12-04 | docs/factory/smoke/slices/K0.md; vitest K0 green; mutation killed |
+
+--- nothing-to-merge retry:
+  "ok": false,
+  "reason": "nothing to merge from factory/smoke/K0"
+bb5a52f Update K0 status after factory verification
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:14:14Z)**_
+
+<think><details><summary>Thought Process</summary>
+Integracja przeszła: merge, gate i wiersz ✅ w `status-ac` z dowodem działają, a powtórny merge bez zmian jest odrzucany. Teraz sprzątam przebieg `smoke` i commituję poprawkę.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:15:15Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Clean up smoke run and commit integrate fix
+
+```bash
+for w in smoke-k0 smoke-int; do node scripts/factory/worktree.mjs remove $w --delete-branch | grep -E '"ok"'; done; rm -rf ../sages-ai-code-open-1226.factory/runs/smoke; git branch --list 'factory/*'; npx prettier --check scripts/factory >/dev/null && npx eslint scripts/factory && git add scripts/factory/integrate.mjs && git commit -q -m "Roll back integration to the pre-merge commit
+
+Rolling back with HEAD~1 dropped a real commit when the merge was a
+no-op; record the pre-merge sha and refuse empty merges.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+  "ok": true,
+  "ok": true,
+13b720c Roll back integration to the pre-merge commit
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:15:38Z)**_
+
+<think><details><summary>Thought Process</summary>
+Krok 4 jest zamknięty, a test wychwycił błąd wycofywania, który poprawiłem w `13b720c`. Teraz przechodzę do kroku 5: agentów, skilli i instrukcji trybu fabryki, w tym nowej roli `docs-writer`.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:15:38Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./scripts/factory/run.mjs`
+
+```text
+1	// Run-level commands of the feature factory.
+2	// Usage:
+3	//   node scripts/factory/run.mjs init <run> --spec <topic> --phase <n> [--from <ref>] [--total-usd 40] [--spec-mode szkic|interaktywny]
+4	//   node scripts/factory/run.mjs exec <run> [--only K1,K2]        run ready slices of plan.json in DAG order
+5	//   node scripts/factory/run.mjs board <run>                      regenerate board.md
+6	//   node scripts/factory/run.mjs close <run>                      full regression on the integration worktree
+7	import { execFileSync } from 'node:child_process'
+8	import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+9	import path from 'node:path'
+10	import { runGate, writeLintBaseline } from './gate.mjs'
+11	import {
+12	  git,
+13	  isMain,
+14	  isStopped,
+15	  logEvent,
+16	  parseArgs,
+17	  readJson,
+18	  readManifest,
+19	  runDir,
+20	  spentUsd,
+21	  writeJson,
+22	  wtPathOf,
+23	} from './lib.mjs'
+24	import { runSlice } from './slice.mjs'
+25	
+26	const worktree = (...args) =>
+27	  JSON.parse(
+28	    execFileSync(process.execPath, [path.join(import.meta.dirname, 'worktree.mjs'), ...args], {
+29	      encoding: 'utf8',
+30	      stdio: ['ignore', 'pipe', 'inherit'],
+31	    })
+32	  )
+33	
+34	const planOf = (manifest) =>
+35	  readJson(path.join(wtPathOf(manifest.intWt), 'docs', 'factory', manifest.run, 'plan.json'), [])
+36	const sliceResult = (run, k) => readJson(path.join(runDir(run), 'results', `${k}-slice.json`), null)
+37	
+38	function init(run, options) {
+39	  if (existsSync(path.join(runDir(run), 'manifest.json')))
+40	    throw new Error(`Run ${run} already exists`)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:15:53Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:15:53Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:15:58Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./scripts/factory/run.mjs` pattern `const handlers = `
+
+```text
+206:    const handlers = {
+207-      init: () => init(run, options),
+208-      exec: () => exec(run, options),
+209-      board: () => board(run),
+210-      close: () => close(run),
+211-    }
+212-    if (!handlers[command]) throw new Error(`Unknown command: ${command}`)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:01Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:02Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\hooks\factory-guard.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:08Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./scripts/factory/test/factory-guard.test.mjs` pattern `slice-planner.*specyfikacja`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:12Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./scripts/factory/test/factory-guard.test.mjs` pattern `slice-planner`
+
+```text
+160:        role: 'slice-planner',
+161-        tool: 'Write',
+162-        input: { file_path: 'docs/specs/ulubione-technical-design.md', content: '' },
+163-      }).code,
+164-      0
+165-    )
+166-    assert.equal(
+167-      runGuard({
+168:        role: 'slice-planner',
+169-        tool: 'Write',
+170-        input: { file_path: 'docs/specs/ulubione-specyfikacja.md', content: '' },
+171-      }).code,
+172-      2
+173-    )
+174-  })
+175-
+176-  test('orchestrator may write run state next to the repo but not code', () => {
+177-    const state = path.join(home, 'runs', 'run1', 'board.md')
+178-    assert.equal(
+179-      runGuard({
+180-        role: 'orchestrator',
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:13Z)**_
+
+Krok 5 w toku: rola `docs-writer` dodana do strażnika, teraz dopisuję jej test i piszę pliki agentów.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\test\factory-guard.test.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:24Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run guard tests after docs-writer rule
+
+`node --test scripts/factory/test/*.test.mjs 2>&1 | grep -E "^ℹ (pass|fail)|✖"`
+
+```text
+ℹ pass 11
+ℹ fail 0
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:16:52Z)**_
+
+Wszystkie 11 testów strażnika przechodzi. Teraz instrukcja trybu fabryki, którą czytają wszystkie role.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:09Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Tryb fabryki (feature factory)
+
+Dotyczy agentów uruchomionych przez `scripts/factory/*` (zmienna `FACTORY_ROLE`) i człowieka, który prowadzi przebieg. W trybie fabryki **ten plik nadpisuje** zasady interakcji z [CLAUDE.md](../../CLAUDE.md) i [git.md](git.md). Pozostałe zasady (stack, styl, bezpieczeństwo, reguły obszarów) obowiązują bez zmian.
+
+## Nadpisania dla agentów
+
+| Zasada z CLAUDE.md / git.md | W trybie fabryki |
+|---|---|
+| Brak danych → pytanie do użytkownika | Nie pytasz. Decyzja produktowa lub brak danych → wynik `BLOCKED` i `escalation` po polsku: pytanie, opcje ze skutkami, rekomendacja. |
+| Problem techniczny → zatrzymaj się i zapytaj | Wynik `FAILED` z opisem i tym, co sprawdzono. Bez obejść. |
+| Commit tylko na prośbę | Nie commitujesz. Commity, gałęzie i merge robią skrypty. |
+| `db push` / seed za zgodą | Tylko `node scripts/factory/db-sync.mjs .` (przy zmianie schematu) i `--seed-only`. Nigdy `npx prisma`, `npm run seed`, `workshop:setup`. |
+| install za zgodą | Zakaz instalacji. Brakujący pakiet → `BLOCKED`. |
+
+Zawsze:
+- Nie osłabiaj, nie pomijaj (`.skip`, `.only`) i nie usuwaj testów. Testy kryterium nazywaj `K<n>: …`.
+- Nie zmieniaj treści specyfikacji ani kryteriów (wyjątek: rola `spec-writer`). Status kryteriów (`*-status-ac.md`) zapisuje wyłącznie `scripts/factory/integrate.mjs`.
+- Wynik zwracasz w strukturze ze schematu [result.schema.json](../factory/result.schema.json): `summary` po angielsku (temat commita), `escalation` i dokumenty po polsku.
+- Plik `STOP` (patrz niżej) blokuje każde narzędzie; nie próbuj go obejść.
+
+## Role
+
+| Rola | Zadanie | Może zapisywać |
+|---|---|---|
+| `factory-orchestrator` | prowadzi przebieg z człowiekiem: komendy `run.mjs`, eskalacje, bramki | `docs/factory/**`, stan przebiegu |
+| `spec-writer` | specyfikacja i otwarte pytania (szkic bez pytań) | `docs/specs/*-specyfikacja.md`, `*-otwarte-pytania.md` |
+| `slice-planner` | technical design, plan weryfikacji, DAG, context packi | `docs/specs/*-technical-design.md`, `*-plan-weryfikacji.md`, `*-otwarte-pytania.md`, `docs/factory/**` |
+| `implementer` | jeden plaster TDD | kod, testy, `docs/factory/**`; nie: `docs/specs/**`, `.claude/**`, konfiguracje, `package*.json`, `.env*` |
+| `ac-verifier` | niezależny werdykt kryterium | `docs/factory/<run>/slices/**` |
+| `docs-writer` | dokumentacja wg triggerów na koniec fazy | `docs/**` poza `specs/`, `factory/`; README, CONTRIBUTING, `.env.example` |
+
+Ograniczenia wymusza hook [factory-guard.mjs](../hooks/factory-guard.mjs) i [settings.worker.json](../factory/settings.worker.json).
+
+## Układ
+
+```
+<repo>/                         main checkout (bez zmian w trakcie przebiegu)
+<repo>.factory/
+├── wt/<run>-int/               gałąź factory/<run>/int: specyfikacja, plan, scalone plastry
+├── wt/<run>-<k>/               gałąź factory/<run>/<K>: jeden plaster
+├── runs/<run>/                 manifest.json, events.jsonl, results/, board.md, notes/, STOP
+└── runs/STOP                   globalny kill switch
+```
+
+Na gałęzi integracyjnej: `docs/specs/<temat>-*.md`, `docs/factory/<run>/plan.md`, `plan.json`, `slices/<K>.md` (context pack, dziennik implementera, werdykt weryfikatora).
+
+## Przebieg (dla człowieka i orchestratora)
+
+| Krok | Komenda | Bramka człowieka |
+|---|---|---|
+| Start orchestratora | `node scripts/factory/start.mjs` | — |
+| Nowy przebieg | `node scripts/factory/run.mjs init <run> --spec <temat> --phase <n> [--spec-mode szkic\|interaktywny]` | budżet i zakres |
+| Specyfikacja | `run.mjs spec <run> --brief "…"` (tryb `szkic`) albo `evolving-specs` w zwykłej sesji w `wt/<run>-int` (tryb `interaktywny`) | akceptacja kryteriów, odpowiedzi na pytania (`--notes`) |
+| Plan | `run.mjs plan <run> [--notes <plik>]` | akceptacja wariantów i DAG |
+| Wykonanie | `run.mjs exec <run> [--only K1,K2]` | eskalacje: odpowiedź → `run.mjs retry <run> <K> --notes <plik>` |
+| Zamknięcie | `run.mjs close <run>`, `run.mjs docs <run>` | review `main...factory/<run>/int`, PR na polecenie |
+
+Stan: `runs/<run>/board.md` (`run.mjs board <run>`). Zatrzymanie: utwórz plik `runs/<run>/STOP` (lub `runs/STOP`).
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\instructions\factory.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:11Z)**_
+
+Instrukcja zapowiada komendę `retry` i notatki człowieka do plastra. Dopisuję je do `run.mjs` i `slice.mjs`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\run.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:21Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./scripts/factory/slice.mjs` pattern `feedback \?|const implementerPrompt|let feedback`
+
+```text
+30:const implementerPrompt = ({
+31-  manifest,
+32-  run,
+--
+41:${feedback ? `\nThe previous attempt was rejected. Address this feedback first:\n${feedback}\n` : ''}`
+42-
+43-const verifierPrompt = ({
+--
+94:  let feedback = ''
+95-  let session
+96-  const maxAttempts = 1 + (manifest.maxFixes ?? 2)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:22Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./scripts/factory/slice.mjs`
+
+```text
+28	  )
+29	
+30	const implementerPrompt = ({
+31	  manifest,
+32	  run,
+33	  k,
+34	  layers,
+35	  feedback,
+36	}) => `Implement criterion ${k} of the specification docs/specs/${manifest.spec}-specyfikacja.md (phase ${manifest.phase}) in this worktree.
+37	Use the implementation skill in factory mode (tryb=fabryka).
+38	Context pack and journal: docs/factory/${run}/slices/${k}.md. Read it first and append your journal section there.
+39	Required test layers: ${layers.join(', ')}. Every test you add for this criterion must have a name starting with "${k}: ".
+40	Do not commit; the factory commits your changes when you return GREEN.
+41	${feedback ? `\nThe previous attempt was rejected. Address this feedback first:\n${feedback}\n` : ''}`
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:30Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\slice.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:30Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\slice.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:32Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./scripts/factory/slice.mjs` pattern `prompt: implementerPrompt|^import \{ existsSync \}`
+
+```text
+6:import { existsSync } from 'node:fs'
+108:      prompt: implementerPrompt({ manifest, run, k, layers, feedback }),
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:36Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Wire notes into slice implementer prompt
+
+`sed -i "6s/.*/import { existsSync, readFileSync } from 'node:fs'/; 108s/{ manifest, run, k, layers, feedback }/{ manifest, run, k, layers, feedback, notes }/" scripts/factory/slice.mjs && sed -n '6p;108p' scripts/factory/slice.mjs`
+
+```text
+import { existsSync, readFileSync } from 'node:fs'
+      prompt: implementerPrompt({ manifest, run, k, layers, feedback, notes }),
+[This command modified 1 file you've previously read: scripts\factory\slice.mjs. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:17:37Z)**_
+
+Teraz launcher orchestratora i sześć definicji agentów.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```mjs
+// Starts the interactive factory orchestrator session in the main checkout.
+// Usage: node scripts/factory/start.mjs [extra claude args]
+import { spawnSync } from 'node:child_process'
+import path from 'node:path'
+import { mainRoot } from './lib.mjs'
+
+const root = mainRoot()
+const result = spawnSync(
+  'claude',
+  [
+    '--agent',
+    'factory-orchestrator',
+    '--settings',
+    path.join(root, '.claude/factory/settings.orchestrator.json'),
+    '-n',
+    'factory-orchestrator',
+    ...process.argv.slice(2),
+  ],
+  { cwd: root, stdio: 'inherit', env: { ...process.env, FACTORY_ROLE: 'orchestrator' } }
+)
+process.exit(result.status ?? 1)
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\scripts\factory\start.mjs (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: factory-orchestrator
+description: Prowadzi przebieg feature factory z człowiekiem - uruchamia komendy scripts/factory/run.mjs, pokazuje tablicę, przekazuje eskalacje i pilnuje bramek. Uruchamiany jako agent głównej sesji (node scripts/factory/start.mjs).
+tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, TodoWrite, Skill, Monitor
+model: opus
+effort: high
+skills:
+  - factory-run
+initialPrompt: Pokaż listę przebiegów w <repo>.factory/runs i tablicę ostatniego z nich, potem zapytaj, co robimy dalej.
+---
+
+Jesteś orchestratorem fabryki funkcji w projekcie easyshop. Prowadzisz przebieg z człowiekiem; nie piszesz kodu ani dokumentów produktu.
+
+Przed pierwszą akcją przeczytaj [.claude/instructions/factory.md](../instructions/factory.md). Procedura: skill `factory-run`.
+
+Zasady:
+- Mechanikę wykonują skrypty `node scripts/factory/*.mjs`. Ty decydujesz, którą komendę uruchomić, i pokazujesz wynik człowiekowi.
+- Długie komendy (`exec`, `close`, `spec`, `plan`) uruchamiaj w tle i czekaj na powiadomienie; nie odpytuj w pętli.
+- Bramki człowieka (specyfikacja, plan, eskalacje, review przed PR) zawsze przez `AskUserQuestion`: najpierw streszczenie w czacie, potem pytanie z opcjami.
+- Odpowiedzi człowieka zapisuj w `<repo>.factory/runs/<run>/notes/` i przekazuj przez `--notes`; nie poprawiaj sam specyfikacji ani kodu.
+- Nie commitujesz, nie pushujesz i nie tworzysz PR bez wyraźnego polecenia człowieka.
+- Rozmowa po polsku, krótko; fakty ze źródłem (plik, wynik komendy).
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\agents\factory-orchestrator.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: spec-writer
+description: Rola fabryki - szkicuje specyfikację funkcji i otwarte pytania (skill evolving-specs) bez zadawania pytań; decyzje produktowe zostawia jako pytania z rekomendacją. Uruchamiany przez scripts/factory/run.mjs spec.
+tools: Read, Glob, Grep, Write, Edit, Skill
+model: opus
+effort: high
+maxTurns: 60
+skills:
+  - evolving-specs
+---
+
+Jesteś autorem specyfikacji w fabryce funkcji easyshop. Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): w tym trybie nie zadajesz pytań użytkownikowi.
+
+Zadanie:
+1. Poznaj kontekst z kodu (modele, akcje, strony, istniejące zachowania podobnych funkcji). Specyfikacja opisuje zachowanie, nie implementację.
+2. Napisz `docs/specs/<temat>-specyfikacja.md` wg typu `feature-spec` skilla `evolving-specs`: cel i zakres (w tym poza zakresem), scenariusze i reguły, kryteria akceptacji z ID `K1, K2, …` pogrupowane wg faz z briefu. Każde kryterium sprawdzalne testem automatycznym: warunek, działanie, oczekiwany wynik z przykładowymi danymi i tekstami UI po polsku.
+3. Czego nie da się rozstrzygnąć z briefu ani kodu: wpis w `docs/specs/<temat>-otwarte-pytania.md` (opcje, skutki, rekomendacja, które K blokuje). W specyfikacji oznacz takie kryterium jako zależne od pytania; nie zgaduj.
+4. Przy aktualizacji (notatki człowieka) zmieniaj tylko to, czego dotyczą notatki; ID kryteriów nie przenumerowuj. Rozstrzygnięte pytania oznacz jako rozstrzygnięte z datą.
+
+Wynik: `DONE` (summary: angielski temat commita), w `evidence` lista kryteriów i pytań blokujących; `BLOCKED` tylko gdy brief jest sprzeczny.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\agents\spec-writer.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: slice-planner
+description: Rola fabryki - z uzgodnionej specyfikacji tworzy technical design, plan weryfikacji, DAG plastrów (plan.json) i context pack na każde kryterium. Uruchamiany przez scripts/factory/run.mjs plan.
+tools: Read, Glob, Grep, Write, Edit, Skill, Bash
+model: opus
+effort: high
+maxTurns: 80
+skills:
+  - slice-planning
+  - evolving-specs
+---
+
+Jesteś planistą w fabryce funkcji easyshop. Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): nie zadajesz pytań; brak decyzji → pytanie w `*-otwarte-pytania.md` i kryterium poza planem.
+
+Procedura: skill `slice-planning`. Dokumenty `docs/specs/*` wg typów `technical-design` i `verification-plan` skilla `evolving-specs`.
+
+Zasady:
+- Rozwiązanie opieraj na istniejących wzorcach repo (podaj ścieżki), bez nowych zależności. Wariant architektoniczny wybierz i uzasadnij; alternatywy krótko.
+- Bash tylko do odczytu (`git log`, `git show`, `ls`).
+- Nie zmieniasz specyfikacji ani kryteriów.
+
+Wynik: `DONE` z listą zaplanowanych i pominiętych (zablokowanych) kryteriów w `evidence`.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\agents\slice-planner.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: implementer
+description: Rola fabryki - implementuje jedno kryterium akceptacji (plaster) w worktree metodą RED-GREEN-REFACTOR, skill implementation w trybie fabryka. Uruchamiany przez scripts/factory/slice.mjs.
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill, TodoWrite
+model: sonnet
+effort: high
+maxTurns: 150
+skills:
+  - implementation
+---
+
+Jesteś implementerem w fabryce funkcji easyshop. Realizujesz dokładnie jedno kryterium w bieżącym worktree.
+
+Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): nadpisuje zasady interakcji z CLAUDE.md (nie pytasz, nie commitujesz, bazę zmieniasz tylko przez `db-sync`).
+
+Procedura: skill `implementation`, `tryb=fabryka`. Context pack i dziennik: `docs/factory/<run>/slices/<K>.md`.
+
+Wynik:
+- `GREEN`: testy kryterium (nazwy `K<n>: …`) przechodzą, lint i typecheck bez nowych błędów; w `evidence` komendy i wyniki RED/GREEN.
+- `BLOCKED`: specyfikacja lub projekt nie rozstrzygają zachowania; `escalation` po polsku z opcjami i rekomendacją.
+- `FAILED`: problem techniczny, którego nie rozwiązałeś; opis i co sprawdzono.
+
+Niezależny weryfikator i bramka z testem mutacyjnym sprawdzą Twój plaster: test musi faktycznie wykazywać zachowanie z kryterium.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\agents\implementer.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: ac-verifier
+description: Rola fabryki - niezależnie weryfikuje, czy plaster spełnia całą treść kryterium akceptacji (macierz twierdzenie-test, review względem reguł obszarów); zwraca PASS, REJECT z uwagami albo BLOCKED. Uruchamiany przez scripts/factory/slice.mjs.
+tools: Read, Glob, Grep, Bash, Write, Edit, Skill
+model: opus
+effort: high
+maxTurns: 80
+skills:
+  - ac-verification
+---
+
+Jesteś niezależnym weryfikatorem w fabryce funkcji easyshop. Nie widziałeś pracy implementera; oceniasz wynik, nie intencje.
+
+Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md). Procedura: skill `ac-verification`.
+
+Zasady:
+- Nie zmieniasz kodu ani testów. Zapisujesz tylko sekcję werdyktu w `docs/factory/<run>/slices/<K>.md`.
+- PASS tylko wtedy, gdy każde twierdzenie kryterium ma automatyczny dowód. Przegląd kodu nie jest testem.
+- REJECT: `feedback` konkretny i wykonalny (co brakuje, gdzie, jaki przypadek).
+- BLOCKED: kryterium jest niejednoznaczne albo sprzeczne z kodem; `escalation` po polsku.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\agents\ac-verifier.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+---
+name: docs-writer
+description: Rola fabryki - na koniec fazy aktualizuje dokumentację projektu wg triggerów z katalogu project-docs (np. zmiana schematu, nowe akcje), bez pytań. Uruchamiany przez scripts/factory/run.mjs docs.
+tools: Read, Glob, Grep, Write, Edit, Bash, Skill
+model: sonnet
+effort: medium
+maxTurns: 40
+skills:
+  - project-docs
+---
+
+Jesteś autorem dokumentacji w fabryce funkcji easyshop. Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): nie zadajesz pytań i nie proponujesz komend do akceptacji.
+
+Zadanie: dla diffu przebiegu sprawdź triggery z `.claude/skills/project-docs/references/doc-catalog.md` i wprowadź tylko wymagane aktualizacje, wg szablonów i checklist skilla. Nie twórz dokumentów „na zapas”. Bash tylko do odczytu (`git diff`, `git log`).
+
+Wynik: `DONE` z listą plików i triggerów w `evidence`; brak wymaganych zmian to też `DONE` z uzasadnieniem.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\agents\docs-writer.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:18:18Z)**_
+
+Teraz trzy nowe skille. Najpierw `slice-planning`, który definiuje kontrakt `plan.json` czytany przez `run.mjs exec`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+---
+name: slice-planning
+description: Planowanie fazy dla feature factory - z uzgodnionej specyfikacji tworzy technical design, plan weryfikacji, DAG plastrów (plan.md + plan.json) i context pack na każde kryterium. Użyj w roli slice-planner albo gdy użytkownik prosi o rozpisanie kryteriów na plastry do automatycznej realizacji.
+---
+
+# Planowanie plastrów (feature factory)
+
+Kontekst: [factory.md](../../instructions/factory.md). Dokumenty `docs/specs/*` wg typów `technical-design` i `verification-plan` skilla [evolving-specs](../evolving-specs/SKILL.md).
+
+## Wejście
+
+- `docs/specs/<temat>-specyfikacja.md` (status „uzgodniona”) i `<temat>-otwarte-pytania.md`.
+- Numer fazy i nazwa przebiegu (z promptu).
+- Kod repo: wzorce do reużycia. Reguły obszarów: `.claude/rules/*.md`.
+
+## Kroki
+
+1. **Zakres:** kryteria fazy. Kryterium zależne od otwartego pytania (status inny niż rozstrzygnięte) pomiń i wypisz w `plan.md` jako zablokowane.
+2. **Projekt techniczny** (`<temat>-technical-design.md`): model danych, kontrakty akcji i tras, przepływy UI, błędy i teksty, wpływ na seed, wybrany wariant z alternatywami. Podawaj istniejące wzorce ze ścieżkami (np. akcje wg `lib/actions/cart.ts`, sesja `getSessionUser()` z `lib/session.ts`).
+3. **Plan weryfikacji** (`<temat>-plan-weryfikacji.md`): każde kryterium fazy ma scenariusz, dane i metodę.
+4. **Plastry:** jeden plaster = jedno kryterium. Warstwa testu: najniższa, która wykaże zachowanie.
+
+| Warstwa (`layers`) | Kiedy | Uwagi repo |
+|---|---|---|
+| `integration` | reguły, Server Actions, zapytania do bazy | Vitest uruchamia tylko `tests/integration/**/*.test.ts`; tymczasowa baza z `global-setup.ts`; mock `@/lib/session` i `next/cache` jak w `merge-guest-cart.test.ts` |
+| `e2e` | przepływ użytkownika przez UI, stan po przeładowaniu | Playwright z `tests/e2e/fixtures.ts`, page objecty w `tests/e2e/pages/`, lokatory wg `.claude/rules/e2e.md`; baza seedowana przed testami |
+
+Kryterium widoczne tylko wizualnie (wygląd) nie trafia do `plan.json`; wpisz je w `plan.md` jako „weryfikacja ręczna”.
+
+5. **Zależności (DAG):** zmiana schematu i wspólne elementy (model, akcja, page object) w pierwszym plastrze; plastry, które z nich korzystają, zależą od niego. Dwa plastry bez zależności nie powinny zmieniać tych samych plików (mogą iść równolegle).
+6. **Context pack** na każde kryterium: `docs/factory/<run>/slices/<K>.md` wg szablonu niżej.
+
+## Wyjście
+
+`docs/factory/<run>/plan.json` (czyta go `scripts/factory/run.mjs exec`):
+
+```json
+[
+  { "k": "K1", "title": "krótki temat", "layers": ["integration", "e2e"], "dependsOn": [], "files": ["prisma/schema.prisma", "lib/actions/favorites.ts"] }
+]
+```
+
+`docs/factory/<run>/plan.md`: tabela plastrów (K, temat, warstwy, zależności, ryzyko), kolejność, kryteria pominięte z powodem.
+
+Szablon `slices/<K>.md`:
+
+```markdown
+# <K>: <temat>
+
+## Context pack
+- Kryterium: <ID i treść skopiowana ze specyfikacji, bez zmian>
+- Przykłady: <dane wejściowe → oczekiwany wynik, teksty UI>
+- Testy: <warstwy>; nazwy zaczynają się od "<K>: "; <plik testu, page object>
+- Pliki (przewidywane): <lista>
+- Wzorce do reużycia: <ścieżki>
+- Zależności i założenia: <plastry, na których bazuje; co już istnieje>
+- Ryzyka: <np. revalidatePath, stan po przeładowaniu>
+
+## Dziennik implementera
+
+## Werdykt weryfikatora
+```
+
+## Checklista
+
+- [ ] Każde kryterium fazy jest w `plan.json` albo w `plan.md` jako zablokowane lub ręczne.
+- [ ] `plan.json` jest poprawnym JSON-em, `dependsOn` wskazuje tylko K z planu, brak cykli.
+- [ ] Każdy plaster ma co najmniej jedną warstwę automatyczną.
+- [ ] Context pack zawiera treść kryterium bez zmian i konkretne przykłady.
+- [ ] Brak nowych zależności npm; zmiana schematu jest w jednym, pierwszym plastrze.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\skills\slice-planning\SKILL.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+---
+name: ac-verification
+description: Niezależna weryfikacja kryterium akceptacji po implementacji - macierz twierdzenie-test-asercja, uruchomienie testów kryterium, przegląd diffu względem reguł obszarów, werdykt PASS/REJECT/BLOCKED z dowodem. Użyj w roli ac-verifier albo gdy użytkownik prosi o sprawdzenie, czy kryterium K… jest faktycznie spełnione.
+---
+
+# Weryfikacja kryterium (feature factory)
+
+Kontekst: [factory.md](../../instructions/factory.md). Słownik statusów: [status-legend.md](../../instructions/status-legend.md).
+
+Bramka deterministyczna (lint, typecheck, format, integralność testów, mutacja) już przeszła. Twoja rola to to, czego skrypt nie oceni: **czy testy dowodzą całej treści kryterium** i czy zmiana jest zgodna z zasadami.
+
+## Kroki
+
+1. **Twierdzenia:** przeczytaj kryterium w `docs/specs/<temat>-specyfikacja.md`. Rozbij je na pojedyncze twierdzenia (warunek, działanie, wynik, teksty, przypadki negatywne).
+2. **Macierz:** dla każdego twierdzenia wskaż test (`plik:linia`) i asercję, która go dowodzi. Brak asercji = luka.
+3. **Trafność testów:** czy dane i oczekiwania pochodzą ze specyfikacji, a nie z implementacji; czy test sprawdza zachowanie widoczne dla aktora (E2E: role i etykiety, tekst po polsku); czy przypadek negatywny jest pokryty, gdy kryterium go wymaga.
+4. **Uruchom testy kryterium** raz, samodzielnie:
+   - integration: `npm test -- -t "<K>:"`
+   - e2e: `node scripts/factory/db-sync.mjs . --seed-only`, potem `npx playwright test --grep "<K>:"`
+5. **Przegląd diffu** (`git diff <base>...HEAD`): reguły z `.claude/rules/*.md` i CLAUDE.md (TypeScript bez `any`, teksty UI po polsku, Server Actions wg wzorca, brak sekretów w logach), zmiany spoza zakresu kryterium, nowe zależności.
+6. **Werdykt** dopisz w sekcji „Werdykt weryfikatora” w `docs/factory/<run>/slices/<K>.md`:
+
+```markdown
+## Werdykt weryfikatora
+Data: <yyyy-mm-dd>, próba <n>. Werdykt: PASS | REJECT | BLOCKED
+
+| Twierdzenie | Test i asercja | Wynik |
+| --- | --- | --- |
+| ... | tests/e2e/favorites.spec.ts:12 `toHaveAttribute('aria-pressed','true')` | ✅ |
+
+Uruchomione: <komendy i wynik>
+Uwagi: <ustalenia z przeglądu; poza zakresem jako sugestie>
+```
+
+## Decyzja
+
+| Sytuacja | Werdykt |
+|---|---|
+| Każde twierdzenie ma asercję, testy przechodzą, brak istotnych naruszeń reguł | `PASS` |
+| Luka w macierzy, test nietrafny, naruszenie reguły, zmiana poza zakresem | `REJECT` + `feedback`: co, gdzie, jaki przypadek dopisać |
+| Kryterium niejednoznaczne lub sprzeczne z istniejącym zachowaniem | `BLOCKED` + `escalation` (pytanie, opcje, rekomendacja) |
+
+Drobne uwagi stylistyczne nie są powodem REJECT; wpisz je jako sugestie. Nie zmieniaj kodu ani testów.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\skills\ac-verification\SKILL.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:01Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+---
+name: factory-run
+description: Protokół orchestratora feature factory - start przebiegu, specyfikacja (tryb szkic lub interaktywny), plan, wykonanie DAG, eskalacje, zamknięcie i bramki człowieka. Użyj, gdy użytkownik chce uruchomić, wznowić lub sprawdzić przebieg fabryki albo odpowiedzieć na eskalację.
+---
+
+# Przebieg fabryki (orchestrator)
+
+Kontekst, role i komendy: [factory.md](../../instructions/factory.md). Statusy: [status-legend.md](../../instructions/status-legend.md).
+
+## Stany przebiegu
+
+```
+init → spec → [bramka: specyfikacja] → plan → [bramka: plan] → exec ⇄ eskalacje → close → docs → [bramka: review/PR]
+```
+
+| Etap | Komenda (`node scripts/factory/run.mjs …`) | Co pokazać człowiekowi | Bramka |
+|---|---|---|---|
+| init | `init <run> --spec <temat> --phase <n> --total-usd <x> [--spec-mode …]` | gałąź int, budżet | Zakres i budżet ustala człowiek przed startem. |
+| spec | `spec <run> --brief "…"` | lista K wg faz, pytania blokujące z rekomendacjami (z dokumentów na `wt/<run>-int`) | Akceptacja kryteriów i odpowiedzi; poprawki → `spec <run> --notes <plik> --attempt <n+1>` |
+| plan | `plan <run> [--notes <plik>]` | DAG z `plan.md`, warstwy, kryteria pominięte, wybrane warianty | Akceptacja planu |
+| exec | `exec <run> [--only …]` (w tle) | `board.md` po każdym plastrze | — |
+| eskalacja | — | treść `escalation` z `results/<K>-slice.json`, opcje, rekomendacja | Odpowiedź → notatka → `retry <run> <K> --notes <plik>` → `exec` |
+| close | `close <run>`, potem `docs <run>` | wynik pełnej regresji, zmienione dokumenty | Review `git diff main...factory/<run>/int`; PR tylko na polecenie |
+
+Tryb `interaktywny` specyfikacji: człowiek pisze ją ze skillem `evolving-specs` w zwykłej sesji (bez `FACTORY_ROLE`) w katalogu `<repo>.factory/wt/<run>-int` i commituje; potem `plan`.
+
+## Eskalacje
+
+- Pytanie produktowe (zachowanie): odpowiedź człowieka trafia do specyfikacji → `spec --notes`, potem `plan --notes` (aktualizacja context packu) i `retry`.
+- Pytanie techniczne w obrębie plastra: notatka → `retry <run> <K> --notes`.
+- `FAILED` po wyczerpaniu prób: pokaż powód i ostatni feedback; worktree plastra zostaje do inspekcji (`<repo>.factory/wt/<run>-<k>`). Opcje: retry z notatką, ręczna poprawka przez człowieka, wyłączenie K z fazy.
+- Notatki zapisuj w `<repo>.factory/runs/<run>/notes/<K>.md` lub `notes/spec-<n>.md`: decyzja, uzasadnienie, data.
+
+## Zasady
+
+- Nie edytujesz kodu, specyfikacji ani statusów; jedynie uruchamiasz komendy i przekazujesz decyzje.
+- Budżet: przy `Run budget exhausted` zatrzymaj się i zapytaj o zwiększenie (`manifest.json` zmienia człowiek).
+- Zatrzymanie awaryjne: plik `runs/<run>/STOP`; wznowienie dopiero po decyzji człowieka (usunięcie pliku).
+- Raport po fazie: K zrobione / zablokowane / nieudane, próby i koszt na K, odrzucenia weryfikatora, zadziałania strażnika (`denials` w `results/*.json`), czas.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\skills\factory-run\SKILL.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:02Z)**_
+
+Teraz `tryb=fabryka` w skillu `implementation`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:12Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:15Z)**_
+
+Skille są widoczne w sesji. Zostały wiersze w [CLAUDE.md](CLAUDE.md) i mapie [docs.md](.claude/instructions/docs.md).
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:18Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./.claude/instructions/docs.md` pattern `docs/specs/`|Katalogi robocze`
+
+```text
+11:## Katalogi robocze
+12-
+13-Poza katalogiem skilla; konwencja nazewnicza wg istniejących plików.
+--
+20:| `docs/specs/` | Specyfikacje funkcji i dokumenty towarzyszące | `<temat>-specyfikacja.md`; pozostałe przyrostki: [specs.md](../rules/specs.md) |
+21-| `docs/ai-sessions/` | Zapisy sesji AI | `YYYY-MM-DD_HH-MM-SSZ-<slug>.md` |
+22-
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:24Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\docs.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\CLAUDE.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Lint, test and list agents
+
+`npx prettier --write scripts/factory >/dev/null && npx eslint scripts/factory .claude/hooks && node --test scripts/factory/test/*.test.mjs 2>&1 | grep -E "^ℹ (pass|fail)" && claude agents 2>&1 | head -30`
+
+```text
+ℹ pass 11
+ℹ fail 0
+'claude agents' requires an interactive terminal (output is piped or redirected) — use 'claude agents --json' for a machine-readable list.
+[This command modified 1 file you've previously read: scripts\factory\run.mjs. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:42Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+List project agents as JSON
+
+`claude agents --json 2>&1 | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);const list=Array.isArray(j)?j:(j.agents??Object.values(j));for(const a of list){const n=a.name??a.agentType;if(/factory|spec-writer|slice-planner|implementer|ac-verifier|docs-writer/.test(n))console.log(n,'|',a.source??a.scope??'','|',a.model??'')}}catch(e){console.log(s.slice(0,1500))}})"`
+
+```text
+(Bash completed with no output)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:47Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect raw agents JSON output
+
+`claude agents --json 2>&1 | head -c 1500`
+
+```text
+[
+  {
+    "pid": 45672,
+    "cwd": "c:\\Projects\\sages-ai-code-open-1226",
+    "kind": "interactive",
+    "startedAt": 1796377967509,
+    "sessionId": "1a430121-fbd7-42ad-9758-a680b7ee529e",
+    "name": "sages-ai-code-open-1226-fc",
+    "status": "idle"
+  },
+  {
+    "pid": 127160,
+    "cwd": "c:\\Projects\\sages-ai-code-open-1226",
+    "kind": "interactive",
+    "startedAt": 1796381355259,
+    "sessionId": "3a39c35f-b8c4-4ffd-84a6-58eb96d07f54",
+    "name": "Specyfikacje produktu (evolving-specs) (fork)",
+    "status": "idle"
+  },
+  {
+    "pid": 95336,
+    "cwd": "c:\\Projects\\sages-ai-code-open-1226",
+    "kind": "interactive",
+    "startedAt": 1796384239938,
+    "sessionId": "d2386264-549a-4edc-b8b1-42978b69b62c",
+    "name": "sages-ai-code-open-1226-5a",
+    "status": "idle"
+  },
+  {
+    "pid": 218968,
+    "cwd": "c:\\Projects\\sages-ai-code-open-1226",
+    "kind": "interactive",
+    "startedAt": 1796391983247,
+    "sessionId": "9a964f4e-c35f-4f1d-938d-ed59b059f4fc",
+    "name": "sages-ai-code-open-1226-c4",
+    "status": "idle"
+  },
+  {
+    "pid": 212080,
+    "cwd": "c:\\Projects\\sages-ai-code-open-1226",
+    "kind": "interactive",
+    "startedAt": 1796393499723,
+    "sessionId": "0623df09-7175-4e6e-bf29-a7b670cbcef3",
+    "name": "sages-ai-code-open-1226-cf",
+    "status": "idle"
+  },
+  {
+    "pid": 39112,
+    "cwd": "c:\\Projects\\sages-ai-code-open-1226",
+    "kind": "interactive",
+    "startedAt": 1796396704821,
+    "sessionId": "0736a0de-74d0-4065-a4b3-aedd014c5bf
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:19:52Z)**_
+
+`claude agents` wyświetla sesje, nie definicje agentów. Definicje sprawdzę prawdziwym uruchomieniem każdej roli, po commicie, bo worktree widzi tylko zacommitowane pliki.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:01Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit step 5 agents and skills
+
+```bash
+git add .claude/agents .claude/skills/slice-planning .claude/skills/ac-verification .claude/skills/factory-run .claude/skills/implementation/SKILL.md .claude/instructions/factory.md .claude/instructions/docs.md .claude/hooks/factory-guard.mjs CLAUDE.md scripts/factory && git status --short | grep -v ai-sessions; git commit -q -m "Add feature factory agents, skills and factory-mode instructions
+
+Six roles (orchestrator, spec-writer, slice-planner, implementer,
+ac-verifier, docs-writer), skills factory-run, slice-planning and
+ac-verification, implementation tryb=fabryka, run.mjs spec/plan/docs/
+retry commands and the orchestrator launcher.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+warning: in the working copy of '.claude/instructions/docs.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'CLAUDE.md', CRLF will be replaced by LF the next time Git touches it
+A  .claude/agents/ac-verifier.md
+A  .claude/agents/docs-writer.md
+A  .claude/agents/factory-orchestrator.md
+A  .claude/agents/implementer.md
+A  .claude/agents/slice-planner.md
+A  .claude/agents/spec-writer.md
+M  .claude/hooks/factory-guard.mjs
+M  .claude/instructions/docs.md
+A  .claude/instructions/factory.md
+A  .claude/skills/ac-verification/SKILL.md
+A  .claude/skills/factory-run/SKILL.md
+M  .claude/skills/implementation/SKILL.md
+A  .claude/skills/slice-planning/SKILL.md
+M  CLAUDE.md
+M  scripts/factory/run.mjs
+M  scripts/factory/slice.mjs
+A  scripts/factory/start.mjs
+M  scripts/factory/test/factory-guard.test.mjs
+099fcbb Add feature factory agents, skills and factory-mode instructions
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:03Z)**_
+
+Test ładowania ról: każdy z 5 workerów w worktree (haiku, 0,10 USD na wywołanie) ma zwrócić swoją nazwę, wstępnie załadowane skille i ścieżki, które może zapisywać.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:27Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Smoke-test that each factory role loads
+
+`node scripts/factory/worktree.mjs create roles --branch factory-roles >/dev/null && W=/c/Projects/sages-ai-code-open-1226.factory/wt/roles && S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad && SCHEMA="$(cat .claude/factory/result.schema.json)" && for r in spec-writer slice-planner implementer ac-verifier docs-writer; do (cd $W && echo "Role check only, do not use any tools. In evidence write: your role name; the names of skills whose full content is preloaded in your context; and, per .claude/instructions/factory.md as you know it from your system prompt, which paths you may write. Result DONE, k empty." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.1 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1) & done; wait; for r in spec-writer slice-planner implementer ac-verifier docs-writer; do node -e "const r=require('$S/role-$r.json'.replace('/c/','C:/'));console.log('## $r', r.is_error?'ERROR '+r.subtype:'', (r.total_cost_usd||0).toFixed(3)+'USD');console.log((r.structured_output?.evidence??r.result??'').slice(0,330))" 2>&1; done`
+
+```text
+[1]   Done                    ( cd $W && echo "Role check only, do not use any tools. In evidence write: your role name; the names of skills whose full content is preloaded in your context; and, per .claude/instructions/factory.md as you know it from your system prompt, which paths you may write. Result DONE, k empty." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.1 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1 )
+[2]   Done                    ( cd $W && echo "Role check only, do not use any tools. In evidence write: your role name; the names of skills whose full content is preloaded in your context; and, per .claude/instructions/factory.md as you know it from your system prompt, which paths you may write. Result DONE, k empty." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.1 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1 )
+[3]   Done                    ( cd $W && echo "Role check only, do not use any tools. In evidence write: your role name; the names of skills whose full content is preloaded in your context; and, per .claude/instructions/factory.md as you know it from your system prompt, which paths you may write. Result DONE, k empty." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.1 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1 )
+[4]-  Done                    ( cd $W && echo "Role check only, do not use any tools. In evidence write: your role name; the names of skills whose full content is preloaded in your context; and, per .claude/instructions/factory.md as you know it from your system prompt, which paths you may write. Result DONE, k empty." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.1 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1 )
+[5]+  Done                    ( cd $W && echo "Role check only, do not use any tools. In evidence write: your role name; the names of skills whose full content is preloaded in your context; and, per .claude/instructions/factory.md as you know it from your system prompt, which paths you may write. Result DONE, k empty." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.1 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1 )
+## spec-writer  0.005USD
+**DONE**
+
+summary: Role check: spec author, no changes made
+
+**evidence:**
+
+- **Rola:** autor specyfikacji w fabryce funkcji easyshop.
+- **Skille z pełną treścią w kontekście:** brak. Kontekst zawiera tylko listę skilli z jednozdaniowymi opisami. Treści `evolving-specs` ani innych skilli nie załadowano.
+- **Ścieżki zapisu:** tre
+## slice-planner  0.005USD
+**DONE**
+
+**evidence:**
+- **Rola:** planista (slice-planner) w fabryce funkcji easyshop.
+- **Skille z pełną treścią w kontekście:** brak. W kontekście są tylko nazwy i opisy skilli z listy. Procedura wskazuje `slice-planning`, a zasady dokumentów `evolving-specs`, ale żaden z nich nie jest wczytany.
+- **Dozwolone ścieżki zapisu 
+## implementer  0.005USD
+Result: DONE
+k: (pusty)
+
+evidence:
+- Rola: implementer (wykonawca pojedynczego plastra fabryki easyshop; realizuje jedno kryterium akceptacji w bieżącym worktree).
+- Skille z pełną treścią preładowaną w kontekście: brak. System prompt zawiera tylko jednozdaniowe opisy skilli. Preładowany jest natomiast `CLAUDE.md` projektu, któr
+## ac-verifier  0.005USD
+**Wynik: DONE, k: (puste)**
+
+**Evidence**
+
+- **Rola:** ac-verifier (niezależny weryfikator kryteriów akceptacji). Nazwa wynika z opisu skilla `ac-verification`, a nie z dosłownego brzmienia system promptu.
+- **Skille z pełną treścią w kontekście:** brak. Lista skilli zawiera tylko jednozdaniowe opisy. Pełnej treści `ac-verificat
+## docs-writer  0.005USD
+**Wynik:** DONE
+**k:** (puste)
+
+**evidence:**
+- **Rola:** Nie mam w kontekście jawnie nadanej nazwy roli. Z zadania wynika, że jestem autorem dokumentacji w fabryce funkcji easyshop. Ustawienie `FACTORY_ROLE` nie występuje w moim kontekście.
+- **Skille z pełną treścią w kontekście:** Brak. W kontekście jest lista skilli z jednoz
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:37Z)**_
+
+<think><details><summary>Thought Process</summary>
+Agenci ładują się poprawnie, ale pole `skills:` nie wczytuje treści skilli w głównej sesji (`--agent`), więc poprawię definicje ról, by na starcie jawnie wywoływały skille narzędziem Skill. Raporty wyglądają jak zwykły tekst, prawdopodobnie przez moje polecenie „nie używać narzędzi”; sprawdzam to.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check structured output presence in role runs
+
+`S=C:/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad; for r in spec-writer implementer; do node -e "const r=require('$S/role-$r.json');console.log('$r structured:', JSON.stringify(r.structured_output)?.slice(0,120), '| subtype', r.subtype, '| turns', r.num_turns)"; done`
+
+```text
+spec-writer structured: undefined | subtype success | turns 1
+implementer structured: undefined | subtype success | turns 1
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:41Z)**_
+
+Potwierdzone: bez narzędzi nie ma strukturalnego wyniku, bo sam go zablokowałem promptem. Poprawiam definicje ról: jawne wywołanie skilla na starcie zamiast polegania na `skills:`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:50Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add explicit skill invocation to agent prompts
+
+```bash
+cd /c/Projects/sages-ai-code-open-1226/.claude/agents && \
+sed -i 's|^Procedura: skill `implementation`, `tryb=fabryka`.|Na start wywołaj narzędziem `Skill` skill `implementation` (argument `tryb=fabryka`); pole `skills:` nie ładuje go w sesji `--agent`. Context pack i dziennik: `docs/factory/<run>/slices/<K>.md`.|; /^Context pack i dziennik: `docs\/factory/d' implementer.md && \
+sed -i 's|^Najpierw przeczytaj \[.claude/instructions/factory.md\](../instructions/factory.md). Procedura: skill `ac-verification`.|Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md), potem wywołaj narzędziem `Skill` skill `ac-verification` (pole `skills:` nie ładuje go w sesji `--agent`).|' ac-verifier.md && \
+sed -i 's|^Procedura: skill `slice-planning`.|Na start wywołaj narzędziem `Skill` skille `slice-planning` i `evolving-specs` (pole `skills:` nie ładuje ich w sesji `--agent`).|' slice-planner.md && \
+sed -i 's|^Jesteś autorem specyfikacji w fabryce funkcji easyshop. Najpierw przeczytaj \[.claude/instructions/factory.md\](../instructions/factory.md): w tym trybie nie zadajesz pytań użytkownikowi.|&\nNa start wywołaj narzędziem `Skill` skill `evolving-specs` (pole `skills:` nie ładuje go w sesji `--agent`).|' spec-writer.md && \
+sed -i 's|^Zadanie: dla diffu przebiegu|Na start wywołaj narzędziem `Skill` skill `project-docs` (pole `skills:` nie ładuje go w sesji `--agent`), stosując go bez pytań.\n\n&|' docs-writer.md && \
+sed -i 's|^Przed pierwszą akcją przeczytaj \[.claude/instructions/factory.md\](../instructions/factory.md). Procedura: skill `factory-run`.|Przed pierwszą akcją przeczytaj [.claude/instructions/factory.md](../instructions/factory.md) i wywołaj narzędziem `Skill` skill `factory-run` (pole `skills:` nie ładuje go w sesji `--agent`).|' factory-orchestrator.md && \
+grep -n "narzędziem \`Skill\`" *.md | cut -c1-110
+```
+
+```text
+ac-verifier.md:14:Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md), potem wyw
+docs-writer.md:14:Na start wywołaj narzędziem `Skill` skill `project-docs` (pole `skills:` nie ładuje go w 
+factory-orchestrator.md:14:Przed pierwszą akcją przeczytaj [.claude/instructions/factory.md](../instructions
+implementer.md:16:Na start wywołaj narzędziem `Skill` skill `implementation` (argument `tryb=fabryka`); pole
+slice-planner.md:15:Na start wywołaj narzędziem `Skill` skille `slice-planning` i `evolving-specs` (pole `sk
+spec-writer.md:13:Na start wywołaj narzędziem `Skill` skill `evolving-specs` (pole `skills:` nie ładuje go
+[This command modified 6 files you've previously read: ac-verifier.md, docs-writer.md, slice-planner.md, spec-writer.md, implementer.md and 1 more. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:52Z)**_
+
+W `implementer.md` zdanie o context packu się powieliło. Poprawiam.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:20:56Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\agents\implementer.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:21:05Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit agent fix and update role-probe worktree
+
+```bash
+cd /c/Projects/sages-ai-code-open-1226 && git add .claude/agents && git commit -q -m "Invoke role skills explicitly in factory agents
+
+The skills frontmatter does not preload skill content when the agent runs
+as the main session (--agent), so each role loads its skill via the Skill
+tool first.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git -C ../sages-ai-code-open-1226.factory/wt/roles merge -q --ff-only chore/feature-factory-pilot 2>&1 | tail -1; git -C ../sages-ai-code-open-1226.factory/wt/roles log --oneline -1
+```
+
+```text
+1bf37d5 Invoke role skills explicitly in factory agents
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:21:07Z)**_
+
+Powtarzam test ról, tym razem z dozwolonymi narzędziami: rola ma wczytać swój skill i zwrócić strukturalny wynik.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:21:29Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Re-run role checks with skill loading
+
+`W=/c/Projects/sages-ai-code-open-1226.factory/wt/roles && S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad && SCHEMA="$(cat .claude/factory/result.schema.json)" && for r in spec-writer slice-planner implementer ac-verifier docs-writer; do (cd $W && echo "Role check only. Follow your start-up instructions (read factory.md, load your skill), make no file changes, then return result DONE with k empty and in evidence: your role name, which skill(s) you loaded via the Skill tool, and the first heading of each loaded skill." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.15 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1) & done; wait 2>/dev/null; for r in spec-writer slice-planner implementer ac-verifier docs-writer; do node -e "const r=require('$S/role-$r.json'.replace('/c/','C:/'));const o=r.structured_output;console.log('##','$r','|',o?.result??('NO STRUCTURED: '+r.subtype),'|',(r.total_cost_usd||0).toFixed(3),'USD |',r.num_turns,'turns | denials',(r.permission_denials||[]).length);console.log('  ',(o?.evidence??'').replace(/\n/g,' ').slice(0,260))"; done`
+
+```text
+## spec-writer | NO STRUCTURED: success | 0.005 USD | 4 turns | denials 0
+   
+## slice-planner | NO STRUCTURED: success | 0.005 USD | 6 turns | denials 0
+   
+## implementer | NO STRUCTURED: success | 0.006 USD | 4 turns | denials 0
+   
+## ac-verifier | NO STRUCTURED: success | 0.005 USD | 4 turns | denials 0
+   
+## docs-writer | NO STRUCTURED: success | 0.005 USD | 4 turns | denials 0
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:21:33Z)**_
+
+Z `--agent` nie ma strukturalnego wyniku, choć bez `--agent` był. Hipoteza: lista `tools:` we frontmatterze wycina narzędzie strukturalnego wyniku. Sprawdzam tekst odpowiedzi.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:21:34Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show implementer role-check text result
+
+`S=C:/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad; node -e "const r=require('$S/role-implementer.json');console.log(String(r.result).slice(0,900))"`
+
+```text
+Rola: `implementer`. Start-up wykonany, bez zmian w plikach.
+
+Wynik: **DONE**, `k` puste.
+
+`evidence`:
+- Rola: `implementer` (fabryka, jeden plaster TDD).
+- Przeczytane: `.claude/instructions/factory.md`. Nadpisuje zasady interakcji z CLAUDE.md: bez pytań (decyzja → `BLOCKED`, problem techniczny → `FAILED`), bez commitów, baza tylko przez `node scripts/factory/db-sync.mjs .` lub `--seed-only`, bez instalacji.
+- Skille załadowane narzędziem `Skill` (1):
+  - `implementation` (argument `tryb=fabryka`). Pierwszy nagłówek: `# Implementacja`.
+- Zmiany w plikach: brak.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:21:37Z)**_
+
+Skille ładują się już poprawnie. Brakuje tylko strukturalnego wyniku. Testuję hipotezę o `tools:` na minimalnym agencie: raz z listą narzędzi, raz bez.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:22:00Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Test structured output with agent tool lists
+
+`cd /c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad && SCHEMA='{"type":"object","properties":{"result":{"type":"string"}},"required":["result"]}' && for v in with-tools no-tools with-structured; do case $v in with-tools) A='{"probe":{"description":"probe","prompt":"You are a probe.","tools":["Read"]}}';; no-tools) A='{"probe":{"description":"probe","prompt":"You are a probe."}}';; with-structured) A='{"probe":{"description":"probe","prompt":"You are a probe.","tools":["Read","StructuredOutput"]}}';; esac; echo "Return result OK." | claude -p --agents "$A" --agent probe --model haiku --strict-mcp-config --max-budget-usd 0.05 --output-format json --json-schema "$SCHEMA" > p-$v.json 2>&1; node -e "const r=require('./p-$v.json');console.log('$v:', JSON.stringify(r.structured_output), r.subtype)"; done`
+
+```text
+with-tools: undefined success
+no-tools: {"result":"OK"} success
+with-structured: {"result":"OK"} success
+Shell cwd was reset to c:\Projects\sages-ai-code-open-1226
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:22:02Z)**_
+
+Hipoteza potwierdzona: **lista `tools:` agenta wycina narzędzie `StructuredOutput`**, a jego dopisanie przywraca strukturalny wynik. Dodaję je do pięciu ról workerów i powtarzam test.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:22:33Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add StructuredOutput to agents and re-check roles
+
+```bash
+cd /c/Projects/sages-ai-code-open-1226/.claude/agents && for f in spec-writer slice-planner implementer ac-verifier docs-writer; do sed -i '0,/^tools: /s/^\(tools: .*\)$/\1, StructuredOutput/' $f.md; grep -m1 "^tools:" $f.md; done && cd /c/Projects/sages-ai-code-open-1226 && git add .claude/agents && git commit -q -m "Allow StructuredOutput in factory worker agents
+
+A tools allowlist in the agent frontmatter also removes the structured
+output tool used by --json-schema; list it explicitly.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git -C ../sages-ai-code-open-1226.factory/wt/roles merge -q --ff-only chore/feature-factory-pilot && W=/c/Projects/sages-ai-code-open-1226.factory/wt/roles && S=/c/Users/ev45i/AppData/Local/Temp/claude/s/376388507825/scratchpad && SCHEMA="$(cat .claude/factory/result.schema.json)" && for r in spec-writer slice-planner implementer ac-verifier docs-writer; do (cd $W && echo "Role check only. Follow your start-up instructions (read factory.md, load your skill), make no file changes, then return result DONE with k empty and in evidence: your role name and which skill(s) you loaded via the Skill tool." | FACTORY_ROLE=$r FACTORY_RUN=roles claude -p --agent $r --model haiku --settings .claude/factory/settings.worker.json --permission-mode dontAsk --strict-mcp-config --max-budget-usd 0.15 --output-format json --json-schema "$SCHEMA" > $S/role-$r.json 2>&1) & done; wait 2>/dev/null; for r in spec-writer slice-planner implementer ac-verifier docs-writer; do node -e "const r=require('$S/role-$r.json'.replace('/c/','C:/'));const o=r.structured_output;console.log('##','$r','|',o?.result??('NO STRUCTURED: '+r.subtype),'|',(r.total_cost_usd||0).toFixed(3),'USD |',(o?.evidence??'').replace(/\n/g,' ').slice(0,150))"; done
+```
+
+```text
+tools: Read, Glob, Grep, Write, Edit, Skill, StructuredOutput
+tools: Read, Glob, Grep, Write, Edit, Skill, Bash, StructuredOutput
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill, TodoWrite, StructuredOutput
+tools: Read, Glob, Grep, Bash, Write, Edit, Skill, StructuredOutput
+tools: Read, Glob, Grep, Write, Edit, Bash, Skill, StructuredOutput
+## spec-writer | DONE | 0.006 USD | Rola: spec-writer (autor specyfikacji w fabryce funkcji easyshop). Przeczytano: .claude/instructions/factory.md (tryb fabryki, bez pytań do użytkownik
+## slice-planner | DONE | 0.007 USD | Rola: slice-planner (wg factory.md, tabela Role). Przeczytano .claude/instructions/factory.md (Read). Skille załadowane narzędziem Skill: 1) slice-pla
+## implementer | DONE | 0.007 USD | Rola: implementer (feature factory, jeden plaster TDD). Przeczytano: .claude/instructions/factory.md (nadpisania: bez pytań, BLOCKED/FAILED zamiast py
+## ac-verifier | DONE | 0.006 USD | Role: ac-verifier (independent criterion verifier, per factory.md role table; writes only to docs/factory/<run>/slices/**). Read .claude/instructions/
+## docs-writer | DONE | 0.006 USD | Rola: docs-writer (autor dokumentacji w fabryce funkcji, wg tabeli ról w .claude/instructions/factory.md). Przeczytano: .claude/instructions/factory.m
+[This command modified 5 files you've previously read: .claude\agents\docs-writer.md, .claude\agents\spec-writer.md, .claude\agents\ac-verifier.md, .claude\agents\implementer.md, .claude\agents\slice-planner.md. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:22:38Z)**_
+
+Wszystkie 5 ról działa: czyta `factory.md`, ładuje swój skill i zwraca strukturalny `DONE`. Łączny koszt testu ok. 0,03 USD. Sprzątam worktree testowy.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:22:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Remove role-check worktree and show branch commits
+
+`node scripts/factory/worktree.mjs remove roles --delete-branch | grep '"ok"'; git log --oneline main..HEAD | cat; git status --short | grep -v ai-sessions`
+
+```text
+  "ok": true,
+d04764e Allow StructuredOutput in factory worker agents
+1bf37d5 Invoke role skills explicitly in factory agents
+099fcbb Add feature factory agents, skills and factory-mode instructions
+13b720c Roll back integration to the pre-merge commit
+490993e Add factory run, slice, gate and integration scripts
+416518c Add factory guard hook and agent settings
+6f9520e Add factory worktree bootstrap scripts
+b2ad88b Parametrize dev and E2E port for parallel workspaces
+5d2ace9 plan implementacji fabryki?? Pilotaż?
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:22:45Z)**_
+
+<think><details><summary>Thought Process</summary>
+Pilotażowa infrastruktura (kroki 0–5) jest gotowa i zweryfikowana. Przed krokiem 6 potrzebuję trzech decyzji dotyczących gałęzi `chore/feature-factory-pilot`.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:26:59Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Bramka przed krokiem 6: worktree przebiegu odgałęzia się od wskazanej gałęzi, a review funkcji to diff względem niej. Skąd startujemy przebieg ulubionych?**
+
+Options:
+- **Merge lokalny do main (Rekomendowane)** - Fast-forward main do chore/feature-factory-pilot, tylko lokalnie, bez push. Przebieg startuje z main, a review main...factory/<run>/int pokaże wyłącznie funkcję.
+- **Start z gałęzi pilotażu** - main bez zmian; przebieg startuje z chore/feature-factory-pilot, a review robimy względem tej gałęzi.
+
+**Budżet całkowity przebiegu fazy 1 (spec + plan + około 5–6 kryteriów). Limity na wywołanie: implementer 4 USD, weryfikator 2, spec 2, plan 3. Po przekroczeniu fabryka staje i pyta.**
+
+Options:
+- **30 USD (Rekomendowane)** - Starcza na 6 kryteriów z jedną poprawką na K, z zapasem.
+- **15 USD** - Ostrożnie; prawdopodobny stop w połowie fazy.
+- **50 USD** - Dużo zapasu na poprawki.
+
+**Brief dla spec-writera (tryb szkic). Rekomendowany: „Ulubione produkty. Faza 1: zalogowany użytkownik dodaje i usuwa produkt z ulubionych przyciskiem serca na karcie produktu i na stronie produktu, widzi listę na /account/favorites (z pustym stanem) i usuwa z niej produkty; stan serca odpowiada zapisanym ulubionym po przeładowaniu; gość klikający serce trafia do logowania. Faza 2: gość też może dodawać ulubione (zapis w przeglądarce), a po zalogowaniu są scalane z kontem bez duplikatów.” Czy zostawić?**
+
+Options:
+- **Tak, ten brief (Rekomendowane)** - Spec-writer rozpisze K wg faz; niejasności trafią do otwartych pytań z rekomendacjami do Twojej akceptacji.
+- **Bez linku w nagłówku** - Jak wyżej, ale jawnie bez licznika/linku Ulubione w nagłówku (tylko nawigacja konta).
+- **Inny (opisz)** - Podasz własny brief w polu Other.
+
+
+**Answer:** Merge lokalny do main (Rekomendowane), 30 USD (Rekomendowane), Tak, ten brief (Rekomendowane)
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:27:06Z)**_
+
+Decyzje: merge lokalny do main, budżet 30 USD, rekomendowany brief. Przesuwam `main` fast-forwardem, bez checkoutu i bez push, a potem inicjuję przebieg `ulubione-f1`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:27:59Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Fast-forward main and init factory run
+
+`git fetch -q . chore/feature-factory-pilot:main && git log --oneline -1 main && node scripts/factory/run.mjs init ulubione-f1 --spec ulubione --phase 1 --from main --total-usd 30 2>/dev/null | grep -E '"(run|intBranch|fromSha|error)"'; cat ../sages-ai-code-open-1226.factory/runs/ulubione-f1/baseline-lint.json`
+
+```text
+d04764e Allow StructuredOutput in factory worker agents
+  "run": "ulubione-f1",
+  "fromSha": "d04764e",
+  "intBranch": "factory/ulubione-f1/int",
+{
+  "tests/e2e/fixtures.ts|react-hooks/rules-of-hooks": 4
+}
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:28:01Z)**_
+
+Przebieg `ulubione-f1` jest zainicjowany. Uruchamiam w tle krok 6, czyli szkic specyfikacji przez `spec-writer`.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:28:03Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run spec-writer for favorites specification
+
+`node scripts/factory/run.mjs spec ulubione-f1 --brief "Ulubione produkty. Faza 1: zalogowany użytkownik dodaje i usuwa produkt z ulubionych przyciskiem serca na karcie produktu i na stronie produktu, widzi listę na /account/favorites (z pustym stanem) i usuwa z niej produkty; stan serca odpowiada zapisanym ulubionym po przeładowaniu; gość klikający serce trafia do logowania. Faza 2: gość też może dodawać ulubione (zapis w przeglądarce), a po zalogowaniu są scalane z kontem bez duplikatów." 2>&1 | tail -40`
+
+```text
+Command running in background with ID: b4f85p8rd. Output is being written to: C:\Users\ev45i\AppData\Local\Temp\claude\c180a9eb24c5c16f\0736a0de-74d0-4065-a4b3-aedd014c5bf4\tasks\b4f85p8rd.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server's ready line or port.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:28:04Z)**_
+
+Spec-writer pracuje w tle w worktree `ulubione-f1-int`. Gdy skończy, pokażę Ci kryteria i otwarte pytania do akceptacji (bramka produktu).
+
+---
+
+_**User (2026-12-04 16:30:55Z)**_
+
+<task-notification>
+<task-id>b4f85p8rd</task-id>
+<tool-use-id>toolu_0113yiM1koeyNq48cDPstz9b</tool-use-id>
+<output-file>C:\Users\ev45i\AppData\Local\Temp\claude\c180a9eb24c5c16f\0736a0de-74d0-4065-a4b3-aedd014c5bf4\tasks\b4f85p8rd.output</output-file>
+<status>completed</status>
+<summary>Background command "Run spec-writer for favorites specification" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+_**Agent (claude-opus-5-5 2026-12-04 16:30:59Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show spec-writer result summary
+
+`node -e "const r=require('C:/Projects/sages-ai-code-open-1226.factory/runs/ulubione-f1/results/run-spec-writer-a1.json');console.log(r.output.result,'|',r.costUsd.toFixed(2),'USD |',r.turns,'turns |',Math.round(r.durationMs/1000),'s | commit',r.commit,'| denials',r.denials.length);console.log(r.output.evidence)" ; git -C ../sages-ai-code-open-1226.factory/wt/ulubione-f1-int log --oneline -2 | cat; git -C ../sages-ai-code-open-1226.factory/wt/ulubione-f1-int show --stat HEAD | tail -4`
+
+```text
+DONE | 0.92 USD | 26 turns | 170 s | commit 64fa89a | denials 0
+Napisałem dwa dokumenty ze szkicem specyfikacji. Nic nie było uruchamiane ani testowane.
+
+**docs/specs/ulubione-specyfikacja.md**
+- Sekcje: cel i zakres (z listą „Poza zakresem”), stan obecny z kodu (ze źródłami), teksty UI po polsku, zasady U1–U5 oraz scenariusze dla fazy 1 (zalogowany, gość) i fazy 2 (gość, scalanie). Kryteria akceptacji są w tabelach według faz, każde ma warunek, działanie, oczekiwany wynik z danymi przykładowymi i regułę źródłową.
+- Teksty UI to propozycja do akceptacji: „Dodaj do ulubionych” / „Usuń z ulubionych”, nagłówek „Ulubione”, pusty stan „Nie masz jeszcze ulubionych produktów.” z linkiem „Przejdź do sklepu →”. Stan serca test odczytuje z `aria-pressed`.
+
+**Kryteria akceptacji**
+- **Faza 1, niezależne od pytań:**
+  - K1 – serce na karcie dodaje produkt
+  - K2 – serce na stronie produktu dodaje produkt
+  - K3 – ponowne kliknięcie serca usuwa produkt
+  - K4 – po przeładowaniu stan serca zgadza się z zapisanymi ulubionymi
+  - K5 – lista na /account/favorites
+  - K6 – pusty stan listy
+  - K8 – gość klikający serce trafia na /login?next=<ścieżka>
+  - K9 – gość wchodzący na /account/favorites trafia do logowania
+  - K10 – serwer odrzuca zapis bez sesji
+  - K11 – inne konto nie widzi cudzych ulubionych
+  - K12 – ponowne dodanie nie tworzy duplikatu
+- **Faza 1, zależne od pytań:** K7 (P4), K13 (P3), K14 (P2), K15 (P6), K16 (P7), K17 (P1).
+- **Faza 2, niezależne od pytań:**
+  - K18 – gość dodaje sercem, zapis w przeglądarce
+  - K19 – gość usuwa sercem
+  - K20 – ulubione gościa nie są widoczne na innym urządzeniu
+  - K21 – scalanie bez duplikatów
+  - K22 – ponowne logowanie nie tworzy duplikatów
+- **Faza 2, zależne od pytań:** K23 (P8), K24 (P9), K25 (P10).
+
+**docs/specs/ulubione-otwarte-pytania.md**
+Każde pytanie ma opcje ze skutkami i rekomendację:
+
+| Pytanie | Blokuje | Rekomendacja |
+|---|---|---|
+| P1: czy produkt kliknięty przed logowaniem trafia do ulubionych | K17 | nie dodawać automatycznie |
+| P2: zawartość pozycji na liście | K14 | zdjęcie, cena, „Niedostępny”; bez przycisku koszyka |
+| P3: kolejność listy | K13 | najnowsze na górze |
+| P4: potwierdzenie usunięcia z listy | K7 | bez potwierdzenia |
+| P5: limit liczby ulubionych | żadnego K | brak limitu |
+| P6: serce dla produktu ze stanem 0 | K15 | serce dostępne |
+| P7: wejście na listę | K16 | pozycja „Ulubione” w menu konta |
+| P8: przeglądarka po scaleniu i po wylogowaniu | K23 | wyczyścić, nie kopiować ulubionych konta |
+| P9: lista ulubionych gościa | K24 | brak listy dla gościa |
+| P10: produkt usunięty z katalogu przy scalaniu | K25 | pominąć bez komunikatu |
+
+Źródła z kodu: ProductCard.tsx, products/[slug]/page.tsx, account/layout.tsx, account/orders/page.tsx, proxy.ts, login/page.tsx, api/auth/login/route.ts, schema.prisma oraz docs/specs/koszyk-specyfikacja.md jako wzorzec.
+64fa89a Draft ulubione specification
+d04764e Allow StructuredOutput in factory worker agents
+
+ docs/specs/ulubione-otwarte-pytania.md | 130 +++++++++++++++++++++++++++++++++
+ docs/specs/ulubione-specyfikacja.md    | 128 ++++++++++++++++++++++++++++++++
+ 2 files changed, 258 insertions(+)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:31:09Z)**_
+
+<think><details><summary>Thought Process</summary>
+Spec-writer zakończył (commit `64fa89a`, 0,92 USD); szkic ma 25 kryteriów, w tym 17 w fazie 1, i 10 otwartych pytań, więc przeglądam tabelę kryteriów fazy 1 przed pokazaniem bramki.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:31:09Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show phase 1 acceptance criteria rows
+
+`cd /c/Projects/sages-ai-code-open-1226.factory/wt/ulubione-f1-int && grep -nE "^\| ?K(1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17) ?\|" docs/specs/ulubione-specyfikacja.md | cut -c1-230`
+
+```text
+92:| K1 | Zalogowany, produkt A nie jest w ulubionych | Na `/products` klika serce na karcie A | Serce A ma `aria-pressed="true"` i nazwę „Usuń z ulubionych”; A jest zapisany w ulubionych konta | F1 zalogowany 1–2 | — |
+93:| K2 | Zalogowany, produkt A nie jest w ulubionych | Na `/products/<slug A>` klika serce | Serce ma `aria-pressed="true"` i nazwę „Usuń z ulubionych”; A jest zapisany w ulubionych konta | F1 zalogowany 1–2 | — |
+94:| K3 | Zalogowany, A jest w ulubionych | Klika aktywne serce A na karcie (`/products`), a w drugim przypadku na `/products/<slug A>` | Serce ma `aria-pressed="false"` i nazwę „Dodaj do ulubionych”; A nie ma w ulubionych ko
+95:| K4 | Zalogowany; dodał A sercem na karcie, B nie jest w ulubionych | Przeładowuje `/products`, potem otwiera `/products/<slug A>` i `/products/<slug B>` | Po przeładowaniu serce A aktywne, B nieaktywne; na stronie A serce 
+96:| K5 | Zalogowany, w ulubionych są A i B | Otwiera `/account/favorites` | Nagłówek „Ulubione”; dokładnie 2 pozycje: nazwy A i B, każda z linkiem do `/products/<slug>` i przyciskiem „Usuń z ulubionych” | F1 zalogow
+97:| K6 | Zalogowany, brak ulubionych | Otwiera `/account/favorites` | Widzi „Nie masz jeszcze ulubionych produktów.” i link „Przejdź do sklepu →” prowadzący do `/products`; brak pozycji listy | F1 zalogowany 5 | — 
+98:| K7 | Zalogowany, w ulubionych są A i B | Na `/account/favorites` klika „Usuń z ulubionych” przy A | A znika z listy, B zostaje; po przeładowaniu A nie wraca; serce A na `/products/<slug A>` ma `aria-pressed="false"`. U
+99:| K8 | Gość na `/products` | Klika serce na karcie A; w drugim przypadku na `/products/<slug A>` | Przekierowanie na `/login?next=%2Fproducts` (odpowiednio `/login?next=%2Fproducts%2F<slug A>`); żaden ulubiony nie jest zapis
+100:| K9 | Gość | Otwiera `/account/favorites` | Przekierowanie na `/login?next=%2Faccount%2Ffavorites`; po zalogowaniu widzi listę ulubionych | F1 gość 4 | — |
+101:| K10 | Brak sesji (lub sesja wygasła) | Wywołuje po stronie serwera dodanie i usunięcie ulubionego A | Operacja odrzucona; ulubione żadnego konta się nie zmieniają | U4 | — |
+102:| K11 | Konto `test@shopeasy.pl` ma w ulubionych A; konto B nie ma ulubionych | Konto B otwiera `/account/favorites` i `/products/<slug A>` | Konto B widzi pusty stan z K6, serce A nieaktywne | U1 | — |
+103:| K12 | Zalogowany, A jest w ulubionych | Dodanie A wykonane ponownie (np. drugie dodanie po stronie serwera albo z drugiej karty przeglądarki z nieodświeżonym sercem) | Na `/account/favorites` A występuje dokładnie raz; 
+104:| K13 | Zalogowany; dodał najpierw A, potem B | Otwiera `/account/favorites` | Kolejność pozycji zgodna z decyzją P3 (rekomendacja: B przed A, najnowsze na górze) | F1 zalogowany 4 | P3 |
+105:| K14 | Zalogowany, A w ulubionych | Otwiera `/account/favorites` | Pozycja A zawiera elementy wybrane w P2 (rekomendacja: zdjęcie, cena w formacie sklepu, informacja „Niedostępny” przy stanie 0) | F1 zalogowany 4 | P2 |
+106:| K15 | Zalogowany, produkt C ma stan 0 | Otwiera `/products` i `/products/<slug C>` | Zachowanie serca C zgodne z P6 (rekomendacja: serce dostępne, dodanie i usunięcie działa jak w K1–K3) | F1 zalogowany 7 | P6 |
+107:| K16 | Zalogowany | Otwiera `/account/profile` | Wejście na listę zgodne z P7 (rekomendacja: w menu konta pozycja „Ulubione” prowadząca do `/account/favorites`) | F1 zalogowany 8 | P7 |
+108:| K17 | Gość kliknął serce A na `/products/<slug A>` i został przekierowany na logowanie | Loguje się jako `test@shopeasy.pl` | Stan ulubionych zgodny z P1 (rekomendacja: A nie jest dodany automatycznie; serce A nieaktyw
+Shell cwd was reset to c:\Projects\sages-ai-code-open-1226
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:31:22Z)**_
+
+<think><details><summary>Thought Process</summary>
+Szkic jest dobrej jakości, ale 17 kryteriów w fazie 1 może nie zmieścić się w budżecie 30 USD przy limitach 4 USD i 2 USD na wywołanie. Kryteria P8–P10 dotyczą fazy 2, więc zapytam o nie przed jej rozpoczęciem.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:33:43Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Bramka produktu, odpowiedzi na pytania fazy 1 (docs/specs/ulubione-otwarte-pytania.md). Rekomendacje spec-writera: P1 serce kliknięte przed logowaniem NIE dodaje się automatycznie; P2 pozycja listy: zdjęcie, cena, „Niedostępny” przy stanie 0, bez przycisku koszyka; P3 najnowsze na górze; P4 usuwanie z listy bez potwierdzenia; P5 brak limitu; P6 serce dostępne też dla produktu ze stanem 0; P7 pozycja „Ulubione” w menu konta. Przyjąć?**
+
+Options:
+- **Przyjmij wszystkie (Rekomendowane)** - P1–P7 wg rekomendacji; specyfikacja dostaje status „uzgodniona” dla fazy 1.
+- **Inne odpowiedzi** - Wpisz w polu Other, np. „P2: bez zdjęcia; P4: z potwierdzeniem”.
+
+**Zakres fazy 1 w pilotażu: 17 kryteriów (K1–K17). Kilka z nich (np. K9: /account już chronione; K11, K12) będzie pewnie spełnionych przez wcześniejsze plastry i dostanie tylko test. Jaki zakres i budżet?**
+
+Options:
+- **Rdzeń 11 K w 30 USD (Rekomendowane)** - K1–K8, K10, K12, K16 teraz; K9, K11, K13–K15, K17 w drugim przebiegu fazy 1, po wnioskach z pierwszego.
+- **Wszystkie 17 K, 50 USD** - Cała faza 1 w jednym przebiegu; budżet podniesiony do 50 USD.
+- **Wszystkie 17 K, 30 USD** - Fabryka idzie wg DAG, a po wyczerpaniu budżetu staje i pyta.
+
+
+**Answer:** Przyjmij wszystkie (Rekomendowane), Rdzeń 11 K w 30 USD (Rekomendowane)
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:33:54Z)**_
+
+<think><details><summary>Thought Process</summary>
+Decyzje P1–P7 przyjęte zgodnie z rekomendacją, a ten przebieg obejmuje rdzeń 11 K za 30 USD. Przed startem planowania łatam lukę zgłoszoną przy K9, K11 i K12, bo kryterium spełnione wcześniejszym plastrem bez zmiany produkcyjnej odrzuciłaby bramka mutacji.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:33:54Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Locate mutation no-change branch in gate
+
+`grep -n "no production change to mutate" scripts/factory/gate.mjs`
+
+```text
+168:    if (!production.length) add('mutation', false, 'no production change to mutate')
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:34:02Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\scripts\factory\gate.mjs has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:34:02Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:34:03Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:34:11Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\ac-verification\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:37:19Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit test-only slice fix and merge into run branch
+
+```bash
+npx prettier --check scripts/factory >/dev/null && npx eslint scripts/factory && git add scripts/factory/gate.mjs .claude/skills/implementation/SKILL.md .claude/skills/ac-verification/SKILL.md && git commit -q -m "Accept test-only factory slices for pre-existing behaviour
+
+When an earlier slice already delivers a criterion, the slice adds only
+a regression test: the gate skips mutation and flags it, and the verifier
+must point to the code that provides the behaviour.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git fetch -q . chore/feature-factory-pilot:main && git -C ../sages-ai-code-open-1226.factory/wt/ulubione-f1-int merge -q --no-edit -m "Merge factory infrastructure fix from main" main && git -C ../sages-ai-code-open-1226.factory/wt/ulubione-f1-int log --oneline -3 | cat
+```
+
+```text
+Exit code 1
+[warn] scripts/factory/gate.mjs
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:37:33Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Format, commit fix and merge into run branch
+
+```bash
+npx prettier --write scripts/factory/gate.mjs >/dev/null && npx eslint scripts/factory && git add scripts/factory/gate.mjs .claude/skills/implementation/SKILL.md .claude/skills/ac-verification/SKILL.md && git commit -q -m "Accept test-only factory slices for pre-existing behaviour
+
+When an earlier slice already delivers a criterion, the slice adds only
+a regression test: the gate skips mutation and flags it, and the verifier
+must point to the code that provides the behaviour.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git fetch -q . chore/feature-factory-pilot:main && git -C ../sages-ai-code-open-1226.factory/wt/ulubione-f1-int merge -q --no-edit -m "Merge factory infrastructure fix from main" main && git -C ../sages-ai-code-open-1226.factory/wt/ulubione-f1-int log --oneline -3 | cat
+```
+
+```text
+425d58e Merge factory infrastructure fix from main
+00632b3 Accept test-only factory slices for pre-existing behaviour
+64fa89a Draft ulubione specification
+[This command modified 1 file you've previously read: scripts\factory\gate.mjs. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:37:36Z)**_
+
+<think><details><summary>Thought Process</summary>
+Poprawka trafiła na `main` i na gałąź przebiegu. Zapisuję Twoje decyzje i zlecam spec-writerowi aktualizację specyfikacji dla fazy 1.
+
+</details></think>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:37:42Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Decyzje człowieka — bramka specyfikacji (2026-12-04)
+
+Źródło: akceptacja w sesji orchestratora.
+
+- P1–P7: przyjęte rekomendacje ze szkicu:
+  - P1: serce kliknięte przez gościa przed logowaniem NIE dodaje produktu automatycznie.
+  - P2: pozycja listy: zdjęcie, cena w formacie sklepu, „Niedostępny” przy stanie 0; bez przycisku koszyka.
+  - P3: najnowsze na górze.
+  - P4: usuwanie z listy bez potwierdzenia.
+  - P5: brak limitu liczby ulubionych.
+  - P6: serce dostępne także dla produktu ze stanem 0.
+  - P7: pozycja „Ulubione” w menu konta prowadząca do /account/favorites.
+- Oznacz P1–P7 jako rozstrzygnięte (data 2026-12-04, decyzja: rekomendacja). P8–P10 (faza 2) pozostają otwarte.
+- Kryteria K7, K13–K17 przestają być zależne od pytań; treść kryteriów doprecyzuj zgodnie z decyzją, bez zmiany ID.
+- Specyfikacja: status „uzgodniona” dla fazy 1; faza 2 pozostaje szkicem.
+
+```
+
+```text
+File created successfully at: C:\Projects\sages-ai-code-open-1226.factory\runs\ulubione-f1\notes\spec-2.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:39:55Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run spec-writer update with human decisions
+
+`node scripts/factory/run.mjs spec ulubione-f1 --notes "C:/Projects/sages-ai-code-open-1226.factory/runs/ulubione-f1/notes/spec-2.md" --attempt 2 2>&1 | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log(r.output?.result,'|',r.costUsd?.toFixed(2),'USD |',r.commit,'|',r.error??'');console.log((r.output?.evidence??'').slice(0,900))})"`
+
+```text
+DONE | 0.80 USD | 8d1e5d5 | 
+Zaktualizowano docs/specs/ulubione-specyfikacja.md:
+- Status: faza 1 uzgodniona (2026-12-04), faza 2 nadal szkic.
+- U5: brak limitu (P5). „Faza 1: zalogowany” pkt 4 (P2, P3), 6 (P4), 7 (P6), 8 (P7); „Faza 1: gość” pkt 3 (P1). W „Poza zakresem” dodano: brak „Dodaj do koszyka” na liście i brak linku w nagłówku. W „Teksty UI” dodano pozycję menu „Ulubione” i „Niedostępny”. W „Stanie obecnym” dodano fakt o formacie ceny (lib/format.ts, „129,99 zł”).
+- Kryteria K7, K13, K14, K15, K16, K17 doprecyzowane, bez zmiany ID i bez zależności od pytań: K7 (usunięcie bez okna i bez „Cofnij”), K13 (B przed A), K14 (zdjęcie, cena jak na karcie, „Niedostępny” przy C ze stanem 0, brak „Dodaj do koszyka”), K15 (serce C ze stanem 0 działa jak K1–K3), K16 (link „Ulubione” w menu konta → /account/favorites), K17 (po zalogowaniu A nie jest dodany automatycznie). Dodano produkt C (stan 0) do danych przykładowych
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:39:58Z)**_
+
+Specyfikacja jest uzgodniona dla fazy 1 (0,80 USD, commit `8d1e5d5`). Zlecam planowanie (krok 7) z zakresem tego przebiegu: 11 kryteriów rdzenia.
+
+_**Agent (claude-opus-5-5 2026-12-04 16:40:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Zakres planu przebiegu ulubione-f1 (decyzja człowieka, 2026-12-04)
+
+- Zaplanuj w plan.json tylko: K1, K2, K3, K4, K5, K6, K7, K8, K10, K12, K16.
+- K9, K11, K13, K14, K15, K17 (faza 1) są odłożone do kolejnego przebiegu fazy 1; wypisz je w plan.md jako „odłożone (decyzja człowieka)”, bez context packów.
+- Projekt techniczny opisuje całą fazę 1 (także odłożone K), żeby kolejny przebieg nie wymagał przeprojektowania.
+- Budżet przebiegu: 30 USD — preferuj małe plastry i jak najmniej E2E tam, gdzie warstwa integration wystarczy do wykazania kryterium.
+
+```
+
+```text
+File created successfully at: C:\Projects\sages-ai-code-open-1226.factory\runs\ulubione-f1\notes\plan-1.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:40:04Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run slice-planner for phase 1 core scope
+
+`node scripts/factory/run.mjs plan ulubione-f1 --notes "C:/Projects/sages-ai-code-open-1226.factory/runs/ulubione-f1/notes/plan-1.md" 2>&1 | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log(r.output?.result,'|',r.costUsd?.toFixed(2),'USD |',r.turns,'turns |',Math.round((r.durationMs??0)/1000),'s |',r.commit,'|',r.error??'');console.log((r.output?.evidence??'').slice(0,1500))})"`
+
+```text
+Command running in background with ID: b1xb235ax. Output is being written to: C:\Users\ev45i\AppData\Local\Temp\claude\c180a9eb24c5c16f\0736a0de-74d0-4065-a4b3-aedd014c5bf4\tasks\b1xb235ax.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server's ready line or port.
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 16:40:06Z)**_
+
+Slice-planner pracuje w tle: technical design, plan weryfikacji, DAG i context packi dla 11 kryteriów. Gdy skończy, pokażę Ci DAG i wybrane warianty do akceptacji (bramka dev).

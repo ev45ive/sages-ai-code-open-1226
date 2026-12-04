@@ -1,0 +1,16 @@
+{
+  "run": "ulubione-f1",
+  "spec": "ulubione",
+  "phase": 1,
+  "specMode": "szkic",
+  "from": "main",
+  "fromSha": "d04764e",
+  "branchPrefix": "factory/ulubione-f1",
+  "intBranch": "factory/ulubione-f1/int",
+  "intWt": "ulubione-f1-int",
+  "maxFixes": 2,
+  "budgets": {
+    "totalUsd": 30
+  },
+  "createdAt": "2026-12-04T16:27:09.073Z"
+}
