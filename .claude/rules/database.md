@@ -28,6 +28,18 @@ Serwer `dbhub` z [.mcp.json](../../.mcp.json), konfiguracja w [dbhub.toml](../..
 - Brak bazy → `npm run workshop:setup` (za zgodą użytkownika).
 - Nie wypisuj wrażliwych kolumn (`User.passwordHash`, `User.verificationToken`, `PasswordResetToken.token`); pokazuj liczby/agregaty lub kolumny jawne.
 
+## Konta testowe (seed)
+
+Źródło: [seed.ts](../../prisma/seed.ts) (blok „Testowy użytkownik”). Tylko do lokalnego testowania, dane z seeda, nie produkcyjne.
+
+| Konto | E-mail | Hasło | Uwagi |
+|-------|--------|-------|-------|
+| Jan Testowy (`user-workshop`) | `test@shopeasy.pl` | `Test1234!` | `emailVerified: true`, hasło hashowane bcryptjs (koszt 12) |
+
+- Seed tworzy **jednego** użytkownika. Drugie konto wymaga ręcznej rejestracji albo rozszerzenia seeda (wymaga zgody użytkownika).
+- Hasło zmienia się tylko w `seed.ts`; po zmianie `npm run seed` (za zgodą użytkownika) nadpisuje dane.
+- Nie używać tych danych poza środowiskiem lokalnym.
+
 ## Pliki i komendy
 
 | Co | Gdzie |

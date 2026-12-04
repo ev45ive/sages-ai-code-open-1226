@@ -51,3 +51,15 @@ yarn-error.log*
 next-env.d.ts
 
 /lib/generated/prisma
+.playwright-mcp/console-2026-12-04T08-11-50-261Z.log
+.playwright-mcp/console-2026-12-04T08-11-56-441Z.log
+.playwright-mcp/console-2026-12-04T08-12-12-277Z.log
+.playwright-mcp/console-2026-12-04T08-15-19-295Z.log
+.playwright-mcp/console-2026-12-04T08-15-40-359Z.log
+.playwright-mcp/page-2026-12-04T08-11-51-463Z.yml
+.playwright-mcp/page-2026-12-04T08-11-59-204Z.yml
+.playwright-mcp/page-2026-12-04T08-12-12-567Z.yml
+.playwright-mcp/page-2026-12-04T08-15-19-684Z.yml
+.playwright-mcp/page-2026-12-04T08-15-25-658Z.yml
+.playwright-mcp/page-2026-12-04T08-15-34-086Z.yml
+.playwright-mcp/page-2026-12-04T08-15-41-159Z.yml
