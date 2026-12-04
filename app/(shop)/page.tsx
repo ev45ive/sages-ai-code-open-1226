@@ -1,9 +1,15 @@
 import { getFeaturedProducts } from '@/lib/products'
 import { ProductCard } from '@/components/products/ProductCard'
 import Link from 'next/link'
+import { getFavoriteProductIds } from '@/lib/actions/favorites'
+import { getSessionUser } from '@/lib/session'
 
 export default async function HomePage() {
-  const products = await getFeaturedProducts(8)
+  const [user, favoriteIds, products] = await Promise.all([
+    getSessionUser(),
+    getFavoriteProductIds(),
+    getFeaturedProducts(8),
+  ])
   return (
     <div>
       {/* Hero section */}
@@ -30,7 +36,12 @@ export default async function HomePage() {
         <h2 className="text-2xl font-bold mb-6">Polecane produkty</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              isFavorite={favoriteIds.includes(product.id)}
+              isLoggedIn={!!user}
+            />
           ))}
         </div>
         <div className="text-center mt-8">

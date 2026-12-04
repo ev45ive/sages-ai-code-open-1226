@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { FavoriteButton } from '@/components/products/FavoriteButton'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/format'
 
@@ -20,9 +21,11 @@ interface Product {
 
 interface ProductCardProps {
   product: Product
+  isFavorite?: boolean
+  isLoggedIn?: boolean
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, isFavorite = false, isLoggedIn = false }: ProductCardProps) {
   const { addItem, loading, error, clearError } = useCart()
 
   useEffect(() => {
@@ -46,7 +49,13 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <div className="group rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+    <div className="group relative rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+      <FavoriteButton
+        productId={product.id}
+        initialFavorite={isFavorite}
+        isLoggedIn={isLoggedIn}
+        className="absolute top-2 right-2 z-10 rounded-full bg-white"
+      />
       <Link href={`/products/${product.slug}`} className="block">
         <div className="aspect-square overflow-hidden bg-gray-100">
           <Image
