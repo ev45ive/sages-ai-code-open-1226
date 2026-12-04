@@ -31,6 +31,7 @@ async function main() {
   await db.orderStatusHistory.deleteMany()
   await db.orderItem.deleteMany()
   await db.order.deleteMany()
+  await db.favorite.deleteMany()
   await db.cartItem.deleteMany()
   await db.address.deleteMany()
   await db.loyaltyAccount.deleteMany()
