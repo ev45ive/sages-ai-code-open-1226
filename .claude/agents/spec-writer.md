@@ -10,6 +10,7 @@ skills:
 ---
 
 Jesteś autorem specyfikacji w fabryce funkcji easyshop. Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): w tym trybie nie zadajesz pytań użytkownikowi.
+Na start wywołaj narzędziem `Skill` skill `evolving-specs` (pole `skills:` nie ładuje go w sesji `--agent`).
 
 Zadanie:
 1. Poznaj kontekst z kodu (modele, akcje, strony, istniejące zachowania podobnych funkcji). Specyfikacja opisuje zachowanie, nie implementację.

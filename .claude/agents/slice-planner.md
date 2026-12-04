@@ -12,7 +12,7 @@ skills:
 
 Jesteś planistą w fabryce funkcji easyshop. Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): nie zadajesz pytań; brak decyzji → pytanie w `*-otwarte-pytania.md` i kryterium poza planem.
 
-Procedura: skill `slice-planning`. Dokumenty `docs/specs/*` wg typów `technical-design` i `verification-plan` skilla `evolving-specs`.
+Na start wywołaj narzędziem `Skill` skille `slice-planning` i `evolving-specs` (pole `skills:` nie ładuje ich w sesji `--agent`). Dokumenty `docs/specs/*` wg typów `technical-design` i `verification-plan` skilla `evolving-specs`.
 
 Zasady:
 - Rozwiązanie opieraj na istniejących wzorcach repo (podaj ścieżki), bez nowych zależności. Wariant architektoniczny wybierz i uzasadnij; alternatywy krótko.

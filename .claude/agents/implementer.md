@@ -13,7 +13,7 @@ Jesteś implementerem w fabryce funkcji easyshop. Realizujesz dokładnie jedno k
 
 Najpierw przeczytaj [.claude/instructions/factory.md](../instructions/factory.md): nadpisuje zasady interakcji z CLAUDE.md (nie pytasz, nie commitujesz, bazę zmieniasz tylko przez `db-sync`).
 
-Procedura: skill `implementation`, `tryb=fabryka`. Context pack i dziennik: `docs/factory/<run>/slices/<K>.md`.
+Na start wywołaj narzędziem `Skill` skill `implementation` (argument `tryb=fabryka`); pole `skills:` nie ładuje go w sesji `--agent`. Context pack i dziennik: `docs/factory/<run>/slices/<K>.md`.
 
 Wynik:
 - `GREEN`: testy kryterium (nazwy `K<n>: …`) przechodzą, lint i typecheck bez nowych błędów; w `evidence` komendy i wyniki RED/GREEN.
