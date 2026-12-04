@@ -3,6 +3,8 @@ import { getCategories, getProducts, type ProductFilters } from '@/lib/products'
 import { ProductCard } from '@/components/products/ProductCard'
 import { FilterBar } from '@/components/products/FilterBar'
 import Link from 'next/link'
+import { getFavoriteProductIds } from '@/lib/actions/favorites'
+import { getSessionUser } from '@/lib/session'
 
 interface SearchParams {
   category?: string
@@ -18,7 +20,9 @@ export default async function ProductsPage({
   searchParams: Promise<SearchParams>
 }) {
   const params = await searchParams
-  const [categories, result] = await Promise.all([
+  const [user, favoriteIds, categories, result] = await Promise.all([
+    getSessionUser(),
+    getFavoriteProductIds(),
     getCategories(),
     getProducts({
       categorySlug: params.category,
@@ -60,7 +64,12 @@ export default async function ProductsPage({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {result.items.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              isFavorite={favoriteIds.includes(product.id)}
+              isLoggedIn={!!user}
+            />
           ))}
         </div>
       )}
