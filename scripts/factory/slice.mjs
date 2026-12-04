@@ -3,7 +3,7 @@
 // with up to manifest.maxFixes fix rounds. Agents decide; this script sequences and records.
 // Usage: node scripts/factory/slice.mjs --run <run> --k K1 [--layers integration,e2e]
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { runGate } from './gate.mjs'
 import { integrate } from './integrate.mjs'
@@ -33,12 +33,13 @@ const implementerPrompt = ({
   k,
   layers,
   feedback,
+  notes,
 }) => `Implement criterion ${k} of the specification docs/specs/${manifest.spec}-specyfikacja.md (phase ${manifest.phase}) in this worktree.
 Use the implementation skill in factory mode (tryb=fabryka).
 Context pack and journal: docs/factory/${run}/slices/${k}.md. Read it first and append your journal section there.
 Required test layers: ${layers.join(', ')}. Every test you add for this criterion must have a name starting with "${k}: ".
 Do not commit; the factory commits your changes when you return GREEN.
-${feedback ? `\nThe previous attempt was rejected. Address this feedback first:\n${feedback}\n` : ''}`
+${notes ? `\nHuman decisions for this slice (authoritative, answer to an earlier escalation):\n${notes}\n` : ''}${feedback ? `\nThe previous attempt was rejected. Address this feedback first:\n${feedback}\n` : ''}`
 
 const verifierPrompt = ({
   manifest,
@@ -91,6 +92,8 @@ export async function runSlice({ run, k, layers: layersArg }) {
     worktree('bootstrap', wt)
   }
 
+  const notesFile = path.join(runDir(run), 'notes', `${k}.md`)
+  const notes = existsSync(notesFile) ? readFileSync(notesFile, 'utf8') : ''
   let feedback = ''
   let session
   const maxAttempts = 1 + (manifest.maxFixes ?? 2)
@@ -102,7 +105,7 @@ export async function runSlice({ run, k, layers: layersArg }) {
       k,
       attempt,
       resume: session,
-      prompt: implementerPrompt({ manifest, run, k, layers, feedback }),
+      prompt: implementerPrompt({ manifest, run, k, layers, feedback, notes }),
       commit: true,
     })
     session = impl.sessionId

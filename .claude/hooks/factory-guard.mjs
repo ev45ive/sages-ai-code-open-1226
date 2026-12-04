@@ -56,6 +56,9 @@ const WRITE_RULES = {
       /^docs\/factory\//,
     ],
   },
+  'docs-writer': {
+    allow: [/^docs\/(?!specs\/|factory\/|ai-sessions\/)/, /^(README|CONTRIBUTING)\.md$/, /^\.env\.example$/],
+  },
   orchestrator: { allow: [/^docs\/factory\//] },
 }
 

@@ -5,7 +5,7 @@ description: Prowadź implementację (etap 5 workflow) jako jawny proces - plast
 
 # Implementacja
 
-Status: szkic, przed pilotażem. Niepodłączony w tabeli etapów [workflow.md](../../instructions/workflow.md).
+Status: szkic, w pilotażu (tryb `fabryka` w feature factory). Niepodłączony w tabeli etapów [workflow.md](../../instructions/workflow.md).
 
 Prowadź implementację tak, żeby człowiek mógł w każdej chwili zobaczyć, co jest robione, dlaczego i na jakiej podstawie uznane za działające. Małe kroki i pokazane wyniki pozwalają wykryć błędne założenie po jednym kryterium, a nie po całym zakresie.
 
@@ -20,6 +20,7 @@ Skill przyjmuje opcjonalny parametr `tryb=<wartość>` w argumentach, np. `/impl
 | `plaster` (domyślny) | po każdym plastrze |
 | `krok` (alias `tdd`) | po każdym kroku pętli |
 | `zakres` | po całym zakresie |
+| `fabryka` | brak; agent `implementer` w feature factory (patrz „Tryb fabryka”) |
 
 Nie pytaj o tryb: bez parametru przyjmij `plaster` i powiedz to przy liście plastrów. Użytkownik może zmienić tryb w trakcie; zapisz zmianę w dzienniku. Akceptacja listy plastrów i warunki stopu obowiązują w każdym trybie.
 
@@ -47,6 +48,24 @@ W pytaniu po RED i po GREEN (w trybie `plaster`: w bramce plastra) zawsze dodaj 
 5. Zapytaj ponownie o tę samą bramkę: wyjaśnienie wystarcza / kolejne pytania (kolejna runda) / przerwa.
 
 Przed zamknięciem plastra i przed commitem usuń komentarze `TEMP` oraz pytania użytkownika, na które padła zaakceptowana odpowiedź, i sprawdź wyszukiwaniem, że żaden nie został. Jeśli wyjaśnienie ma zostać w kodzie na stałe, uzgodnij to i zapisz je jako zwykły komentarz. W dzienniku odnotuj tylko, że była runda komentarzy.
+
+### Tryb fabryka
+
+Ustawiany przez fabrykę ([factory.md](../../instructions/factory.md)); nadpisuje w tym skillu wszystko, co dotyczy pytań, bramek użytkownika i commitów.
+
+| Element skilla | W trybie `fabryka` |
+|---|---|
+| Zakres | jedno kryterium z promptu; context pack `docs/factory/<run>/slices/<K>.md` zastępuje listę plastrów |
+| Bramki i pytania (`AskUserQuestion`) | brak; warunki stopu kończą przebieg wynikiem `BLOCKED` (`escalation`) albo `FAILED` |
+| Komentarze `TEMP` | nie dodawaj |
+| Wynik bazowy | testy obszaru, `npm run lint`, `npm run typecheck` przed zmianą; zapisz w dzienniku |
+| Dziennik | sekcja „Dziennik implementera” w `slices/<K>.md` (RED, GREEN, REFACTOR, zmienione pliki, decyzje i założenia); nie twórz osobnego `*-dziennik-implementacji.md` |
+| Zmiana schematu Prisma | po edycji `prisma/schema.prisma` i `prisma/seed.ts`: `node scripts/factory/db-sync.mjs .` |
+| E2E | przed uruchomieniem: `node scripts/factory/db-sync.mjs . --seed-only`; testy `npx playwright test --grep "<K>:"` |
+| Commit | nie commituj; fabryka commituje po wyniku `GREEN` |
+| Ponowna próba | prompt zawiera uwagi bramki lub weryfikatora; zacznij od testu, który je wykazuje |
+
+Wynik `GREEN` tylko wtedy, gdy test kryterium był czerwony z powodu brakującego zachowania i jest zielony po zmianie, a lint i typecheck nie mają nowych błędów.
 
 ## Wejście
 

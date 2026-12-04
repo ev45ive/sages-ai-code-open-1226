@@ -100,6 +100,7 @@ Nie ładuj z góry. Czytaj plik **dopiero, gdy zachodzi warunek**.
 | Warunek | Czytaj |
 |---------|--------|
 | Prowadzisz funkcję lub zmianę przez etapy (specyfikacja → implementacja → weryfikacja → regresja) | [workflow.md](.claude/instructions/workflow.md) |
+| Działasz jako agent fabryki (ustawione `FACTORY_ROLE`) albo uruchamiasz przebieg feature factory — **nadpisuje zasady interakcji z tego pliku** | [factory.md](.claude/instructions/factory.md) |
 | Uruchamiasz komendę: build, lint, typecheck, seed, dev, testy | [commands.md](.claude/instructions/commands.md) |
 | Kończysz zadanie ze zmianą kodu | [definition-of-done.md](.claude/instructions/definition-of-done.md) |
 | Commit, gałąź, push, PR | [git.md](.claude/instructions/git.md) |

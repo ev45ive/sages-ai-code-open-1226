@@ -19,6 +19,7 @@ Poza katalogiem skilla; konwencja nazewnicza wg istniejących plików.
 | `docs/prompts/` | Prompty | `<temat>.md` |
 | `docs/specs/` | Specyfikacje funkcji i dokumenty towarzyszące | `<temat>-specyfikacja.md`; pozostałe przyrostki: [specs.md](../rules/specs.md) |
 | `docs/ai-sessions/` | Zapisy sesji AI | `YYYY-MM-DD_HH-MM-SSZ-<slug>.md` |
+| `docs/factory/` | Plan i plastry przebiegów feature factory ([factory.md](factory.md)) | `<run>/plan.md`, `<run>/plan.json`, `<run>/slices/<K>.md` |
 
 ## Zasady
 

@@ -173,6 +173,16 @@ describe('factory-guard', () => {
     )
   })
 
+  test('docs-writer may edit project docs but not specs, factory docs or code', () => {
+    const write = (file_path) =>
+      runGuard({ role: 'docs-writer', tool: 'Write', input: { file_path, content: '' } }).code
+    assert.equal(write('docs/architecture.md'), 0)
+    assert.equal(write('README.md'), 0)
+    assert.equal(write('docs/specs/ulubione-specyfikacja.md'), 2)
+    assert.equal(write('docs/factory/run1/report.md'), 2)
+    assert.equal(write('lib/db.ts'), 2)
+  })
+
   test('orchestrator may write run state next to the repo but not code', () => {
     const state = path.join(home, 'runs', 'run1', 'board.md')
     assert.equal(
