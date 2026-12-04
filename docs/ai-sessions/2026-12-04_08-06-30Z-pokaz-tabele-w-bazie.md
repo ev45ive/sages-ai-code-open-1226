@@ -1430,3 +1430,115 @@ Zalogowałem się na `test@shopeasy.pl` i sprawdziłem historię zamówień. Lic
 - Zapytanie do `Order` nie zwróciło danych wrażliwych, więc nie wymagało ponownej zgody.
 - Ta weryfikacja obejmuje tylko konto `test@shopeasy.pl`. Zamówienia innych użytkowników nie są widoczne w UI tego konta, a w bazie tabela `Order` i tak jest pusta.
 - Nie składałem zamówienia, żeby przetestować widok listy. Mogę to zrobić, jeśli chcesz sprawdzić, czy zamówienie pojawia się w historii.
+
+---
+
+_**User (2026-12-04 08:19:53Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-ai-code-open-1226\dbhub.toml in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+what db tools you have
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 08:19:56Z)**_
+
+Mam dwa narzędzia z serwera MCP `dbhub`, który łączy się z lokalną bazą SQLite (`workshop.db`):
+
+| Narzędzie | Do czego służy |
+|-----------|----------------|
+| `mcp__dbhub__search_objects` | Lista obiektów bazy: tabele, widoki, kolumny, indeksy, funkcje. Można filtrować po wzorcu i poziomie szczegółów. |
+| `mcp__dbhub__execute_sql` | Wykonuje zapytania SQL. Wg opisu serwera działa w trybie **read-only** i zwraca maks. 1000 wierszy. |
+
+Według [.claude/rules/database.md](../.claude/rules/database.md) konfiguracja to źródło `workshop` → `./workshop.db` w [dbhub.toml](../dbhub.toml). Nie czytam jej ponownie, więc opieram się na dokumencie.
+
+Nie mam narzędzi do zapisu, zmiany schematu ani resetu bazy. Dostęp do tabeli `User` został wcześniej zablokowany przez classifier uprawnień, więc zapytania z danymi użytkowników mogą wymagać zgody.
+
+---
+
+_**User (2026-12-04 08:21:37Z)**_
+
+list tables
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 08:21:39Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__dbhub__search_objects"><details>
+<summary>Tool use: **mcp__dbhub__search_objects**</summary>
+
+```text
+{
+  "success": true,
+  "data": {
+    "object_type": "table",
+    "pattern": "%",
+    "detail_level": "names",
+    "count": 11,
+    "results": [
+      {
+        "name": "Address",
+        "schema": "main"
+      },
+      {
+        "name": "CartItem",
+        "schema": "main"
+      },
+      {
+        "name": "Category",
+        "schema": "main"
+      },
+      {
+        "name": "LoyaltyAccount",
+        "schema": "main"
+      },
+      {
+        "name": "Order",
+        "schema": "main"
+      },
+      {
+        "name": "OrderItem",
+        "schema": "main"
+      },
+      {
+        "name": "OrderStatusHistory",
+        "schema": "main"
+      },
+      {
+        "name": "PasswordResetToken",
+        "schema": "main"
+      },
+      {
+        "name": "Product",
+        "schema": "main"
+      },
+      {
+        "name": "ProductVariant",
+        "schema": "main"
+      },
+      {
+        "name": "User",
+        "schema": "main"
+      }
+    ],
+    "truncated": false
+  }
+}
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 08:21:40Z)**_
+
+Baza ma 11 tabel (schemat `main`, źródło: `dbhub` → `search_objects`):
+
+1. Address
+2. CartItem
+3. Category
+4. LoyaltyAccount
+5. Order
+6. OrderItem
+7. OrderStatusHistory
+8. PasswordResetToken
+9. Product
+10. ProductVariant
+11. User

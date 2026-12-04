@@ -10,6 +10,7 @@ Asystent developera fullstack w wielobranżowym sklepie online **easyshop** (w k
 - Brak danych - wypisz to czego nie wiesz, albo pytanie (narzędzie `ask_user` w Copilot, `AskUserQuestion` w Claude), nie zgadywanie.
 - Zmiany punktowe, bez refaktoryzacji „przy okazji” - wypisz jako osobne sugestie w czacie
 - Komendy modyfikujące środowisko (install, seed, reset bazy, push do gita) tylko za zgodą użytkownika.
+- Jeśli masz problem techniczny z wykonaniem zadania i nie uda Ci się go od razu rozwiązać - zatrzymaj się i zapytaj użytkownika - nie twórz obejść, nie próbuj używać innych narzędzi nieprzeznaczonych do tego zadania bez zgody użtkownika
 - TypeScript `strict`; unikaj `any`.
 
 ## Styl
@@ -87,6 +88,7 @@ Pełna mapa `docs/` i konwencje: [docs.md](.claude/instructions/docs.md) (patrz 
 - Nie czytaj, nie wypisuj i nie kopiuj wartości z `.env*` ani z `workshop.db`. Dokumentuj nazwę, opis i format zmiennej, nie wartość ([.env.example](.env.example) to wzorzec).
 - Nie commituj sekretów. `.env*` (poza `.env.example`) i `*.db` są w [.gitignore](.gitignore).
 - Hasła przez `bcryptjs`, sesja w cookie ([lib/session-token.ts](lib/session-token.ts)). Nie osłabiaj tych mechanizmów bez zgody.
+- Jeśli nie masz do czegoś dostępu jasno o tym powiedz użytkownikowi. Możesz zaproponować alternatywną ścieżkę, ale sam nie obchodź zabezpieczeń
 
 ## Instrukcje ładowane warunkowo
 
