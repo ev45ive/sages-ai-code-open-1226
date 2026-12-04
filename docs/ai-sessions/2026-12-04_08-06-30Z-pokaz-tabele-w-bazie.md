@@ -204,7 +204,7 @@ _**Agent (claude-opus-5-5 2026-12-04 08:11:32Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/commands.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\commands.md`
 
 ```text
 1	# Komendy, build, testy
@@ -849,7 +849,7 @@ _**Agent (claude-haiku-5-5 2026-12-04 08:14:20Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./prisma/seed.ts`
+ `c:\Projects\sages-ai-code-open-1226\prisma\seed.ts`
 
 ```text
 1	import 'dotenv/config'
@@ -1098,7 +1098,7 @@ _**Agent (claude-haiku-5-5 2026-12-04 08:14:20Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/rules/database.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\rules\database.md`
 
 ```text
 1	---

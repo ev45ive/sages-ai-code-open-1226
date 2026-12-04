@@ -71,7 +71,7 @@ _**Agent (claude-haiku-5-5 2026-12-04 09:49:39Z)**_
 
 <tool-use data-tool-type="search" data-tool-name="Glob"><details>
 <summary>Tool use: **Glob**</summary>
- path `./` pattern `.agents/**/*`
+ path `c:\Projects\sages-ai-code-open-1226` pattern `.agents/**/*`
 
 ```text
 .agents\skills\evolving-specs\SKILL.md
@@ -103,7 +103,7 @@ _**Agent (claude-haiku-5-5 2026-12-04 09:49:39Z)**_
 
 <tool-use data-tool-type="search" data-tool-name="Grep"><details>
 <summary>Tool use: **Grep**</summary>
- path `./` pattern `evolving-specs`
+ path `c:\Projects\sages-ai-code-open-1226` pattern `evolving-specs`
 
 ```text
 Found 2 files
@@ -116,7 +116,7 @@ _**Agent (claude-haiku-5-5 2026-12-04 09:49:40Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.agents/skills/evolving-specs/README.md`
+ `c:\Projects\sages-ai-code-open-1226\.agents\skills\evolving-specs\README.md`
 
 ````text
 1	# Evolving specs — instrukcja użytkownika
@@ -220,7 +220,7 @@ _**Agent (claude-haiku-5-5 2026-12-04 09:49:41Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.agents/skills/evolving-specs/SKILL.md`
+ `c:\Projects\sages-ai-code-open-1226\.agents\skills\evolving-specs\SKILL.md`
 
 ```text
 1	---

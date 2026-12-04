@@ -1520,3 +1520,96 @@ Zawiera:
 Nowy typ można dodać ręcznie do katalogu i podłączyć jego pliki bez zmiany głównej instrukcji skilla. Istniejącego skilla `project-docs` nie zmieniałem.
 
 **Weryfikacja:** edytor nie zgłosił problemów. Nie udało się natomiast uruchomić walidatora ani automatycznego sprawdzenia linków — środowisko dwukrotnie odrzuciło uruchomienie procesu. Zachowanie skilla w Claude i Copilot również nie zostało przetestowane; jego wykrywanie zależy od konfiguracji klienta.
+
+---
+
+_**User (2026-12-04 09:46:22Z)**_
+
+dopisz do instukcji diagramy z przykładowymi workflows
+
+@c:\Projects\sages-ai-code-open-1226\.agents\skills\evolving-specs\README.md
+
+---
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:46:28Z)**_
+
+Dodam do instrukcji diagramy pokazujące przykładowe przebiegi pracy ze skillem: rozwijanie specyfikacji, odkładanie pytań i przegląd istniejącej dokumentacji.
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:46:28Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="exec"><details>
+<summary>Tool use: **exec**</summary>
+Input:
+```
+const r=await tools.exec_command({cmd:"Get-Content -Raw -Encoding UTF8 .agents\\skills\\evolving-specs\\README.md","workdir":"C:\\Projects\\sages-ai-code-open-1226"});text(r.output);
+
+```
+
+```
+Script failed
+Wall time 2.1 seconds
+Output:
+
+Script error:
+exec_command failed: CreateProcess { message: "Rejected(\"Failed to create unified exec process: helper_unknown_error: setup refresh had errors\")" }
+```
+</details></tool-use>
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:46:38Z)**_
+
+<think><details><summary>Thought Process</summary>
+**Applying anchor patch**
+</details></think>
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:46:54Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="exec"><details>
+<summary>Tool use: **exec**</summary>
+Input:
+````
+const patch = "*** Begin Patch\n*** Update File: .agents/skills/evolving-specs/README.md\n@@\n-Przegląd dokumentów, porównanie z kodem, wykonanie testów i obserwacja w przeglądarce to różne czynności. Skill powinien powiedzieć, które z nich faktycznie wykonał. Nie traktuje kodu jako automatycznego potwierdzenia zamierzeń biznesowych.\n+Przegląd dokumentów, porównanie z kodem, wykonanie testów i obserwacja w przeglądarce to różne czynności. Skill powinien powiedzieć, które z nich faktycznie wykonał. Nie traktuje kodu jako automatycznego potwierdzenia zamierzeń biznesowych.\n+\n+## Przykładowe przebiegi pracy\n+\n+Diagramy przedstawiają przykłady, a nie obowiązkowe etapy każdego zadania. Skill dobiera kroki i dokumenty do celu, dostępnych źródeł oraz instrukcji użytkownika.\n+\n+### 1. Doprecyzowanie nowej funkcji\n+\n+Przykład: chcesz uzgodnić zachowanie koszyka po zalogowaniu.\n+\n+```mermaid\n+flowchart TD\n+    A[Opisz potrzebę lub zmianę] --> B[Skill ustala zakres i przegląda dostępne źródła]\n+    B --> C{Czy istotne reguły są ustalone?}\n+    C -- Tak --> D[Wybór właściwego dokumentu i potrzebnych sekcji]\n+    C -- Nie --> E[Pytanie z wariantami i możliwością własnej odpowiedzi]\n+    E --> F{Co wybiera użytkownik?}\n+    F -- Odpowiedź --> D\n+    F -- Odłożenie --> G[Zapis pytania w uzgodnionym miejscu]\n+    G --> H[Kontynuacja niezależnej pracy]\n+    D --> I[Uzupełnienie scenariuszy i kryteriów akceptacji]\n+    H --> I\n+    I --> J[Kontrola spójności i podsumowanie otwartych kwestii]\n+```\n+\n+Jeśli odłożone pytanie uniemożliwia doprecyzowanie części funkcji, ta część pozostaje otwarta. Przykładowe rozwiązanie można oznaczyć jako propozycję, ale nie jako podjętą decyzję.\n+\n+### 2. Powrót do odłożonego pytania\n+\n+Przykład: wracasz do zasad scalania koszyków zapisanych podczas wcześniejszej pracy.\n+\n+```mermaid\n+flowchart TD\n+    A[Poproś o otwarte pytania danego obszaru] --> B[Skill odczytuje właściwy rejestr lub dokument]\n+    B --> C[Przedstawienie kontekstu i możliwości]\n+    C --> D{Czy decyzja zapadła?}\n+    D -- Nie --> E[Pytanie pozostaje otwarte]\n+    D -- Tak --> F[Zapis odpowiedzi i śladu decyzji]\n+    F --> G[Aktualizacja powiązanych reguł w zakresie zadania]\n+    G --> H[Oznaczenie pytania jako rozstrzygniętego]\n+    H --> I[Podsumowanie zmian i ewentualnych konsekwencji]\n+```\n+\n+### 3. Przegląd i porządkowanie dokumentacji\n+\n+Przykład: prosisz o znalezienie rozbieżności lub powielonych opisów checkoutu.\n+\n+```mermaid\n+flowchart TD\n+    A[Wskaż zakres i oczekiwany rodzaj przeglądu] --> B[Skill porównuje dostępne źródła]\n+    B --> C[Oddzielenie faktów, propozycji i rozbieżności]\n+    C --> D{Czy zlecono wyłącznie analizę?}\n+    D -- Tak --> E[Raport bez edycji plików]\n+    D -- Nie --> F[Poprawki w zakresie zlecenia]\n+    F --> G{Czy ważną treść warto usunąć lub scalić?}\n+    G -- Tak --> H[Propozycja z uzasadnieniem i skutkami dla odwołań]\n+    G -- Nie --> I[Sprawdzenie spójności zmian]\n+    H --> I\n+    I --> J[Podsumowanie zmian i zakresu weryfikacji]\n+```\n+\n+Przegląd dokumentów sam w sobie nie potwierdza działania aplikacji. Jeśli zlecenie obejmuje także porównanie z kodem lub testy, skill wskazuje osobno, co rzeczywiście sprawdzono.\n*** End Patch";
+text(await tools.apply_patch(patch));
+
+````
+
+```
+Script completed
+Wall time 5.0 seconds
+Output:
+
+{}
+```
+</details></tool-use>
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:47:09Z)**_
+
+<think><details><summary>Thought Process</summary>
+**Checking skill update**
+</details></think>
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:47:09Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="exec"><details>
+<summary>Tool use: **exec**</summary>
+Input:
+```
+text(await tools.problems({filePaths:["C:\\Projects\\sages-ai-code-open-1226\\.agents\\skills\\evolving-specs\\README.md"]}));
+
+```
+
+```
+Script completed
+Wall time 0.1 seconds
+Output:
+
+<errors path="c:\\Projects\\sages-ai-code-open-1226\\.agents\\skills\\evolving-specs\\README.md">
+No errors found
+</errors>
+```
+</details></tool-use>
+
+_**Agent (gpt-6.1-terra 2026-12-04 09:47:13Z)**_
+
+Dodałem do [instrukcji skilla](C:/Projects/sages-ai-code-open-1226/.agents/skills/evolving-specs/README.md) trzy diagramy Mermaid: doprecyzowanie funkcji, powrót do odłożonego pytania oraz przegląd i porządkowanie dokumentacji.
+
+Edytor nie zgłosił błędów; nie sprawdzałem wizualnego renderowania diagramów.

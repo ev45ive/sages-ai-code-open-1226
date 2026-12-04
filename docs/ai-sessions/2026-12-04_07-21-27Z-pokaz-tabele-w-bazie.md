@@ -204,7 +204,7 @@ _**Agent (claude-opus-5-5 2026-12-04 07:23:40Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/rules/database.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\rules\database.md`
 
 ```text
 1	---
@@ -230,7 +230,7 @@ _**Agent (claude-opus-5-5 2026-12-04 07:23:40Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/commands.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\commands.md`
 
 ```text
 1	# Komendy, build, testy
@@ -258,7 +258,7 @@ _**Agent (claude-opus-5-5 2026-12-04 07:23:41Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./dbhub.toml`
+ `c:\Projects\sages-ai-code-open-1226\dbhub.toml`
 
 ```text
 1	# DBHub MCP server config — https://dbhub.ai/config/toml
@@ -286,7 +286,7 @@ _**Agent (claude-opus-5-5 2026-12-04 07:23:44Z)**_
 
 <tool-use data-tool-type="search" data-tool-name="Grep"><details>
 <summary>Tool use: **Grep**</summary>
- path `./` pattern `prisma|seed|workshop|db:|dbhub`
+ path `c:\Projects\sages-ai-code-open-1226` pattern `prisma|seed|workshop|db:|dbhub`
 
 ```text
 .mcp.json:8:    "dbhub": {
@@ -326,7 +326,7 @@ _**Agent (claude-opus-5-5 2026-12-04 07:23:57Z)**_
 
 <tool-use data-tool-type="search" data-tool-name="Grep"><details>
 <summary>Tool use: **Grep**</summary>
- path `./` pattern `export|password|token`
+ path `c:\Projects\sages-ai-code-open-1226` pattern `export|password|token`
 
 ```text
 lib\db.ts:16:export const db = globalForPrisma.prisma ?? createClient()
