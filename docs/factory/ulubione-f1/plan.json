@@ -1,0 +1,13 @@
+[
+  { "k": "K10", "title": "Favorite model and session-guarded favorite actions", "layers": ["integration"], "dependsOn": [], "files": ["prisma/schema.prisma", "prisma/seed.ts", "lib/actions/favorites.ts", "tests/integration/favorites.test.ts"] },
+  { "k": "K12", "title": "Idempotent re-add of a favorite", "layers": ["integration"], "dependsOn": ["K10"], "files": ["lib/actions/favorites.ts", "tests/integration/favorites.test.ts"] },
+  { "k": "K1", "title": "Heart toggle on product card adds favorite", "layers": ["e2e"], "dependsOn": ["K10"], "files": ["components/products/FavoriteButton.tsx", "components/products/ProductCard.tsx", "app/(shop)/products/page.tsx", "app/(shop)/page.tsx", "tests/e2e/pages/product-card.ts", "tests/e2e/favorites-card.spec.ts"] },
+  { "k": "K2", "title": "Heart on product page adds favorite", "layers": ["e2e"], "dependsOn": ["K1"], "files": ["app/(shop)/products/[slug]/page.tsx", "tests/e2e/pages/product-page.ts", "tests/e2e/favorites-product-page.spec.ts"] },
+  { "k": "K3", "title": "Active heart removes favorite on card and product page", "layers": ["e2e"], "dependsOn": ["K2"], "files": ["tests/e2e/favorites-toggle-off.spec.ts"] },
+  { "k": "K4", "title": "Heart state consistent after reload and across views", "layers": ["e2e"], "dependsOn": ["K2"], "files": ["tests/e2e/favorites-reload.spec.ts"] },
+  { "k": "K8", "title": "Guest heart click redirects to login without saving", "layers": ["e2e"], "dependsOn": ["K2"], "files": ["components/products/FavoriteButton.tsx", "tests/e2e/favorites-guest.spec.ts"] },
+  { "k": "K5", "title": "Favorites list page shows saved products", "layers": ["e2e"], "dependsOn": ["K1"], "files": ["app/(shop)/account/favorites/page.tsx", "components/favorites/RemoveFavoriteButton.tsx", "tests/e2e/pages/favorites-page.ts", "tests/e2e/favorites-list.spec.ts"] },
+  { "k": "K6", "title": "Favorites list empty state", "layers": ["e2e"], "dependsOn": ["K5"], "files": ["app/(shop)/account/favorites/page.tsx", "tests/e2e/pages/favorites-page.ts", "tests/e2e/favorites-list.spec.ts"] },
+  { "k": "K7", "title": "Remove item from favorites list immediately", "layers": ["e2e"], "dependsOn": ["K6", "K2"], "files": ["components/favorites/RemoveFavoriteButton.tsx", "tests/e2e/pages/favorites-page.ts", "tests/e2e/favorites-list.spec.ts"] },
+  { "k": "K16", "title": "Account menu link to favorites", "layers": ["e2e"], "dependsOn": ["K5"], "files": ["app/(shop)/account/layout.tsx", "tests/e2e/favorites-menu.spec.ts"] }
+]
