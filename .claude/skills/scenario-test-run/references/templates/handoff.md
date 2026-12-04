@@ -3,6 +3,7 @@
 - Data: yyyy-mm-dd
 - Scenariusz / usecase: <ścieżka lub opis>
 - Poprzedni handoff: <ścieżka lub brak>
+- Specyfikacja: <ścieżka do specyfikacji z kryteriami lub brak>
 - Tryb: auto / manual
 
 ## Rola i dane
@@ -10,8 +11,10 @@
 - Dane testowe: <np. produkt X, kod rabatowy Y>
 
 ## Warunki akceptacji
-- [ ] <warunek 1>
-- [ ] <warunek 2>
+Gdy jest specyfikacja, użyj jej ID kryteriów.
+
+- [ ] <ID>: <warunek 1>
+- [ ] <ID>: <warunek 2>
 
 ## Plan kroków
 | Nr | Krok | Aktor (agent/user) | Status |
@@ -29,4 +32,4 @@ Dopisuj po każdej turze.
 - ...
 
 ## Podsumowanie
-- Kryterium 1: spełnione / niespełnione / nie sprawdzono
+- <ID>: spełnione / niespełnione / nie sprawdzono

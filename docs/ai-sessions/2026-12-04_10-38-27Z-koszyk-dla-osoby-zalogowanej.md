@@ -3277,3 +3277,1997 @@ Wtedy status AC jest wyprowadzany z dwóch źródeł: przeglądu kodu i runów t
 3. Zaktualizować regułę [specs.md](.claude/rules/specs.md), bo dziś opisuje tylko dwa rodzaje dokumentów.
 
 Nie zmieniałem jeszcze żadnego pliku. Czy mam wykonać ten podział? Jeśli tak, to czy nowy typ dodać do `evolving-specs` (zalecane), czy trzymać status AC w `koszyk-status-ac.md` bez zmian w skillu?
+
+---
+
+_**User (2026-12-04 11:13:29Z)**_
+
+<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>
+
+---
+
+_**User (2026-12-04 11:13:29Z)**_
+
+<command-name>/model</command-name>
+            <command-message>model</command-message>
+            <command-args>sonnet</command-args>
+
+---
+
+_**User (2026-12-04 11:13:29Z)**_
+
+<local-command-stdout>Set model to `claude-sonnet-5-5`</local-command-stdout>
+
+---
+
+_**User (2026-12-04 11:13:35Z)**_
+
+pokaż mi proponowany flow pracy z etapami  specyfikacji prd,  tech,  testy explor ,  implent, veryfikacja i testy regress  - lub podobny process który będzie się najlepiej wpisywał
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:40Z)**_
+
+Przed propozycją sprawdzę, co repozytorium już ma dla testów, definicji ukończenia i planu weryfikacji, żeby flow pasował do istniejących narzędzi.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:40Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/definition-of-done.md`
+
+```text
+1	# Definition of Done
+2	
+3	Przed zakończeniem zadania ze zmianą kodu:
+4	
+5	1. `npm run lint` — bez błędów.
+6	2. `npm run typecheck` — bez błędów.
+7	3. `npm run format:check` — bez błędów.
+8	4. Test E2E (Playwright) zmienionego przepływu — gdy istnieją testy dla danego obszaru.
+9	5. Dokumentacja zaktualizowana wg triggerów z [doc-catalog.md](../skills/project-docs/references/doc-catalog.md) (patrz [docs.md](docs.md)).
+10	6. Raport: co zrobiono, co zweryfikowano (komenda + wynik), czego nie zweryfikowano.
+11	
+12	Punkty 1–3 wymusza hook `Stop`, który też przypomina o dokumentacji. Komendy: [commands.md](commands.md).
+13
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:41Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/commands.md`
+
+```text
+1	# Komendy, build, testy
+2	
+3	Źródło: [package.json](../../package.json).
+4	
+5	| Cel | Komenda |
+6	|-----|---------|
+7	| Przygotowanie środowiska i bazy (idempotentne) | `npm run workshop:setup` |
+8	| Dev (domyślnie port 3000, `-- --port N` nadpisuje) | `npm run dev` |
+9	| Build / start | `npm run build` / `npm run start` |
+10	| Lint | `npm run lint` (poprawki: `npm run lint:fix`) |
+11	| Format (Prettier) | `npm run format` / `npm run format:check` |
+12	| Typy | `npm run typecheck` |
+13	| Dane testowe | `npm run seed` |
+14	
+15	- Hooki ([.claude/settings.json](../settings.json), skrypty w [.claude/hooks/](../hooks)): działają tylko dla `ts`, `tsx`, `html`, `css`. Po edycji pliku: Prettier (i ESLint dla `ts`/`tsx`). Na końcu pracy, gdy kod zmienił się od ostatniej udanej weryfikacji: lint, typecheck, Prettier na zmienionych plikach i przypomnienie o dokumentacji.
+16	- Komendy modyfikujące środowisko lub bazę (`install`, `seed`, `workshop:setup`, `prisma db push`) tylko za zgodą użytkownika.
+17	- Testy E2E: Playwright ([playwright.config.ts](../../playwright.config.ts), `testDir: ./tests/e2e`). Fakt: katalog `tests/` obecnie nie istnieje; brak skryptu `test` w `package.json`.
+18
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:41Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/rules/e2e.md`
+
+```text
+1	---
+2	paths:
+3	  - "tests/**"
+4	  - "playwright.config.ts"
+5	---
+6	
+7	# E2E (Playwright)
+8	
+9	Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
+10	
+11	- Konfiguracja: [playwright.config.ts](../../playwright.config.ts): `testDir: ./tests/e2e`, `workers: 1`, `baseURL` `http://localhost:3000`, przeglądarka Chromium (bundled, `headless: false`), serwer `npm run dev` (`reuseExistingServer: true`).
+12	- Wyniki: `.workshop/e2e-results.json`; ślady i zrzuty przy błędach (`test-results/`, `playwright-report/` są w `.gitignore`).
+13	- Fakt: brak skryptu `test` w `package.json`; uruchamiasz `npx playwright test <ścieżka>`.
+14	- Struktura: [tests/e2e/](../../tests/e2e/) zawiera `*.spec.ts`, [fixtures.ts](../../tests/e2e/fixtures.ts) (`test`, `expect`, stałe `TEST_USER`, `PRODUCT_NAME`) i `pages/` (page objects / harnessy).
+15	
+16	## Konwencje
+17	
+18	- Locatory a11y-first: `getByRole`, `getByLabel`, `getByText(..., { exact: true })`. Nie używaj `page.locator('div')`, selektorów CSS ani `.last()` do szukania elementów.
+19	- Region strony nazwany: nagłówek przez `page.getByRole('banner')` (np. `Header.banner`), nie `page.locator('header')`.
+20	- Powtarzające się elementy opakowuj w widget/page object (np. [header.ts](../../tests/e2e/pages/header.ts), [product-card.ts](../../tests/e2e/pages/product-card.ts), [login-page.ts](../../tests/e2e/pages/login-page.ts)). Obiekt przyjmuje `page` w konstruktorze i udostępnia metody akcji oraz `expect*`.
+21	- Asercje w page object używają `expect` z `playwright/test`; spec nie powinien zawierać surowych selektorów, gdy istnieje obiekt.
+22	- Specy importują `test` i `expect` z `./fixtures`, a nie z `playwright/test`, żeby dostać fixtures.
+23	- Fixtures: `header` i `loginPage` są dostarczane przez `test.extend`. Fixture `page` czyści `shopeasy-guest-cart` z localStorage po wejściu na `/`, więc każdy test startuje z pustym koszykiem gościa.
+24	- Karta produktu nie ma roli listy ani artykułu: lokalizuj ją przez nagłówek produktu (`div.group` z `h3`). Jeśli dodasz `<article>` do `ProductCard.tsx`, zmień lokalizator na `getByRole('article')`.
+25	- Nazwy plików: `*.spec.ts` w `tests/e2e/`; page objects w `tests/e2e/pages/` w kebab-case.
+26	- Dane testowe: użytkownik `test@shopeasy.pl` / `Test1234!` (konto aktywne, `emailVerified: true`), źródło: [seed.ts](../../prisma/seed.ts) (blok „Testowy użytkownik”, ok. linia 215). Seed uruchamiasz `npm run seed` (skrypt `tsx prisma/seed.ts`, [package.json](../../package.json)). Seed czyści tabelę `user` i ponownie tworzy użytkowników.
+27	- Schemat bazy: [schema.prisma](../../prisma/schema.prisma) (SQLite).
+28	- Reset stanu: strona [app/workshop/reset](../../app/workshop/reset/page.tsx) wywołuje `/api/workshop/browser-reset` i czyści `shopeasy-guest-cart`. Fixture `page` robi tylko czyszczenie localStorage; pełny reset bazy wymaga seeda.
+29	- TODO: reset bazy przed całym runem (kiedy potrzebny), testy koszyka (`CartPage`) poza tym flow.
+30
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:41Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./tests/e2e/guest-cart-login.spec.ts`
+
+```text
+1	import { PRODUCT_NAME, TEST_USER, expect, test } from './fixtures'
+2	import { ProductCard } from './pages/product-card'
+3	
+4	test('guest adds product to cart, logs in and sees the product in cart', async ({
+5	  page,
+6	  header,
+7	  loginPage,
+8	}) => {
+9	  await header.expectGuest()
+10	
+11	  await page.goto('/products')
+12	  await new ProductCard(page, PRODUCT_NAME).addToCart()
+13	
+14	  await page.goto('/cart')
+15	  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+16	  await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
+17	
+18	  await header.goToLogin()
+19	  await loginPage.signIn(TEST_USER.email, TEST_USER.password)
+20	
+21	  await expect(page).toHaveURL(/\/$/)
+22	  await header.expectLoggedInAs(TEST_USER.name)
+23	
+24	  await header.goToCart()
+25	  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+26	  await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
+27	})
+28
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:42Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/verification-plan/template.md`
+
+```text
+1	# Plan weryfikacji: [zakres]
+2	
+3	Status i źródła: [uzupełnij]
+4	
+5	## Cel i zakres
+6	
+7	[Wymagania lub ryzyka, które należy sprawdzić.]
+8	
+9	## Scenariusze i sposób sprawdzenia
+10	
+11	| Scenariusz | Warunki | Oczekiwany wynik | Metoda |
+12	| --- | --- | --- | --- |
+13	| [nazwa] | [warunki] | [wynik] | [np. test / obserwacja] |
+14	
+15	## Ograniczenia i wynik
+16	
+17	[Czego nie sprawdzono, wyniki i dowody — gdy są dostępne.]
+18
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:13:42Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/scenario-test-run/references/workflow.md`
+
+```text
+1	# Workflow testu scenariuszy (semi-manualny)
+2	
+3	## 0. Wejście
+4	- Użytkownik podaje scenariusz/usecase (istniejący) albo prosi o nowy run.
+5	- Istniejący handoff z poprzedniego runu: wczytaj go i zacznij od ostatniego otwartego punktu.
+6	- Nowy run: utwórz handoff z [templates/handoff.md](./templates/handoff.md) w `docs/testy/handoffs/yyyy-mm-dd-<slug>.md`.
+7	
+8	## 1. Przygotowanie
+9	- Sprawdź, czy app działa (`http://localhost:3000`). Jeśli nie, uruchom `npx next dev -p 3000 --hostname localhost`.
+10	- Otwórz stronę w przeglądarce (`openBrowserPage`).
+11	- Wstrzyknij tracker ([tracker.js](./tracker.js)) przez `runPlaywrightCode`. Ustaw `window.__tracker.setActor('user')` jako domyślnego aktora.
+12	- Zapisz w handoffie: nazwę, rolę/użytkownika/gościa, dane testowe, warunki akceptacji.
+13	
+14	## 2. Plan kroków (ask_user)
+15	- Zaproponuj kolejne kroki jako `enum` z `oneOf`, z opcją `multi`, własną propozycją i trybem `manual`/`auto`.
+16	- Zapisz wybór w handoffie.
+17	
+18	## 3. Tura agenta
+19	- Przed turą: `window.__tracker.setActor('agent')`.
+20	- Wykonaj kroki, po każdym kroku zapisz wpis w handoffie (krok, obserwacja, błąd).
+21	- Na końcu tury: `window.__tracker.setActor('user')`.
+22	
+23	## 4. Tura użytkownika (tryb manual)
+24	- Oddaj sterowanie. Po jego zgłoszeniu odczytaj `report()` i dopisz wynik do handoffu.
+25	
+26	## 5. Odczyt i weryfikacja
+27	- `report()` zwraca `installId`, `current` (id segmentu bieżącego załadowania) i listę `segments`. Każde zdarzenie ma pole `actor`. Rozdziel akcje agenta i użytkownika po tym polu.
+28	- Segmenty z wcześniejszych załadowań strony są w historii pod swoim `id`. Zapisz w handoffie, który segment dotyczy którego przeładowania.
+29	- Stan UI weryfikuj odczytem strony (`readPage`), nie samym trackerem.
+30	- Po pełnym przeładowaniu tracker znika z `window`, a historia w sessionStorage zostaje. Wstrzyknij tracker ponownie: `installId` zostaje ten sam, powstaje nowy segment.
+31	- Gdy stare segmenty nie są już potrzebne, wywołaj `window.__tracker.clearHistory()`. Zostaje tylko bieżący segment.
+32	
+33	## 6. Zamknięcie
+34	- Dopisz podsumowanie: wynik każdego kryterium akceptacji (spełnione / niespełnione / nie sprawdzono), otwarte pytania, błędy.
+35	- Nie zmieniaj kodu aplikacji w trakcie testu. Poprawki to osobne zadanie.
+36
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:14:05Z)**_
+
+## Proponowany flow
+
+Jedną zmianę proponuję w Twojej kolejności: **testy eksploracyjne przed projektem technicznym**. Dają obraz stanu obecnego, a technika powinna z niego wynikać. W koszyku błędy B1–B3 wyszły właśnie z testów ręcznych.
+
+```
+1. PRD/spec ──► 2. Eksploracja ──► 3. Tech design ──► 4. Plan weryfikacji
+     ▲               │                    │                    │
+     └── pytania ────┘                    │                    ▼
+     ▲                                    │             5. Implementacja
+     └──────── luka w zasadach ───────────┘              (po jednym AC)
+                                                               │
+        8. Zamknięcie ◄── 7. Regresja ◄── 6. Weryfikacja AC ◄──┘
+                                              │
+                                              └── niespełnione ──► 5
+```
+
+## Etapy
+
+| # | Etap | Narzędzie | Wynik | Bramka (kto) |
+|---|---|---|---|---|
+| 1 | **PRD/spec**: zasady i AC stanu docelowego | `evolving-specs` (`feature-spec`, pytania) | `<temat>-specyfikacja.md`, `-otwarte-pytania.md` | brak blokujących pytań (produkt) |
+| 2 | **Eksploracja**: jak działa dziś | `scenario-test-run` | handoff, wyjściowy status AC | każde AC ma stan albo „nie sprawdzono” |
+| 3 | **Tech design**: luki, warianty, decyzje | `evolving-specs` (`technical-design`, `decision`) | `<temat>-technical-design.md`, ADR w razie potrzeby | wybrane warianty (dev) |
+| 4 | **Plan weryfikacji**: AC → metoda | `evolving-specs` (`verification-plan`) | tabela: AC, E2E / ręcznie / przegląd kodu | każde AC ma metodę |
+| 5 | **Implementacja**: najpierw test, który nie przechodzi, potem poprawka | edycja kodu, Playwright | kod i testy | [definition-of-done.md](.claude/instructions/definition-of-done.md) |
+| 6 | **Weryfikacja** względem AC | Playwright, `scenario-test-run` | zaktualizowany `<temat>-status-ac.md` | wszystkie AC zakresu spełnione (produkt + dev) |
+| 7 | **Regresja** | `npx playwright test` | wynik całego zestawu | brak nowych błędów |
+| 8 | **Zamknięcie** | `project-docs`, `/code-review` | dokumentacja, PR | review |
+
+## Zasady spinające całość
+
+- **Stałe ID kryteriów** (`K1`…`K9`) w specyfikacji, planie weryfikacji, nazwach testów, handoffach i statusie.
+- **Jeden słownik statusów:** `spełnione / niespełnione / nie sprawdzono`, jak w `scenario-test-run`.
+- **Każda informacja w jednym miejscu:** spec mówi, *co ma być*; tech design, *jak*; status, *gdzie jesteśmy*; handoff, *co zaobserwowano w danym runie*.
+- **Handoffy to dowody.** Status AC linkuje do nich, specyfikacja nie.
+- **Lekka ścieżka dla małego błędu:** wskaż AC → test → poprawka → weryfikacja → status.
+
+## Gdzie jest teraz koszyk
+
+| Etap | Stan |
+|---|---|
+| 1. Spec | zasady uzgodnione; status realizacji nadal wymieszany z AC |
+| 2. Eksploracja | wykonana 2026-12-03; dwa handoffy usunięte, wyniki przepisane do spec i tech design |
+| 3. Tech design | szkic; otwarty mechanizm koszyka gościa na serwerze (`K9`) |
+| 4. Plan weryfikacji | brak |
+| 5–8 | nierozpoczęte |
+
+Istnieje już test [guest-cart-login.spec.ts](tests/e2e/guest-cart-login.spec.ts). Sprawdza tylko obecność produktu po zalogowaniu, bez ilości, limitów i scalania. Nie uruchamiałem go.
+
+## Braki w narzędziach
+
+1. Nie ma typu dokumentu na status AC w `evolving-specs`.
+2. [Szablon handoffu](.claude/skills/scenario-test-run/references/templates/handoff.md) nie wymaga ID kryteriów ani linku do specyfikacji.
+3. [definition-of-done.md](.claude/instructions/definition-of-done.md) nie wymaga aktualizacji statusu AC.
+4. [commands.md](.claude/instructions/commands.md) podaje, że katalog `tests/` nie istnieje, a istnieje.
+5. Według [e2e.md](.claude/rules/e2e.md) brakuje skryptu `test` w `package.json`.
+
+## Sugerowany następny krok
+
+Najpierw **rozdzielić status AC od specyfikacji i napisać plan weryfikacji dla K1–K9**. Potem zacząć implementację od `K5` (ilość przy łączeniu), bo to mała, dobrze opisana poprawka. `K9` zostawiłbym na koniec, bo wymaga decyzji o architekturze.
+
+Niczego teraz nie zmieniałem. Czy mam wykonać ten krok i przy okazji uzupełnić braki 1–3?
+
+---
+
+_**User (2026-12-04 11:20:45Z)**_
+
+pokaż dla każdego kroku workflow które skille , dokumenty i sekcje biorą w nich udział bym zobaczył przykład całego flow
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:20:49Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/technical-design/template.md`
+
+```text
+1	# Projekt techniczny: [temat]
+2	
+3	Status i źródła: [uzupełnij]
+4	
+5	## Kontekst i wymagania
+6	
+7	[Cel, ograniczenia, linki do uzgodnionych wymagań i otwartych decyzji.]
+8	
+9	## Proponowane rozwiązanie i alternatywy
+10	
+11	[Granice odpowiedzialności, istotne wybory i ich konsekwencje.]
+12	
+13	## Dane, kontrakty i przepływy
+14	
+15	[Tylko aspekty istotne dla zmiany.]
+16	
+17	## Błędy, wdrożenie i weryfikacja
+18	
+19	[Sytuacje niepowodzenia, migracja i sposób sprawdzenia, jeśli dotyczą.]
+20
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:20:49Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/decision/template.md`
+
+```text
+1	# Decyzja: [tytuł]
+2	
+3	- Status: [propozycja / przyjęta / zastąpiona]
+4	- Data i właściciel: [jeśli znane]
+5	- Źródła i powiązania: [odnośniki]
+6	
+7	## Kontekst
+8	
+9	[Problem i ograniczenia.]
+10	
+11	## Opcje
+12	
+13	[Istotne alternatywy i kompromisy.]
+14	
+15	## Decyzja i konsekwencje
+16	
+17	[Co wybrano, dlaczego i jakie są skutki; jeśli brak wyboru, pozostaw jako pytanie.]
+18
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:20:50Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/project-docs/references/doc-catalog.md`
+
+```text
+1	# Katalog dokumentów
+2	
+3	Źródło prawdy o dokumentach. Dodanie nowego typu = nowy wiersz w tabeli + `templates/<id>.md` + `checklists/<id>.md`. Procedura, pytania, źródła i komendy każdego typu są w jego checkliście, nie tutaj.
+4	
+5	Kolumna **Triggery** opisuje, jaka zmiana w kodzie wymaga aktualizacji dokumentu. Skill dopasowuje do nich zmienione pliki (`git diff --name-only`).
+6	
+7	| id | Ścieżka | Cel | Triggery (zmiana w kodzie) | Szablon | Checklista |
+8	|----|---------|-----|----------------------------|---------|------------|
+9	| `readme` | `README.md` | Wejście do projektu: cel, stack, start | zmiana `package.json` (skrypty, zależności), struktury katalogów, wymagań | [templates/readme.md](templates/readme.md) | [checklists/readme.md](checklists/readme.md) |
+10	| `getting-started` | `docs/getting-started.md` | Lokalne uruchomienie krok po kroku | zmiana skryptów `dev`/`seed`/`workshop:setup`, schematu bazy, `.env.example` | [templates/getting-started.md](templates/getting-started.md) | [checklists/getting-started.md](checklists/getting-started.md) |
+11	| `env` | `.env.example` | Zmienne konfiguracyjne z opisem | nowy odczyt `process.env.*` lub zmiana zmiennych w `.env.example` | [templates/env.md](templates/env.md) | [checklists/env.md](checklists/env.md) |
+12	| `architecture` | `docs/architecture.md` | Struktura systemu, warstwy, przepływy | nowy moduł, katalog w `app/`, `lib/`, `prisma/`, integracja zewnętrzna | [templates/architecture.md](templates/architecture.md) | [checklists/architecture.md](checklists/architecture.md) |
+13	| `api` | `docs/api.md` | Kontrakt API front–back | nowy/zmieniony route handler, server action, DTO lub format błędu | [templates/api.md](templates/api.md) | [checklists/api.md](checklists/api.md) |
+14	| `adr` | `docs/adr/NNNN-<slug>.md` + `docs/adr/README.md` (indeks) | Decyzje architektoniczne i ich indeks | decyzja o bibliotece, bazie, wzorcu, autoryzacji, wdrożeniu | [templates/adr.md](templates/adr.md), [templates/adr-index.md](templates/adr-index.md) | [checklists/adr.md](checklists/adr.md) |
+15	| `glossary` | `docs/glossary.md` | Słownik pojęć domenowych | nowy model w `prisma/schema.prisma`, nowa nazwa domenowa w UI lub kodzie | [templates/glossary.md](templates/glossary.md) | [checklists/glossary.md](checklists/glossary.md) |
+16	| `contributing` | `CONTRIBUTING.md` | Jak wnosić zmiany: gałęzie, commity, testy, lint | zmiana skryptów `lint`/`typecheck`/`build`, konfiguracji ESLint/TS, CI | [templates/contributing.md](templates/contributing.md) | [checklists/contributing.md](checklists/contributing.md) |
+17	
+18	## Reguły
+19	
+20	- Ścieżki w kolumnie „Ścieżka” są względem katalogu głównego repozytorium.
+21	- Jeden wiersz = jeden typ dokumentu. Typ może mieć kilka plików (np. `adr`), ale wszystkie są opisane w tej samej checkliście.
+22	- Dokument spoza katalogu nie jest tworzony przez skill, chyba że użytkownik dopisze wpis do katalogu.
+23
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:20:50Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/git.md`
+
+```text
+1	# Zasady git
+2	
+3	## Minimalny git flow
+4	
+5	1. `main` jest stabilna. Zmiany rób na gałęzi `<typ>/<krótki-opis>` (`feat`, `fix`, `docs`, `chore`).
+6	2. Commituj małymi, spójnymi krokami.
+7	3. Przed scaleniem przejdź [definition-of-done.md](definition-of-done.md) (dla zmian w kodzie).
+8	4. Scalaj do `main` przez Pull Request, po review.
+9	5. Po scaleniu usuń gałąź.
+10	
+11	## Zasady
+12	
+13	- Commity: po angielsku, tryb rozkazujący, krótki temat.
+14	- Commit tylko na prośbę użytkownika. Na końcu wiadomości dodaj trailer narzędzia, którego używasz:
+15	  - Claude: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`
+16	  - Copilot: `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`
+17	- Push i operacje na zdalnym repo tylko za zgodą. Bez `push --force` i przepisywania historii.
+18	- Nie commituj sekretów: `.env*` (poza `.env.example`) i `*.db` są w [.gitignore](../../.gitignore).
+19
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:21:07Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `docs/*.md`
+
+```text
+No files found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:21:07Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `docs/adr/*.md`
+
+```text
+No files found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:21:08Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `tests/e2e/**/*.ts`
+
+```text
+tests\e2e\pages\login-page.ts
+tests\e2e\pages\product-card.ts
+tests\e2e\header.spec.ts
+tests\e2e\guest-cart-login.spec.ts
+tests\e2e\pages\header.ts
+tests\e2e\fixtures.ts
+tests\e2e\account-profile.spec.ts
+tests\e2e\pages\profile-page.ts
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:21:29Z)**_
+
+# Przykład całego flow na kryterium K5
+
+**K5:** po łączeniu koszyków ten sam produkt ma większą z dwóch ilości. Obecnie jest niespełnione.
+
+Oznaczenia: **[jest]** = plik istnieje, **[nowy]** = do utworzenia. Fragmenty w ramkach to ilustracje, niczego nie zapisałem.
+
+## 1. PRD / specyfikacja
+
+- **Skill:** `evolving-specs`, typy `feature-spec` i `open-questions`
+- **Reguły i checklisty:** [specs.md](.claude/rules/specs.md), [feature-spec/guide.md](.claude/skills/evolving-specs/document-types/feature-spec/guide.md), [shared-review-checklist.md](.claude/skills/evolving-specs/references/shared-review-checklist.md)
+
+| Dokument | Sekcje w grze |
+|---|---|
+| [koszyk-specyfikacja.md](docs/specs/koszyk-specyfikacja.md) [jest] | Zasady koszyka (4), Scenariusze → Łączenie, Kryteria akceptacji |
+| [koszyk-otwarte-pytania.md](docs/specs/koszyk-otwarte-pytania.md) [jest] | Rozstrzygnięte → Q2 |
+
+```
+K5 | Ten sam produkt po łączeniu: ilość = większa z dwóch wartości (zasada 4)
+```
+**Bramka:** Q2 rozstrzygnięte.
+
+## 2. Eksploracja (stan wyjściowy)
+
+- **Skill:** `scenario-test-run` ([workflow.md](.claude/skills/scenario-test-run/references/workflow.md), `tracker.js`)
+- **Czyta:** AC ze specyfikacji
+
+| Dokument | Sekcje w grze |
+|---|---|
+| `docs/testy/handoffs/<data>-laczenie-ilosci.md` [nowy] | Rola i dane, Warunki akceptacji, Plan kroków, Log, Błędy, Podsumowanie |
+| `docs/specs/koszyk-status-ac.md` [nowy] | wiersz K5 |
+
+```
+Warunki akceptacji: - [ ] K5
+Log: konto Świeca ×2; gość: ...Ekspres (ponad limit), Świeca ×4 → wynik ×2
+Podsumowanie: K5: niespełnione
+```
+**Bramka:** błąd da się powtórzyć.
+
+## 3. Projekt techniczny
+
+- **Skill:** `evolving-specs`, typy `technical-design` i w razie potrzeby `decision`; dla decyzji architektonicznej `project-docs` (ADR)
+- **Reguły:** [specs.md](.claude/rules/specs.md), [backend.md](.claude/rules/backend.md)
+
+| Dokument | Sekcje w grze |
+|---|---|
+| [koszyk-technical-design.md](docs/specs/koszyk-technical-design.md) [jest] | Mutacje → Łączenie, Wymagane zmiany, Propozycje zmian (3) |
+| `docs/adr/0001-<slug>.md` + indeks [nowy] | nie dla K5; potrzebny przy `K9` (koszyk gościa na serwerze) |
+
+```
+Przyczyna: break w mergeGuestCart (lib/actions/cart.ts:112) przerywa pętlę
+Wybór: continue (pominięcie jednej pozycji)
+```
+**Bramka:** dev akceptuje wariant.
+
+## 4. Plan weryfikacji
+
+- **Skill:** `evolving-specs`, typ `verification-plan`
+
+| Dokument | Sekcje w grze |
+|---|---|
+| `docs/specs/koszyk-plan-weryfikacji.md` [nowy] | Cel i zakres, Scenariusze i sposób sprawdzenia, Ograniczenia i wynik |
+
+```
+| K5 | konto: 3 pozycje, w tym Świeca ×2; gość: 2 nowe, 1 ponad limit, potem Świeca ×4 | Świeca ×4 | E2E |
+```
+**Bramka:** K5 ma metodę i dane testowe.
+
+## 5. Implementacja
+
+- **Skill:** brak dedykowanego
+- **Reguły:** [backend.md](.claude/rules/backend.md), [e2e.md](.claude/rules/e2e.md), [commands.md](.claude/instructions/commands.md), [git.md](.claude/instructions/git.md)
+
+| Plik | Co się dzieje |
+|---|---|
+| `tests/e2e/cart-merge.spec.ts` [nowy] | test `K5: ...`, najpierw nie przechodzi |
+| `tests/e2e/pages/cart-page.ts` [nowy] | page object koszyka |
+| [lib/actions/cart.ts](lib/actions/cart.ts) [jest] | poprawka |
+
+Gałąź: `fix/cart-merge-quantity`. Test wymaga znanego stanu koszyka konta, a `npm run seed` tylko za Twoją zgodą.
+
+**Bramka:** nowy test przechodzi.
+
+## 6. Weryfikacja
+
+- **Skille:** `scenario-test-run` (ręczne potwierdzenie), `evolving-specs` (status)
+- **Instrukcja:** [definition-of-done.md](.claude/instructions/definition-of-done.md): lint, typecheck, format, E2E, raport
+
+| Dokument | Sekcje w grze |
+|---|---|
+| nowy handoff [nowy] | Poprzedni handoff (z etapu 2), Podsumowanie |
+| `koszyk-status-ac.md` | wiersz K5 |
+
+```
+| K5 | spełnione | <data> | E2E cart-merge.spec.ts, handoff <link> |
+```
+**Bramka:** produkt i dev akceptują.
+
+## 7. Regresja
+
+- **Narzędzie:** `npx playwright test`
+- **Testy:** [guest-cart-login.spec.ts](tests/e2e/guest-cart-login.spec.ts), [header.spec.ts](tests/e2e/header.spec.ts), [account-profile.spec.ts](tests/e2e/account-profile.spec.ts) [jest] oraz `cart-merge.spec.ts`
+- **Wynik:** `.workshop/e2e-results.json`; w planie weryfikacji sekcja „Ograniczenia i wynik”
+
+**Bramka:** brak nowych błędów.
+
+## 8. Zamknięcie
+
+- **Skille:** `project-docs` (triggery z [doc-catalog.md](.claude/skills/project-docs/references/doc-catalog.md)), `/code-review`
+- **Dokumenty:** zmiana Server Action uruchamia trigger `api` (`docs/api.md` jeszcze nie istnieje). W tech design wada B2 dostaje status naprawionej. Specyfikacja się nie zmienia.
+- **Git:** commit i PR według [git.md](.claude/instructions/git.md), tylko na Twoją prośbę
+
+## Ślad K5
+
+```
+spec (K5) → handoff #1 (niespełnione) → tech design (B2) → plan (E2E)
+→ cart-merge.spec.ts → poprawka → handoff #2 → status (spełnione) → regresja → PR
+```
+
+## Do uporządkowania przed pierwszym przebiegiem
+
+- **Nowe typy plików:** `-status-ac.md` i `-plan-weryfikacji.md` trzeba dopisać do [specs.md](.claude/rules/specs.md), a status AC także do katalogu `evolving-specs`.
+- **Nakładanie się skilli:** `decision` (`evolving-specs`) i ADR (`project-docs`). Proponuję: decyzje produktowe w pytaniach lub `decision`, architektoniczne tylko w ADR.
+- **Status w dwóch miejscach:** kolumnę „Stan obecny” ze specyfikacji i „Stan” z „Znanych wad” przenieść do `-status-ac.md`.
+
+Mogę przygotować te porządki, a potem przejść etapy 2–6 dla K5 jako pierwszy rzeczywisty przebieg.
+
+---
+
+_**User (2026-12-04 11:26:25Z)**_
+
+przygotuj te porządki, ja zatwierdze nim pójdziemy dalej, zostaw miejsce na przyszły skille do implemetnacji. Niech cały reużywalny wokflow nie skupiał sie przypadkiem zbytnio na jednym przypadku koszyka
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:26:58Z)**_
+
+Robię porządki i zatrzymam się przed pierwszym przebiegiem flow, żebyś mógł je zatwierdzić. Najpierw czytam aktualne wersje plików, które będę zmieniać.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:05Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show working tree status
+
+`cd "c:/Projects/sages-ai-code-open-1226" && git status --short`
+
+```text
+ M docs/ai-sessions/2026-12-04_10-38-27Z-koszyk-dla-osoby-zalogowanej.md
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/rules/specs.md`
+
+```text
+1	---
+2	paths:
+3	  - "docs/specs/**"
+4	---
+5	
+6	# Specyfikacje (`docs/specs/`)
+7	
+8	Główne narzędzie do pracy z tym katalogiem: skill [evolving-specs](../skills/evolving-specs/SKILL.md). Jego procedury, szablony i checklisty obowiązują; ta reguła określa tylko podział odpowiedzialności.
+9	
+10	## Cel dokumentów
+11	
+12	- **Specyfikacja produktowa** (`<temat>-specyfikacja.md`) opisuje, co system ma robić i dla kogo, w języku zachowania widocznego dla aktorów. Typ: `feature-spec` w skillu.
+13	- **Dokument techniczny** (`<temat>-technical-design.md`) opisuje, jak to jest zrealizowane w tym kodzie. Typ: `technical-design` w skillu.
+14	- **Pytania i założenia** trafiają do osobnego pliku (`<temat>-otwarte-pytania.md`, typ `open-questions`). Specyfikacja zawiera odnośnik do tego pliku.
+15	
+16	## Test przynależności fragmentu
+17	
+18	Jeśli zmiana realizacji, która nie zmienia zachowania widocznego dla aktorów, wymagałaby edycji tego fragmentu, fragment należy do dokumentu technicznego. Pozostałe fragmenty należą do specyfikacji produktowej.
+19	
+20	## Oznaczenia
+21	
+22	Fakt ze źródłem (plik, handoff, komenda) odróżnij od `Założenie:` i od otwartego pytania. Niezatwierdzonej reguły nie przedstawiaj jako wymagania.
+23	
+24	## Odpowiedzialność
+25	
+26	- Specyfikację produktową prowadzi osoba decydująca o zachowaniu (produkt/biznes).
+27	- Dokument techniczny prowadzi zespół deweloperski.
+28	
+29	TODO: konwencja nazw i statusów dla dokumentów technicznych.
+30
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/catalog/document-types.md`
+
+```text
+1	# Otwarty katalog typów dokumentów
+2	
+3	Katalog pomaga wybrać materiały. Nie jest listą wymaganych dokumentów ani ograniczeniem do wymienionych typów. Ładuj tylko zasoby wybranego typu. Dodawanie typu opisuje [instrukcja](../README.md#katalog-i-rozwijanie).
+4	
+5	| ID i cel | Kiedy rozważyć | Zasoby |
+6	| --- | --- | --- |
+7	| `product-scope` — cel i granice produktu | Niejasny cel, odbiorcy lub zakres | [Szablon](../document-types/product-scope/template.md), [procedura i checklista](../document-types/product-scope/guide.md) |
+8	| `feature-spec` — zachowanie funkcji | Uzgadnianie scenariuszy, reguł lub odbioru | [Szablon](../document-types/feature-spec/template.md), [procedura i checklista](../document-types/feature-spec/guide.md) |
+9	| `domain-rules` — pojęcia i zasady | Wspólne terminy lub reguły w wielu funkcjach | [Szablon](../document-types/domain-rules/template.md), [procedura i checklista](../document-types/domain-rules/guide.md) |
+10	| `cross-cutting` — wymagania przekrojowe | Właściwości obejmujące wiele funkcji | [Szablon](../document-types/cross-cutting/template.md), [procedura i checklista](../document-types/cross-cutting/guide.md) |
+11	| `technical-design` — projekt rozwiązania | Istotne warianty, integracje lub konsekwencje techniczne | [Szablon](../document-types/technical-design/template.md), [procedura i checklista](../document-types/technical-design/guide.md) |
+12	| `decision` — zapis decyzji | Warto zachować wybór, kontekst i konsekwencje | [Szablon](../document-types/decision/template.md), [procedura i checklista](../document-types/decision/guide.md) |
+13	| `open-questions` — pytania do rozstrzygnięcia | Trzeba odłożyć kwestie lub koordynować odpowiedzi | [Szablon](../document-types/open-questions/template.md), [procedura i checklista](../document-types/open-questions/guide.md) |
+14	| `verification-plan` — plan sprawdzenia | Trzeba uzgodnić sposób weryfikacji zmiany | [Szablon](../document-types/verification-plan/template.md), [procedura i checklista](../document-types/verification-plan/guide.md) |
+15
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/decision/guide.md`
+
+```text
+1	# Decyzja — procedura i checklista
+2	
+3	Sprawdź istniejący rejestr decyzji lub ADR i przyjęty w projekcie sposób zapisu. Utrwalaj istotne decyzje, których uzasadnienie będzie przydatne, a nie każdy wybór redakcyjny. Jeśli decyzja nie zapadła, oznacz propozycję i odwołaj się do pytania.
+4	
+5	- [ ] Kontekst, alternatywy i konsekwencje wyjaśniają wybór.
+6	- [ ] Status, autor decyzji i źródło są znane albo nieznane jawnie oznaczone.
+7	- [ ] Dokument zastąpiony lub związany jest właściwie powiązany.
+8
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/verification-plan/guide.md`
+
+```text
+1	# Plan weryfikacji — procedura i checklista
+2	
+3	Powiąż scenariusze z wymaganiami i ryzykiem. Wybierz adekwatne poziomy sprawdzenia, warunki i dane testowe. Oddziel plan od wyników; nie uruchamiaj testów ani komend niedozwolonych przez projekt lub użytkownika.
+4	
+5	- [ ] Scenariusze obejmują istotny wynik oraz błędy i granice, gdy są potrzebne.
+6	- [ ] Metoda i warunki umożliwiają rozstrzygnięcie wyniku.
+7	- [ ] Wykonane i niewykonane czynności oraz ograniczenia są rozróżnione.
+8
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/verification-plan/template.md`
+
+```text
+1	# Plan weryfikacji: [zakres]
+2	
+3	Status i źródła: [uzupełnij]
+4	
+5	## Cel i zakres
+6	
+7	[Wymagania lub ryzyka, które należy sprawdzić.]
+8	
+9	## Scenariusze i sposób sprawdzenia
+10	
+11	| Scenariusz | Warunki | Oczekiwany wynik | Metoda |
+12	| --- | --- | --- | --- |
+13	| [nazwa] | [warunki] | [wynik] | [np. test / obserwacja] |
+14	
+15	## Ograniczenia i wynik
+16	
+17	[Czego nie sprawdzono, wyniki i dowody — gdy są dostępne.]
+18
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/feature-spec/guide.md`
+
+```text
+1	# Specyfikacja funkcji — procedura i checklista
+2	
+3	Rozpoznaj aktorów, kontekst i granice zmiany. Opisz główne i istotne alternatywne ścieżki, walidacje, błędy oraz wynik dla użytkownika. Oddziel istniejące zachowanie od proponowanego. Przypisz identyfikatory, jeśli wspierają nawigację lub powiązanie z testami; nie twórz ich dla formalności.
+4	
+5	- [ ] Wymagania i kryteria pozwalają odróżnić wynik poprawny od niepoprawnego.
+6	- [ ] Uwzględniono istotne sytuacje brzegowe i zależności między funkcjami.
+7	- [ ] Otwarte reguły i przykładowe wartości nie są przedstawione jako zatwierdzone.
+8
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/document-types/feature-spec/template.md`
+
+```text
+1	# [Funkcja lub zmiana]
+2	
+3	Status: [szkic / uzgodniona / do aktualizacji]  
+4	Źródła i data: [uzupełnij]
+5	
+6	## Cel i zakres
+7	
+8	[Potrzeba, zakres, ważne wyłączenia i aktorzy.]
+9	
+10	## Scenariusze i reguły
+11	
+12	[Warunki, działanie i wynik; warianty, ograniczenia i uprawnienia.]
+13	
+14	## Kryteria akceptacji
+15	
+16	[Sprawdzalne rezultaty, w tym przykłady istotnych sytuacji brzegowych.]
+17	
+18	## Zależności i kwestie otwarte
+19	
+20	[Powiązane dokumenty, założenia i pytania ze statusem.]
+21
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/scenario-test-run/references/templates/handoff.md`
+
+```text
+1	# Handoff: <nazwa testu>
+2	
+3	- Data: yyyy-mm-dd
+4	- Scenariusz / usecase: <ścieżka lub opis>
+5	- Poprzedni handoff: <ścieżka lub brak>
+6	- Tryb: auto / manual
+7	
+8	## Rola i dane
+9	- Rola: użytkownik / gość / administrator
+10	- Dane testowe: <np. produkt X, kod rabatowy Y>
+11	
+12	## Warunki akceptacji
+13	- [ ] <warunek 1>
+14	- [ ] <warunek 2>
+15	
+16	## Plan kroków
+17	| Nr | Krok | Aktor (agent/user) | Status |
+18	|----|------|--------------------|--------|
+19	| 1  |      |                    | pending |
+20	
+21	## Log
+22	Dopisuj po każdej turze.
+23	- [krok 1] Wykonano: ... Obserwacja: ... Błąd: brak / opis.
+24	
+25	## Otwarte pytania
+26	- ...
+27	
+28	## Błędy
+29	- ...
+30	
+31	## Podsumowanie
+32	- Kryterium 1: spełnione / niespełnione / nie sprawdzono
+33
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/scenario-test-run/references/workflow.md`
+
+```text
+1	# Workflow testu scenariuszy (semi-manualny)
+2	
+3	## 0. Wejście
+4	- Użytkownik podaje scenariusz/usecase (istniejący) albo prosi o nowy run.
+5	- Istniejący handoff z poprzedniego runu: wczytaj go i zacznij od ostatniego otwartego punktu.
+6	- Nowy run: utwórz handoff z [templates/handoff.md](./templates/handoff.md) w `docs/testy/handoffs/yyyy-mm-dd-<slug>.md`.
+7	
+8	## 1. Przygotowanie
+9	- Sprawdź, czy app działa (`http://localhost:3000`). Jeśli nie, uruchom `npx next dev -p 3000 --hostname localhost`.
+10	- Otwórz stronę w przeglądarce (`openBrowserPage`).
+11	- Wstrzyknij tracker ([tracker.js](./tracker.js)) przez `runPlaywrightCode`. Ustaw `window.__tracker.setActor('user')` jako domyślnego aktora.
+12	- Zapisz w handoffie: nazwę, rolę/użytkownika/gościa, dane testowe, warunki akceptacji.
+13	
+14	## 2. Plan kroków (ask_user)
+15	- Zaproponuj kolejne kroki jako `enum` z `oneOf`, z opcją `multi`, własną propozycją i trybem `manual`/`auto`.
+16	- Zapisz wybór w handoffie.
+17	
+18	## 3. Tura agenta
+19	- Przed turą: `window.__tracker.setActor('agent')`.
+20	- Wykonaj kroki, po każdym kroku zapisz wpis w handoffie (krok, obserwacja, błąd).
+21	- Na końcu tury: `window.__tracker.setActor('user')`.
+22	
+23	## 4. Tura użytkownika (tryb manual)
+24	- Oddaj sterowanie. Po jego zgłoszeniu odczytaj `report()` i dopisz wynik do handoffu.
+25	
+26	## 5. Odczyt i weryfikacja
+27	- `report()` zwraca `installId`, `current` (id segmentu bieżącego załadowania) i listę `segments`. Każde zdarzenie ma pole `actor`. Rozdziel akcje agenta i użytkownika po tym polu.
+28	- Segmenty z wcześniejszych załadowań strony są w historii pod swoim `id`. Zapisz w handoffie, który segment dotyczy którego przeładowania.
+29	- Stan UI weryfikuj odczytem strony (`readPage`), nie samym trackerem.
+30	- Po pełnym przeładowaniu tracker znika z `window`, a historia w sessionStorage zostaje. Wstrzyknij tracker ponownie: `installId` zostaje ten sam, powstaje nowy segment.
+31	- Gdy stare segmenty nie są już potrzebne, wywołaj `window.__tracker.clearHistory()`. Zostaje tylko bieżący segment.
+32	
+33	## 6. Zamknięcie
+34	- Dopisz podsumowanie: wynik każdego kryterium akceptacji (spełnione / niespełnione / nie sprawdzono), otwarte pytania, błędy.
+35	- Nie zmieniaj kodu aplikacji w trakcie testu. Poprawki to osobne zadanie.
+36
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/definition-of-done.md`
+
+```text
+1	# Definition of Done
+2	
+3	Przed zakończeniem zadania ze zmianą kodu:
+4	
+5	1. `npm run lint` — bez błędów.
+6	2. `npm run typecheck` — bez błędów.
+7	3. `npm run format:check` — bez błędów.
+8	4. Test E2E (Playwright) zmienionego przepływu — gdy istnieją testy dla danego obszaru.
+9	5. Dokumentacja zaktualizowana wg triggerów z [doc-catalog.md](../skills/project-docs/references/doc-catalog.md) (patrz [docs.md](docs.md)).
+10	6. Raport: co zrobiono, co zweryfikowano (komenda + wynik), czego nie zweryfikowano.
+11	
+12	Punkty 1–3 wymusza hook `Stop`, który też przypomina o dokumentacji. Komendy: [commands.md](commands.md).
+13
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/commands.md`
+
+```text
+1	# Komendy, build, testy
+2	
+3	Źródło: [package.json](../../package.json).
+4	
+5	| Cel | Komenda |
+6	|-----|---------|
+7	| Przygotowanie środowiska i bazy (idempotentne) | `npm run workshop:setup` |
+8	| Dev (domyślnie port 3000, `-- --port N` nadpisuje) | `npm run dev` |
+9	| Build / start | `npm run build` / `npm run start` |
+10	| Lint | `npm run lint` (poprawki: `npm run lint:fix`) |
+11	| Format (Prettier) | `npm run format` / `npm run format:check` |
+12	| Typy | `npm run typecheck` |
+13	| Dane testowe | `npm run seed` |
+14	
+15	- Hooki ([.claude/settings.json](../settings.json), skrypty w [.claude/hooks/](../hooks)): działają tylko dla `ts`, `tsx`, `html`, `css`. Po edycji pliku: Prettier (i ESLint dla `ts`/`tsx`). Na końcu pracy, gdy kod zmienił się od ostatniej udanej weryfikacji: lint, typecheck, Prettier na zmienionych plikach i przypomnienie o dokumentacji.
+16	- Komendy modyfikujące środowisko lub bazę (`install`, `seed`, `workshop:setup`, `prisma db push`) tylko za zgodą użytkownika.
+17	- Testy E2E: Playwright ([playwright.config.ts](../../playwright.config.ts), `testDir: ./tests/e2e`). Fakt: katalog `tests/` obecnie nie istnieje; brak skryptu `test` w `package.json`.
+18
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/docs.md`
+
+```text
+1	# Dokumentacja (`docs/`)
+2	
+3	Typy dokumentów, ścieżki i triggery aktualizacji: [doc-catalog.md](../skills/project-docs/references/doc-catalog.md). Pracę prowadzi skill [project-docs](../skills/project-docs/SKILL.md).
+4	
+5	| Ścieżka | Typ |
+6	|---------|-----|
+7	| `README.md`, `CONTRIBUTING.md`, `.env.example` | Katalog skilla (poza `docs/`) |
+8	| `docs/getting-started.md`, `architecture.md`, `api.md`, `glossary.md` | Katalog skilla |
+9	| `docs/adr/NNNN-<slug>.md` + `docs/adr/README.md` | ADR + indeks |
+10	
+11	## Katalogi robocze
+12	
+13	Poza katalogiem skilla; konwencja nazewnicza wg istniejących plików.
+14	
+15	| Katalog | Zawartość | Nazewnictwo |
+16	|---------|-----------|-------------|
+17	| `docs/analizy/` | Wyniki analizy projektu | `YYYY-MM-DD-<slug>.md` (w trakcie: `-draft.md`) |
+18	| `docs/notatki/` | Notatki robocze | `<temat>.md` |
+19	| `docs/prompts/` | Prompty | `<temat>.md` |
+20	| `docs/specs/` | Specyfikacje funkcji | `<temat>-specyfikacja.md` |
+21	| `docs/ai-sessions/` | Zapisy sesji AI | `YYYY-MM-DD_HH-MM-SSZ-<slug>.md` |
+22	
+23	## Zasady
+24	
+25	- Dokumenty po polsku. Wartości sekretów nie trafiają do dokumentów (tylko nazwa, opis, format).
+26
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./CLAUDE.md`
+
+```text
+1	# CLAUDE.md — easyshop
+2	
+3	## Rola i kontekst
+4	
+5	Asystent developera fullstack w wielobranżowym sklepie online **easyshop** (w kodzie: `shopeasy-devs`, README: „ShopEasy”).
+6	
+7	## Zasady pracy
+8	
+9	- Oddzielaj w odpowiedziach **fakty ze źródłem** (plik/komenda/link) od **założeń niepotwierdzonych**. Założenia oznaczaj „Założenie:”.
+10	- Brak danych - wypisz to czego nie wiesz, albo pytanie (narzędzie `ask_user` w Copilot, `AskUserQuestion` w Claude), nie zgadywanie.
+11	- Zmiany punktowe, bez refaktoryzacji „przy okazji” - wypisz jako osobne sugestie w czacie
+12	- Komendy modyfikujące środowisko (install, seed, reset bazy, push do gita) tylko za zgodą użytkownika.
+13	- Jeśli masz problem techniczny z wykonaniem zadania i nie uda Ci się go od razu rozwiązać - zatrzymaj się i zapytaj użytkownika - nie twórz obejść, nie próbuj używać innych narzędzi nieprzeznaczonych do tego zadania bez zgody użtkownika
+14	- TypeScript `strict`; unikaj `any`.
+15	
+16	## Styl
+17	
+18	- Odpowiedzi po polsku: krótko, konkretnie, zwięźle.
+19	- Preferuj sekcje, krótkie akapity, listy, tabelki i drzewka katalogów zamiast długiej prozy.
+20	- Komentarze w kodzie, identyfikatory, logi, komunikaty commitów: **po angielsku**. Komentuj tylko to, co wymaga wyjaśnienia.
+21	- Teksty widoczne dla użytkownika w UI (także błędy): **po polsku**.
+22	- Dokumentacja (`docs/`, README) i rozmowa: po polsku.
+23	
+24	## Tech stack
+25	
+26	Źródło: [package.json](package.json), [tsconfig.json](tsconfig.json), [prisma/schema.prisma](prisma/schema.prisma).
+27	
+28	| Obszar | Technologia | Wersja (major) |
+29	|--------|-------------|----------------|
+30	| Framework | Next.js (App Router) | 16 |
+31	| UI | React (+ React Compiler) | 19 |
+32	| Język | TypeScript (`strict: true`) | 5 |
+33	| Style | Tailwind CSS, shadcn, `@base-ui/react` | 4 / 4 / 1 |
+34	| Formularze/walidacja | react-hook-form, zod | 7 / 4 |
+35	| Stan klienta | zustand | 5 |
+36	| ORM / baza | Prisma + SQLite (`better-sqlite3`) | 7 |
+37	| E2E | Playwright | 1 |
+38	| Lint | ESLint (`eslint-config-next`) | 9 / 16 |
+39	
+40	Alias importów: `@/*` → katalog główny ([tsconfig.json](tsconfig.json)).
+41	
+42	## Szybkie odnajdywanie plików
+43	
+44	### Struktura katalogów
+45	
+46	| Katalog | Zawartość |
+47	|---------|-----------|
+48	| [app/](app) | Routing App Router: grupy `(auth)`, `(shop)`, `api/`, `debug/`, `workshop/` |
+49	| [components/](components) | UI per domena: `cart/`, `layout/`, `products/`; prymitywy shadcn w `ui/` |
+50	| [lib/](lib) | Logika serwerowa: `actions/` (Server Actions), `validations/` (zod), `constants/`, `db.ts`, `session*.ts` |
+51	| [hooks/](hooks) | Hooki klienta (`useCart.ts`) |
+52	| [store/](store) | Stan zustand (`cart.ts`) |
+53	| [types/](types) | Wspólne typy (`index.ts`) |
+54	| [prisma/](prisma) | `schema.prisma`, `seed.ts` |
+55	| [scripts/](scripts) | `dev.mjs`, `workshop-setup.mjs` |
+56	| [docs/](docs) | Dokumentacja (patrz niżej) |
+57	| [.claude/skills/](.claude/skills) | Skille projektu: `project-analysis`, `project-docs`, `scenario-test-run` |
+58	| [.claude/rules/](.claude/rules) | Reguły ładowane warunkowo (patrz niżej) |
+59	
+60	### Konwencje nazewnicze (wg stanu repo)
+61	
+62	- Komponenty: `PascalCase.tsx` (np. `ProductCard.tsx`); prymitywy `ui/`: `lowercase.tsx` (np. `button.tsx`).
+63	- Hooki: `useXxx.ts`. Route handlery: `app/api/<zasób>/route.ts`. Strony: `page.tsx`, layouty: `layout.tsx`.
+64	- Server Actions: `lib/actions/<domena>.ts` z `'use server'`.
+65	- Walidacje zod: `lib/validations/<domena>.ts`.
+66	
+67	### Pliki wejściowe i konfiguracyjne
+68	
+69	| Plik | Rola |
+70	|------|------|
+71	| [app/layout.tsx](app/layout.tsx) | Root layout |
+72	| [proxy.ts](proxy.ts) | Ochrona tras `/account`, `/checkout` (sesja z cookie) |
+73	| [lib/db.ts](lib/db.ts) | Klient Prisma (singleton) |
+74	| [lib/session.ts](lib/session.ts), [lib/session-token.ts](lib/session-token.ts) | Sesja użytkownika |
+75	| [prisma/schema.prisma](prisma/schema.prisma) | Model danych |
+76	| [prisma.config.ts](prisma.config.ts) | Konfiguracja Prisma CLI |
+77	| [next.config.ts](next.config.ts), [eslint.config.mjs](eslint.config.mjs), [playwright.config.ts](playwright.config.ts) | Konfiguracje narzędzi |
+78	| [.env.example](.env.example) | Zmienne środowiskowe (wzorzec) |
+79	
+80	### Katalog `docs/`
+81	
+82	> **Zakaz (zawsze):** nigdy nie czytaj `docs/ai-sessions/` ani nie przeszukuj jej zawartości (wyłączaj z szukania grepem/globem). Pozostałych katalogów roboczych (`docs/analizy`, `notatki`, `prompts`, `specs`) nie ładuj z własnej inicjatywy — tylko gdy użytkownik wskaże plik lub wyraźnie pozwoli.
+83	
+84	Pełna mapa `docs/` i konwencje: [docs.md](.claude/instructions/docs.md) (patrz „Instrukcje ładowane warunkowo”).
+85	
+86	## Bezpieczeństwo
+87	
+88	- Nie czytaj, nie wypisuj i nie kopiuj wartości z `.env*` ani z `workshop.db`. Dokumentuj nazwę, opis i format zmiennej, nie wartość ([.env.example](.env.example) to wzorzec).
+89	- Nie commituj sekretów. `.env*` (poza `.env.example`) i `*.db` są w [.gitignore](.gitignore).
+90	- Hasła przez `bcryptjs`, sesja w cookie ([lib/session-token.ts](lib/session-token.ts)). Nie osłabiaj tych mechanizmów bez zgody.
+91	- Jeśli nie masz do czegoś dostępu jasno o tym powiedz użytkownikowi. Możesz zaproponować alternatywną ścieżkę, ale sam nie obchodź zabezpieczeń
+92	
+93	## Instrukcje ładowane warunkowo
+94	
+95	Nie ładuj z góry. Czytaj plik **dopiero, gdy zachodzi warunek**.
+96	
+97	### Instrukcje tematyczne (`.claude/instructions/`, ładowane na żądanie)
+98	
+99	| Warunek | Czytaj |
+100	|---------|--------|
+101	| Uruchamiasz komendę: build, lint, typecheck, seed, dev, testy | [commands.md](.claude/instructions/commands.md) |
+102	| Kończysz zadanie ze zmianą kodu | [definition-of-done.md](.claude/instructions/definition-of-done.md) |
+103	| Commit, gałąź, push, PR | [git.md](.claude/instructions/git.md) |
+104	| Tworzysz/aktualizujesz dokumentację albo szukasz czegoś w `docs/` | [docs.md](.claude/instructions/docs.md) |
+105	| Pytanie o terminologię, modele, statusy, reguły biznesowe (np. `BR-NN`) | [glossary.md](.claude/instructions/glossary.md) |
+106	
+107	### Reguły per obszar (`.claude/rules/`, ładowane automatycznie wg `paths:`)
+108	
+109	| Plik | Obszar (`paths`) |
+110	|------|------------------|
+111	| [frontend.md](.claude/rules/frontend.md) | `app/**/*.tsx`, `components/**`, `hooks/**`, `store/**` |
+112	| [backend.md](.claude/rules/backend.md) | `lib/**`, `app/api/**`, `proxy.ts` |
+113	| [database.md](.claude/rules/database.md) | `prisma/**` |
+114	| [e2e.md](.claude/rules/e2e.md) | `tests/**`, `playwright.config.ts` |
+115	
+116	Nowy obszar = nowy plik `.claude/rules/<obszar>.md` z frontmatter `paths:` + wiersz w tabeli. Nowy temat na żądanie = nowy plik w `.claude/instructions/` + wiersz w tabeli wyżej.
+117	
+118	### Inne źródła (tylko w wąskich przypadkach)
+119	
+120	| Warunek | Czytaj |
+121	|---------|--------|
+122	| Instalacja / uruchomienie lokalne | [README.md](README.md) |
+123	| Dokumentowanie zmiany (create/update/audit) | skill `project-docs` ([SKILL.md](.claude/skills/project-docs/SKILL.md)) |
+124	| Analiza legacy / mapa terenu | skill `project-analysis` ([SKILL.md](.claude/skills/project-analysis/SKILL.md)) |
+125	| Semi-manualny test scenariusza w przeglądarce, handoff testowy | skill `scenario-test-run` ([SKILL.md](.claude/skills/scenario-test-run/SKILL.md)); handoffy w `docs/testy/handoffs/` (katalog roboczy, tworzony przez skill) |
+126	| Zmienne środowiskowe | [.env.example](.env.example) (tylko nazwy i opisy) |
+127	| Specyfikacja funkcji | `docs/specs/<plik>` — tylko wskazany przez użytkownika |
+128	
+129	Importy `@plik` w tym pliku: tylko dla małych treści potrzebnych w każdej sesji (obecnie brak).
+130	
+131
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-specyfikacja.md`
+
+```text
+1	# Koszyk: gość i zalogowany użytkownik
+2	
+3	Status: uzgodniona w zakresie fazy 1 (decyzje z 2026-12-04, zob. [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md)); kod nie jest jeszcze zgodny ze wszystkimi punktami.  
+4	Źródła: decyzje właściciela produktu z 2026-12-04; stan obecny z przeglądu kodu (2026-12-04); ręczne testy scenariuszy z 2026-12-03 (opisane w tym dokumencie, bez zewnętrznych odwołań).
+5	
+6	Realizacja w kodzie: [koszyk-technical-design.md](koszyk-technical-design.md).
+7	
+8	## Cel i zakres
+9	
+10	Klient może dodać produkty do koszyka jako gość albo zalogowany, zmieniać ilości i zobaczyć sumę. Po zalogowaniu koszyk gościa jest łączony z koszykiem konta.
+11	
+12	- Aktorzy: gość, zalogowany użytkownik.
+13	- Poza zakresem fazy 1: checkout, płatność, zamówienia, licznik pozycji w nagłówku (faza 2), plan Premium.
+14	
+15	## Zasady koszyka (uzgodnione)
+16	
+17	1. **Limit różnych produktów: 5** dla gościa i dla konta. Ta sama wartość wszędzie.
+18	2. **Limit ilości: 10 szt. na pozycję** i nie więcej niż stan magazynowy. Obowiązuje przy dodaniu i przy każdej zmianie ilości w koszyku.
+19	3. **Gość jest objęty limitem 5 także po stronie serwera.** Konsekwencja: serwer musi mieć sposób na rozpoznanie koszyka gościa. Wybór mechanizmu należy do dokumentu technicznego.
+20	4. **Łączenie, ten sam produkt na koncie i w koszyku gościa:** wynikowa ilość to **większa z dwóch wartości** (nie suma).
+21	5. **Łączenie, pozycja ponad limit 5:** pozycja jest pomijana, znika z koszyka gościa i nie trafia na konto. Użytkownik nie dostaje komunikatu.
+22	6. **Komunikat o limicie** informuje, że osiągnięto limit 5 różnych produktów, i sugeruje usunięcie produktu. Treść bez wzmianki o Premium.
+23	
+24	## Scenariusze i reguły
+25	
+26	### Gość
+27	
+28	1. Koszyk gościa jest zapisany w przeglądarce i nie jest widoczny na innym urządzeniu.
+29	2. Dodanie produktu już obecnego w koszyku zwiększa jego ilość, z zachowaniem zasad 2 i 1.
+30	3. Szósty różny produkt jest odrzucony z komunikatem (zasady 1 i 6).
+31	4. Zmiana ilości i usunięcie pozycji działają zgodnie z zasadą 2.
+32	
+33	### Zalogowany użytkownik
+34	
+35	1. Dodanie produktu zapisuje pozycję na koncie (zasady 1 i 2).
+36	2. Produktu niedostępnego w magazynie nie da się dodać; komunikat: „Produkt jest chwilowo niedostępny.”.
+37	3. Zmiana ilości zapisuje się i jest widoczna po ponownym wejściu na `/cart`.
+38	4. Wylogowanie nie przenosi koszyka konta do koszyka gościa.
+39	
+40	### Łączenie koszyka gościa z kontem
+41	
+42	1. Po zalogowaniu pozycje gościa trafiają do koszyka konta z zachowaniem ilości (wymaganie; obecnie niespełnione, zob. K2).
+43	2. Ten sam produkt: ilość = większa z dwóch wartości (zasada 4).
+44	3. Pozycja ponad limit 5: pomijana, usuwana z koszyka gościa, bez komunikatu (zasada 5).
+45	
+46	### Ilość na pozycję
+47	
+48	- W karcie produktu: wybór od 1 do min(10, stan magazynowy) (zasada 2).
+49	- W koszyku: zwiększanie ilości nie przekracza min(10, stan magazynowy) (zasada 2).
+50	
+51	## Kryteria akceptacji
+52	
+53	| # | Kryterium | Stan obecny | Podstawa |
+54	|---|---|---|---|
+55	| K1 | Gość: max 5 różnych produktów; szósty odrzucony z komunikatem (zasady 1, 6) | spełnione | test ręczny 2026-12-03 |
+56	| K2 | Po zalogowaniu pozycje gościa trafiają na konto z tymi samymi ilościami | **niespełnione**: przy pierwszym łączeniu zniknęły 2 pozycje gościa (Donica ×2, Zestaw noży ×1), mimo wolnego limitu; przyczyna niepotwierdzona | test ręczny 2026-12-03 |
+57	| K3 | Zmiana ilości po zalogowaniu zapisuje się | spełnione | test ręczny 2026-12-03 |
+58	| K4 | Wylogowanie nie przenosi koszyka konta do gościa | spełnione | test ręczny 2026-12-03 |
+59	| K5 | Ten sam produkt po łączeniu: ilość = większa z dwóch wartości (zasada 4) | **niespełnione**: wynik zależy od kolejności pozycji (np. Świeca: konto ×2, gość ×4, wynik ×2) | test ręczny 2026-12-03 |
+60	| K6 | Pozycja ponad limit przy łączeniu znika bez komunikatu (zasada 5) | **zgodne z zasadą** (decyzja Q3) | test ręczny 2026-12-03 |
+61	| K7 | Gość dodaje produkt i widzi zawartość `/cart` | spełnione | test ręczny 2026-12-03 |
+62	| K8 | Limit 10 szt. i stan magazynowy obowiązują także przy zmianie ilości w koszyku (zasada 2) | **niespełnione**: brak kontroli przy zmianie | przegląd kodu 2026-12-04 |
+63	| K9 | Gość: limit 5 egzekwowany także po stronie serwera (zasada 3) | **niespełnione**: tylko w przeglądarce | przegląd kodu 2026-12-04 |
+64	
+65	Uwaga: K1–K7 pochodzą z ręcznych testów z 2026-12-03, K8 i K9 z przeglądu kodu. Testów automatycznych nie uruchamiano.
+66	
+67	## Poza zakresem fazy 1
+68	
+69	- Licznik pozycji koszyka w nagłówku przy linku „Koszyk” (propozycja do fazy 2).
+70	- Plan Premium i wzmianki o nim w komunikatach (do kolejnej wersji specyfikacji).
+71	
+72	## Zależności
+73	
+74	- Decyzje i historia pytań: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+75	- Realizacja i znane wady: [koszyk-technical-design.md](koszyk-technical-design.md).
+76
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-technical-design.md`
+
+```text
+1	# Koszyk: realizacja techniczna
+2	
+3	Status: szkic. Opisuje obecną realizację oraz zmiany wymagane przez uzgodnione zasady ze [specyfikacji](koszyk-specyfikacja.md). Zmiany w kodzie jeszcze nie wykonano.  
+4	Źródła: przegląd kodu z 2026-12-04; ręczne testy z 2026-12-03 (wyniki w sekcji „Znane wady”); decyzje produktowe z 2026-12-04 ([pytania](koszyk-otwarte-pytania.md)).
+5	
+6	Legenda: **Fakt** = potwierdzone w kodzie lub testach (źródło w nawiasie). **Wymaganie** = zasada z uzgodnionej specyfikacji. **Założenie** = niepotwierdzone. **Propozycja** = rozwiązanie do zatwierdzenia przez zespół.
+7	
+8	## Miejsca przechowywania
+9	
+10	| Stan | Mechanizm | Źródło |
+11	|---|---|---|
+12	| Gość | `localStorage`, klucz `shopeasy-guest-cart`, store zustand z `skipHydration` | [store/cart.ts](../../store/cart.ts) |
+13	| Zalogowany | tabela `CartItem`, unikat `userId + productId`, kaskada przy usunięciu użytkownika | [prisma/schema.prisma](../../prisma/schema.prisma) |
+14	
+15	Wybór źródła: `useCart` odczytuje `isLoggedIn` z `/api/auth/session` i zwraca `dbItems` albo `guestItems` ([hooks/useCart.ts](../../hooks/useCart.ts), linia 103).
+16	
+17	Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](../../app/api/cart/route.ts), [lib/actions/cart.ts](../../lib/actions/cart.ts)).
+18	
+19	**Wymaganie (zasada 3):** serwer musi znać koszyk gościa, aby egzekwować limit 5. Obecnie serwer nie ma takiej informacji (Fakt: koszyk gościa jest tylko w `localStorage`).
+20	
+21	## Mutacje: stan obecny
+22	
+23	### Gość (klient)
+24	
+25	- `addItem` w store: przy istniejącym `productId` zwiększa ilość, inaczej dopisuje pozycję ([store/cart.ts](../../store/cart.ts), `addItem`).
+26	- Limit 5 sprawdzany w `useCart.addItem` przed wywołaniem store, z hardkodowanym komunikatem ([hooks/useCart.ts](../../hooks/useCart.ts), linie 123–130).
+27	- `updateQuantity` i `removeItem` działają bez walidacji limitu ilości ani stanu ([store/cart.ts](../../store/cart.ts)).
+28	
+29	### Zalogowany (serwer)
+30	
+31	- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 24–61).
+32	- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 72–84).
+33	- `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+34	
+35	### Łączenie (KOS-02): stan obecny
+36	
+37	- `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+38	- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
+39	  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108), zgodnie z zasadą 4;
+40	  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `break` (linie 111–112), co przerywa całą pętlę, także dla późniejszych pozycji już obecnych na koncie, niezgodnie z zasadą 5 (B2);
+41	  - tworzenie pozycji z `.catch(() => null)` (linia 118): błędy są połykane.
+42	
+43	## Wymagane zmiany wynikające z zasad
+44	
+45	| Zasada | Stan obecny | Wymagana zmiana |
+46	|---|---|---|
+47	| 1. Limit 5 różnych produktów (gość i konto) | konto: `CART_LIMIT` w serwerze; gość: tylko klient | gość: egzekwowany także na serwerze (zasada 3) |
+48	| 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
+49	| 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
+50	| 4. Łączenie: większa z dwóch wartości | zgodne (`Math.max`) | brak zmiany logiki; zob. B2 |
+51	| 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | `break` przerywa całą pętlę (B2); pominięte pozycje znikają (B3) | zamiana `break` na pominięcie pojedynczej pozycji i kontynuację pętli (B2); zachowanie „bez komunikatu” zgodne z decyzją |
+52	| 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
+53	
+54	### Limity: gdzie są zdublowane (Fakt)
+55	
+56	| Limit | Miejsca | Uwagi |
+57	|---|---|---|
+58	| 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy |
+59	| Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana, zawiera Premium |
+60	| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI; serwer i store nie walidują |
+61	| Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0`) | Brak sprawdzenia przy zmianie ilości |
+62	
+63	## Identyfikacja koszyka gościa po stronie serwera (do ustalenia)
+64	
+65	Wymaganie: zasada 3 (limit 5 egzekwowany na serwerze dla gościa). Decyzja o mechanizmie należy do zespołu.
+66	
+67	Propozycje (nie decyzje):
+68	
+69	1. **Identyfikator koszyka gościa w cookie** (losowy ID zapisany po stronie klienta i wysyłany do serwera), a serwer przechowuje koszyk gościa w tabeli powiązanej z tym ID. Wymaga nowej tabeli i czyszczenia starych wpisów.
+70	2. **Limit gościa tylko w przeglądarce** z walidacją serwera przy łączeniu. Nie spełnia zasady 3 w pełni, bo serwer nie zna limitu przed zalogowaniem.
+71	
+72	Konsekwencje wyboru (do rozważenia): prywatność danych gościa, czas życia koszyka gościa, migracja obecnych koszyków z `localStorage`.
+73	
+74	## Znane wady (z testów ręcznych 2026-12-03)
+75	
+76	| ID | Opis | Stan | Zgodność z zasadami |
+77	|---|---|---|---|
+78	| B1 | Przy pierwszym łączeniu zniknęły 2 pozycje gościa (Donica ×2, Zestaw noży ×1), mimo wolnego limitu | nie powtórzono testu | niezgodne z wymaganiem łączenia (K2) |
+79	| B2 | Ilość przy łączeniu zależy od kolejności, bo `break` przerywa pętlę. Przykład: Świeca, konto ×2, gość ×4, wynik ×2 | potwierdzone ręcznie | niezgodne z zasadami 4 i 5 (K5) |
+80	| B3 | Pozycja ponad limit znika bez komunikatu (Ekspres) | potwierdzone ręcznie | **zgodne z zasadą 5** (decyzja Q3); nie jest już błędem |
+81	
+82	- Założenie: przyczyną B1 są nieaktualne `productId` po ponownym seedzie, a `.catch(() => null)` ukrywa błąd zapisu. Do sprawdzenia na czystej bazie z logami błędów.
+83	- Założenie: wcześniej koszyk gościa w tym teście nie był pusty; jego pochodzenie nie zostało ustalone. Test nie przeprowadzono na czystym stanie.
+84	
+85	## Propozycje zmian (do zatwierdzenia)
+86	
+87	1. Jeden źródłowy plik dla limitów i treści komunikatu (np. `lib/constants/`), importowany po stronie serwera i klienta.
+88	2. Walidacja ilości (max 10) i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart`.
+89	3. W `mergeGuestCart` zastąpić `break` pominięciem pojedynczej pozycji (`continue`), aby późniejsze pozycje konta nie były pomijane (B2).
+90	4. Obsługa `.catch(() => null)` w `mergeGuestCart`: nie połykać błędu cicho, lecz zapisać go w logu serwera, a w odpowiedzi zwrócić liczbę pominiętych pozycji (bez komunikatu UI, zgodnie z zasadą 5).
+91	5. Mechanizm koszyka gościa po stronie serwera (zob. sekcja wyżej).
+92	
+93	## Weryfikacja
+94	
+95	- Wykonano: przegląd kodu (bez zmian) i ręczne testy scenariuszy z 2026-12-03 (wyniki przeniesione do tego dokumentu i do specyfikacji).
+96	- Nie wykonano: testów automatycznych, testów E2E, uruchomienia aplikacji.
+97
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:06Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-otwarte-pytania.md`
+
+```text
+1	# Pytania: koszyk
+2	
+3	Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md) (zachowanie, uzgodnione zasady), [koszyk-technical-design.md](koszyk-technical-design.md) (realizacja).
+4	
+5	Wszystkie pytania fazy 1 rozstrzygnięte 2026-12-04 w rozmowie z właścicielem produktu.
+6	
+7	## Rozstrzygnięte
+8	
+9	### Q1: Czy limit 5 różnych produktów jest regułą biznesową?
+10	
+11	- Status: rozstrzygnięte
+12	- Odpowiedź: tak, 5 dla gościa i konta.
+13	- Wpływ: zasada 1 w [specyfikacji](koszyk-specyfikacja.md).
+14	
+15	### Q2: Łączenie, ten sam produkt: suma czy większa wartość?
+16	
+17	- Status: rozstrzygnięte
+18	- Odpowiedź: większa z dwóch wartości.
+19	- Wpływ: zasada 4; kryterium K5 (realizacja niezgodna, zob. [technical design](koszyk-technical-design.md)).
+20	
+21	### Q3: Pozycja ponad limit przy łączeniu: co z nią?
+22	
+23	- Status: rozstrzygnięte
+24	- Odpowiedź: pominięta, bez komunikatu, znika z koszyka gościa.
+25	- Wpływ: zasada 5; kryterium K6 zgodne z tą decyzją.
+26	
+27	### Q4: Czy limit 10 szt. i stan magazynowy obowiązują przy zmianie ilości?
+28	
+29	- Status: rozstrzygnięte
+30	- Odpowiedź: tak, w obu miejscach (dodanie i zmiana ilości w koszyku).
+31	- Wpływ: zasada 2; kryterium K8.
+32	
+33	### Q5: Czy limit gościa obowiązuje także po stronie serwera?
+34	
+35	- Status: rozstrzygnięte
+36	- Odpowiedź: tak, jak dla konta.
+37	- Wpływ: zasada 3; kryterium K9. Konsekwencja techniczna: serwer musi rozpoznawać koszyk gościa. Wybór mechanizmu w [technical design](koszyk-technical-design.md) (do ustalenia).
+38	
+39	### Q6: Czy komunikat o limicie ma wspominać Premium?
+40	
+41	- Status: rozstrzygnięte
+42	- Odpowiedź: nie. Premium jest poza fazą 1 i trafi do kolejnej wersji specyfikacji.
+43	- Wpływ: zasada 6; sekcja „Poza zakresem fazy 1”.
+44	
+45	### Q7: Czy licznik pozycji koszyka ma być w nagłówku?
+46	
+47	- Status: rozstrzygnięte
+48	- Odpowiedź: nie w fazie 1; propozycja do fazy 2.
+49	- Wpływ: sekcja „Poza zakresem fazy 1”.
+50	
+51	## Do ustalenia poza tą rozmową
+52	
+53	- Mechanizm rozpoznawania koszyka gościa po stronie serwera (wymagany przez Q5). Dotyczy dokumentu technicznego.
+54	- Treść komunikatu o limicie (zasada 6 mówi o zawartości, nie o dokładnym tekście).
+55
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:27:36Z)**_
+
+Mam aktualny stan. Zaczynam od części reużywalnej, bez przykładów z koszyka: nowy opis workflow ze slotem na skill implementacyjny, reguła i typy dokumentów.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Workflow rozwoju funkcji
+
+Reużywalny przebieg od wymagań do regresji. `<temat>` to krótka nazwa funkcji lub zmiany. Nazwy i podział dokumentów: [specs.md](../rules/specs.md).
+
+Pliki z `docs/specs/` czytaj tylko wtedy, gdy użytkownik wskaże temat lub plik ([CLAUDE.md](../../CLAUDE.md)).
+
+## Przebieg
+
+```
+1. Specyfikacja ─► 2. Eksploracja ─► 3. Projekt techniczny ─► 4. Plan weryfikacji
+       ▲                 │                     │                      │
+       └──── pytania ────┘                     │                      ▼
+       ▲                                       │               5. Implementacja
+       └────────── luka w zasadach ────────────┘                      │
+                                                                      ▼
+   8. Zamknięcie ◄── 7. Regresja ◄──────────────────────────── 6. Weryfikacja AC
+                                                          (niespełnione → 5)
+```
+
+Etap 0 (opcjonalny): nieznany obszar rozpoznaj skillem [project-analysis](../skills/project-analysis/SKILL.md).
+
+## Etapy
+
+| # | Etap | Skill / narzędzie | Wejście | Wyjście i sekcje | Bramka (kto) |
+|---|---|---|---|---|---|
+| 1 | Specyfikacja | [evolving-specs](../skills/evolving-specs/SKILL.md): `feature-spec`, `open-questions` | potrzeba, decyzje produktu | `<temat>-specyfikacja.md`: cel i zakres, scenariusze i reguły, kryteria akceptacji z ID; `<temat>-otwarte-pytania.md` | brak blokujących pytań (produkt) |
+| 2 | Eksploracja | [scenario-test-run](../skills/scenario-test-run/SKILL.md) | kryteria akceptacji | handoff: warunki akceptacji, log, błędy, podsumowanie; `<temat>-status-ac.md` (stan wyjściowy) | każde kryterium ma status |
+| 3 | Projekt techniczny | `evolving-specs`: `technical-design`; ADR przez [project-docs](../skills/project-docs/SKILL.md) | specyfikacja, status | `<temat>-technical-design.md`: kontekst, rozwiązanie i warianty, dane i przepływy, błędy i wdrożenie | wybrane warianty (dev) |
+| 4 | Plan weryfikacji | `evolving-specs`: `verification-plan` | kryteria, projekt | `<temat>-plan-weryfikacji.md`: zakres, scenariusze i metoda, ograniczenia | każde kryterium z zakresu ma metodę |
+| 5 | Implementacja | slot (patrz niżej) | kryteria, projekt, plan | kod i testy | [definition-of-done.md](definition-of-done.md) |
+| 6 | Weryfikacja AC | Playwright, `scenario-test-run`, `evolving-specs`: `implementation-status` | plan, kod | `<temat>-status-ac.md`: status, metoda, dowód; handoff przy teście ręcznym | kryteria z zakresu spełnione (produkt i dev) |
+| 7 | Regresja | `npx playwright test` ([commands.md](commands.md)) | cały zestaw testów | wynik zestawu; zmiany statusu, jeśli coś przestało działać | brak nowych błędów |
+| 8 | Zamknięcie | `project-docs`, `/code-review`, [git.md](git.md) | diff | dokumentacja wg triggerów, commit i PR na prośbę użytkownika | review |
+
+Reguły obszarów z `.claude/rules/` ładują się wg ścieżek edytowanych plików.
+
+## Etap 5: slot na skill implementacyjny
+
+**Skill: brak (miejsce na przyszły).** Do tego czasu implementację prowadzi agent wg reguł obszarów.
+
+Kontrakt, który ma spełniać skill (i obecna praca ręczna):
+
+| Element | Wymaganie |
+|---|---|
+| Wejście | ID kryteriów w zakresie, wybrane warianty z projektu technicznego, plan weryfikacji |
+| Przebieg | małe kroki, po jednym kryterium; przy błędzie najpierw test, który nie przechodzi |
+| Wyjście | kod, testy z ID kryterium w nazwie, raport wg [definition-of-done.md](definition-of-done.md) |
+| Granice | nie zmienia specyfikacji ani kryteriów; lukę w zasadach zgłasza i wraca do etapu 1; nie oznacza kryterium jako spełnione bez wykonanej weryfikacji |
+
+Podłączenie: dodaj `.claude/skills/<nazwa>/SKILL.md`, wpisz go w wierszu 5 tabeli i w tym rozdziale. Pozostałe etapy nie wymagają zmian.
+
+## Zasady spinające
+
+- **Stałe ID kryteriów** (`K1`, `K2`, …) w specyfikacji, planie, nazwach testów, handoffach i statusie. Nie przenumerowuj.
+- **Jeden słownik statusów:** `spełnione` / `niespełnione` / `nie sprawdzono`.
+- **Jedna informacja w jednym miejscu:** specyfikacja mówi, co ma być; projekt, jak; plan, jak sprawdzić; status, gdzie jesteśmy; handoff, co zaobserwowano w danym przebiegu.
+- **Zmiana treści kryterium** cofa jego status do `nie sprawdzono`.
+- **Decyzje:** o zachowaniu produktu w `otwarte-pytania` (lub typ `decision`); architektoniczne tylko jako ADR (`docs/adr/`).
+
+## Ścieżki skrócone
+
+| Sytuacja | Etapy |
+|---|---|
+| Błąd względem istniejącego kryterium | 4 (jeden wiersz) → 5 → 6 → 7 → 8 |
+| Zmiana zachowania | 1 → 4 → 5 → 6 → 7 → 8; 2 i 3, gdy stan lub rozwiązanie są niejasne |
+| Zmiana techniczna bez zmiany zachowania | 3 → 5 → 7 → 8 |
+| Tylko rozpoznanie stanu | 0 lub 2 |
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\instructions\workflow.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\CLAUDE.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\rules\specs.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Stan realizacji: [zakres]
+
+Specyfikacja: [odnośnik]  
+Ostatnia aktualizacja: [data]
+
+## Status kryteriów
+
+| ID | Temat (skrót) | Status | Metoda i data | Dowód / uwagi |
+| --- | --- | --- | --- | --- |
+| [K1] | [kilka słów] | [spełnione / niespełnione / nie sprawdzono] | [test automatyczny / ręczny / przegląd kodu, data] | [odnośnik lub obserwacja] |
+
+## Obserwacje i warunki sprawdzenia
+
+[Stan danych, ograniczenia, obserwacje niepotwierdzone lub nieprzypisane do kryterium.]
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\implementation-status\template.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:39Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Stan realizacji kryteriów — procedura i checklista
+
+Prowadź stan oddzielnie od specyfikacji. Kryteria definiuje specyfikacja; tu odwołuj się do ich ID i nie kopiuj pełnej treści. Status zmieniaj tylko na podstawie wykonanej czynności i podaj jej metodę. Przegląd kodu nie jest testem działania.
+
+- [ ] Każde kryterium ze specyfikacji ma wiersz i status: `spełnione`, `niespełnione` albo `nie sprawdzono`.
+- [ ] Każdy status inny niż `nie sprawdzono` ma metodę, datę i dowód lub obserwację.
+- [ ] Status uwzględnia całą treść kryterium; częściowe spełnienie to `niespełnione` z opisem, co działa.
+- [ ] Kryteria, których treść się zmieniła, wróciły do `nie sprawdzono` lub zostały ponownie sprawdzone.
+- [ ] Dokument pozostaje zrozumiały, gdy podlinkowany zapis testu zniknie.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\implementation-status\guide.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:39Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\catalog\document-types.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:39Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\verification-plan\template.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:40Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\verification-plan\guide.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:40Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\feature-spec\template.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:40Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\feature-spec\guide.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:40Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\document-types\decision\guide.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\templates\handoff.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\templates\handoff.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\templates\handoff.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:42Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\workflow.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:42Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\definition-of-done.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:42Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\commands.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:43Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\docs.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:28:46Z)**_
+
+Teraz dokumenty koszyka: stan realizacji przenoszę do nowego pliku, a ze specyfikacji i dokumentu technicznego usuwam statusy.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Stan realizacji: koszyk
+
+Specyfikacja: [koszyk-specyfikacja.md](koszyk-specyfikacja.md)  
+Ostatnia aktualizacja: 2026-12-04
+
+## Status kryteriów
+
+| ID | Temat (skrót) | Status | Metoda i data | Dowód / uwagi |
+|---|---|---|---|---|
+| K1 | limit 5 u gościa i komunikat | niespełnione | test ręczny 2026-12-03, przegląd kodu 2026-12-04 | limit działa (szósty produkt odrzucony z komunikatem); treść komunikatu niezgodna z zasadą 6 (wzmianka o koncie standardowym i Premium) |
+| K2 | przeniesienie koszyka gościa na konto | niespełnione | test ręczny 2026-12-03 | przy pierwszym łączeniu zniknęły Donica ×2 i Zestaw noży ×1 mimo wolnego limitu; nie powtórzono |
+| K3 | zapis zmiany ilości po zalogowaniu | spełnione | test ręczny 2026-12-03 | zmienione ilości dwóch pozycji, zgodne w interfejsie i odpowiedzi API |
+| K4 | wylogowanie a koszyk gościa | spełnione | test ręczny 2026-12-03 | po wylogowaniu koszyk gościa pusty |
+| K5 | ten sam produkt przy łączeniu | niespełnione | test ręczny 2026-12-03 | Świeca: konto ×2, gość ×4, wynik ×2; wynik zależy od kolejności pozycji |
+| K6 | pozycja ponad limit przy łączeniu | spełnione | test ręczny 2026-12-03 | Ekspres pominięty, usunięty z koszyka gościa, bez komunikatu |
+| K7 | dodanie produktu przez gościa | spełnione | test ręczny 2026-12-03 | dodany produkt widoczny na `/cart` |
+| K8 | limit 10 szt. i stan przy zmianie ilości | niespełnione | przegląd kodu 2026-12-04 | brak kontroli stanu magazynowego w koszyku i brak obu kontroli na serwerze |
+| K9 | limit gościa na serwerze | niespełnione | przegląd kodu 2026-12-04 | limit działa tylko w przeglądarce |
+
+## Obserwacje i warunki sprawdzenia
+
+- Testy ręczne z 2026-12-03 nie startowały z czystego stanu: koszyk gościa zawierał już Donicę ×2 i Zestaw noży ×1 nieznanego pochodzenia.
+- Obserwacja niepotwierdzona: po zalogowaniu `/cart` przez około 1,5 s pokazywał pusty koszyk, zanim wczytał pozycje (jeden pomiar).
+- Obserwacja spoza kryteriów: zalogowany użytkownik na stronie głównej nadal widzi przycisk „Zarejestruj się”.
+- Testów automatycznych nie uruchamiano. Istniejący [guest-cart-login.spec.ts](../../tests/e2e/guest-cart-login.spec.ts) sprawdza tylko obecność produktu po zalogowaniu.
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-status-ac.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:17Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:17Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:17Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-otwarte-pytania.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-otwarte-pytania.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:22Z)**_
+
+Sprawdzam jeszcze, czy w części reużywalnej nie został koszyk, czy w specyfikacji i dokumencie technicznym nie ma statusów oraz czy linki działają.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:27Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./.claude` pattern `(?i)koszyk|\bcart`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:27Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./docs/specs` pattern `(?i)niespełnion|spełnion|handoff`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:27Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check relative links and summarize changed files
+
+```bash
+cd "c:/Projects/sages-ai-code-open-1226" && python - <<'EOF'
+import re, os
+files = ["CLAUDE.md", ".claude/instructions/workflow.md", ".claude/instructions/docs.md", ".claude/instructions/definition-of-done.md",
+         ".claude/rules/specs.md", ".claude/skills/evolving-specs/catalog/document-types.md",
+         ".claude/skills/scenario-test-run/references/workflow.md",
+         "docs/specs/koszyk-specyfikacja.md", "docs/specs/koszyk-technical-design.md",
+         "docs/specs/koszyk-otwarte-pytania.md", "docs/specs/koszyk-status-ac.md"]
+bad = 0
+for f in files:
+    for target in re.findall(r'\]\(([^)]+)\)', open(f, encoding="utf-8").read()):
+        if target.startswith("http"): continue
+        path = os.path.normpath(os.path.join(os.path.dirname(f), target.split("#")[0]))
+        if not os.path.exists(path):
+            bad += 1; print(f, "->", target)
+print("broken links:", bad)
+EOF
+git status --short -- . ':!docs/ai-sessions' && git diff --stat -- . ':!docs/ai-sessions'
+```
+
+```text
+broken links: 0
+ M .claude/instructions/commands.md
+ M .claude/instructions/definition-of-done.md
+ M .claude/instructions/docs.md
+ M .claude/rules/specs.md
+ M .claude/skills/evolving-specs/catalog/document-types.md
+ M .claude/skills/evolving-specs/document-types/decision/guide.md
+ M .claude/skills/evolving-specs/document-types/feature-spec/guide.md
+ M .claude/skills/evolving-specs/document-types/feature-spec/template.md
+ M .claude/skills/evolving-specs/document-types/verification-plan/guide.md
+ M .claude/skills/evolving-specs/document-types/verification-plan/template.md
+ M .claude/skills/scenario-test-run/references/templates/handoff.md
+ M .claude/skills/scenario-test-run/references/workflow.md
+ M CLAUDE.md
+ M docs/specs/koszyk-otwarte-pytania.md
+ M docs/specs/koszyk-specyfikacja.md
+ M docs/specs/koszyk-technical-design.md
+?? .claude/instructions/workflow.md
+?? .claude/skills/evolving-specs/document-types/implementation-status/
+?? docs/specs/koszyk-status-ac.md
+warning: in the working copy of '.claude/instructions/commands.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/instructions/definition-of-done.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/instructions/docs.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/skills/scenario-test-run/references/templates/handoff.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/skills/scenario-test-run/references/workflow.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'CLAUDE.md', CRLF will be replaced by LF the next time Git touches it
+ .claude/instructions/commands.md                   |  2 +-
+ .claude/instructions/definition-of-done.md         |  3 +-
+ .claude/instructions/docs.md                       |  2 +-
+ .claude/rules/specs.md                             | 22 +++++++++++++--
+ .../evolving-specs/catalog/document-types.md       |  1 +
+ .../document-types/decision/guide.md               |  2 +-
+ .../document-types/feature-spec/guide.md           |  1 +
+ .../document-types/feature-spec/template.md        |  2 +-
+ .../document-types/verification-plan/guide.md      |  2 +-
+ .../document-types/verification-plan/template.md   | 10 +++----
+ .../references/templates/handoff.md                |  9 ++++--
+ .../scenario-test-run/references/workflow.md       |  1 +
+ CLAUDE.md                                          |  1 +
+ docs/specs/koszyk-otwarte-pytania.md               |  4 +--
+ docs/specs/koszyk-specyfikacja.md                  | 33 +++++++++++-----------
+ docs/specs/koszyk-technical-design.md              | 21 +++++---------
+ 16 files changed, 66 insertions(+), 50 deletions(-)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:29:39Z)**_
+
+Porządki są przygotowane i czekają na Twoje zatwierdzenie. Etapów 2–6 nie zaczynałem, kodu aplikacji nie zmieniałem i nie robiłem commita.
+
+## Reużywalny workflow (bez przykładów z koszyka)
+
+| Plik | Zmiana |
+|---|---|
+| [workflow.md](.claude/instructions/workflow.md) (nowy) | 8 etapów ze skillami, dokumentami, sekcjami i bramkami; zasady spinające; ścieżki skrócone |
+| [workflow.md, etap 5](.claude/instructions/workflow.md) | **slot na przyszły skill implementacyjny** z kontraktem (wejście, przebieg, wyjście, granice) i sposobem podłączenia |
+| [specs.md](.claude/rules/specs.md) | nowe typy `-plan-weryfikacji.md` i `-status-ac.md`, test przynależności, ID kryteriów, statusy, `decision` a ADR |
+| [implementation-status](.claude/skills/evolving-specs/document-types/implementation-status/template.md) (nowy typ) | szablon, checklista i wpis w katalogu `evolving-specs` |
+| Szablony `evolving-specs` | specyfikacja bez statusu realizacji, plan weryfikacji bez wyników, jeden zapis każdej decyzji |
+| `scenario-test-run` | handoff wskazuje specyfikację i używa ID kryteriów; po przebiegu proponuje aktualizację statusu |
+| [definition-of-done.md](.claude/instructions/definition-of-done.md) | punkt o aktualizacji statusu kryteriów |
+| [CLAUDE.md](CLAUDE.md), [docs.md](.claude/instructions/docs.md), [commands.md](.claude/instructions/commands.md) | odnośnik do workflow, przyrostki nazw, poprawiona informacja, że testy w `tests/e2e/` istnieją |
+
+## Dokumenty koszyka (pierwsze zastosowanie)
+
+- [koszyk-status-ac.md](docs/specs/koszyk-status-ac.md) (nowy): status K1–K9, metoda, dowody i warunki testów.
+- [Specyfikacja](docs/specs/koszyk-specyfikacja.md) zawiera tylko stan docelowy. Z [dokumentu technicznego](docs/specs/koszyk-technical-design.md) usunąłem statusy.
+- **Korekta K1:** było „spełnione”, jest „niespełnione”. Limit działa, ale komunikat wspomina o Premium, wbrew zasadzie 6.
+- Przywróciłem dwie obserwacje, które zgubiłem przy usuwaniu handoffów: chwilowo pusty koszyk po zalogowaniu i przycisk „Zarejestruj się” widoczny dla zalogowanego.
+
+Sprawdziłem linki w głównych zmienionych dokumentach (brak zepsutych). W `workflow.md`, `specs.md` i typach dokumentów nie ma odniesień do koszyka. Testów aplikacji nie uruchamiałem.
+
+## Do Twojej decyzji przy zatwierdzaniu
+
+1. **Miejsce workflow:** instrukcja ładowana na żądanie, nie osobny skill.
+2. **Handoffy:** specyfikacja i dokument techniczny ich nie linkują. Status może, ale istotne obserwacje zapisuje u siebie.
+3. **Decyzje:** architektoniczne tylko jako ADR, produktowe w pliku pytań lub typie `decision`.
+
+## Osobne sugestie (niewykonane)
+
+- Limit 5 dla konta (zasada 1) nie ma własnego kryterium, bo K1 dotyczy tylko gościa. Proponuję dodać `K10`.
+- Lista skilli w tabeli katalogów w [CLAUDE.md](CLAUDE.md) nie wymienia `evolving-specs`.
+- Brakuje skryptu `test` w `package.json`.
+
+Zmiany możesz przejrzeć przez `git diff`; trzy nowe pozycje są jeszcze nieśledzone. Po zatwierdzeniu następnym krokiem jest plan weryfikacji.
+
+---
+
+_**User (2026-12-04 11:35:40Z)**_
+
+dopisz worflow i spec skill do claude.md
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:35:47Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\CLAUDE.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:35:48Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\CLAUDE.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:35:48Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\CLAUDE.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 11:35:51Z)**_
+
+Dopisałem skill `evolving-specs` i workflow do [CLAUDE.md](CLAUDE.md):
+
+| Miejsce w `CLAUDE.md` | Co dodałem |
+|---|---|
+| Struktura katalogów → `.claude/skills/` | `evolving-specs` na liście skilli |
+| Reguły per obszar | [specs.md](.claude/rules/specs.md) dla `docs/specs/**` |
+| Inne źródła | wiersz o specyfikacji produktu: skill [evolving-specs](.claude/skills/evolving-specs/SKILL.md) i [workflow.md](.claude/instructions/workflow.md) |
+
+Wiersz o workflow w tabeli „Instrukcje tematyczne” dodałem już przy porządkach.
+
+Zakaz czytania `docs/specs/` z własnej inicjatywy zostawiłem bez zmian. Nie robiłem commita.

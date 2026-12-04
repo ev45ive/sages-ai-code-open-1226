@@ -13,7 +13,7 @@ Status: [szkic / uzgodniona / do aktualizacji]
 
 ## Kryteria akceptacji
 
-[Sprawdzalne rezultaty, w tym przykłady istotnych sytuacji brzegowych.]
+[Sprawdzalne rezultaty stanu docelowego ze stałymi ID, w tym istotne sytuacje brzegowe. Bez informacji, czy są już spełnione.]
 
 ## Zależności i kwestie otwarte
 

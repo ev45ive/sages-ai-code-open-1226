@@ -32,4 +32,5 @@
 
 ## 6. Zamknięcie
 - Dopisz podsumowanie: wynik każdego kryterium akceptacji (spełnione / niespełnione / nie sprawdzono), otwarte pytania, błędy.
+- Jeśli run dotyczy specyfikacji z `docs/specs/`, zaproponuj aktualizację `<temat>-status-ac.md` ([specs.md](../../../rules/specs.md)). Nie zmieniaj specyfikacji w ramach testu.
 - Nie zmieniaj kodu aplikacji w trakcie testu. Poprawki to osobne zadanie.

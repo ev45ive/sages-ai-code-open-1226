@@ -17,7 +17,7 @@ Poza katalogiem skilla; konwencja nazewnicza wg istniejących plików.
 | `docs/analizy/` | Wyniki analizy projektu | `YYYY-MM-DD-<slug>.md` (w trakcie: `-draft.md`) |
 | `docs/notatki/` | Notatki robocze | `<temat>.md` |
 | `docs/prompts/` | Prompty | `<temat>.md` |
-| `docs/specs/` | Specyfikacje funkcji | `<temat>-specyfikacja.md` |
+| `docs/specs/` | Specyfikacje funkcji i dokumenty towarzyszące | `<temat>-specyfikacja.md`; pozostałe przyrostki: [specs.md](../rules/specs.md) |
 | `docs/ai-sessions/` | Zapisy sesji AI | `YYYY-MM-DD_HH-MM-SSZ-<slug>.md` |
 
 ## Zasady

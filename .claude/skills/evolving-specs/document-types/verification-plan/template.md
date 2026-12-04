@@ -8,10 +8,10 @@ Status i źródła: [uzupełnij]
 
 ## Scenariusze i sposób sprawdzenia
 
-| Scenariusz | Warunki | Oczekiwany wynik | Metoda |
-| --- | --- | --- | --- |
-| [nazwa] | [warunki] | [wynik] | [np. test / obserwacja] |
+| Kryterium (ID) | Scenariusz | Warunki i dane | Oczekiwany wynik | Metoda |
+| --- | --- | --- | --- | --- |
+| [ID] | [nazwa] | [warunki] | [wynik] | [np. test / obserwacja] |
 
-## Ograniczenia i wynik
+## Ograniczenia
 
-[Czego nie sprawdzono, wyniki i dowody — gdy są dostępne.]
+[Czego plan nie obejmuje i dlaczego. Wyniki i dowody trafiają do dokumentu stanu realizacji, jeśli istnieje.]

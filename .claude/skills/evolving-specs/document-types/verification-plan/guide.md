@@ -4,4 +4,4 @@ Powiąż scenariusze z wymaganiami i ryzykiem. Wybierz adekwatne poziomy sprawdz
 
 - [ ] Scenariusze obejmują istotny wynik oraz błędy i granice, gdy są potrzebne.
 - [ ] Metoda i warunki umożliwiają rozstrzygnięcie wyniku.
-- [ ] Wykonane i niewykonane czynności oraz ograniczenia są rozróżnione.
+- [ ] Ograniczenia planu są jawne; wyniki nie są w nim powielane, gdy istnieje dokument stanu realizacji.

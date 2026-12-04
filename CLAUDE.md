@@ -54,7 +54,7 @@ Alias importów: `@/*` → katalog główny ([tsconfig.json](tsconfig.json)).
 | [prisma/](prisma) | `schema.prisma`, `seed.ts` |
 | [scripts/](scripts) | `dev.mjs`, `workshop-setup.mjs` |
 | [docs/](docs) | Dokumentacja (patrz niżej) |
-| [.claude/skills/](.claude/skills) | Skille projektu: `project-analysis`, `project-docs`, `scenario-test-run` |
+| [.claude/skills/](.claude/skills) | Skille projektu: `evolving-specs`, `project-analysis`, `project-docs`, `scenario-test-run` |
 | [.claude/rules/](.claude/rules) | Reguły ładowane warunkowo (patrz niżej) |
 
 ### Konwencje nazewnicze (wg stanu repo)
@@ -98,6 +98,7 @@ Nie ładuj z góry. Czytaj plik **dopiero, gdy zachodzi warunek**.
 
 | Warunek | Czytaj |
 |---------|--------|
+| Prowadzisz funkcję lub zmianę przez etapy (specyfikacja → implementacja → weryfikacja → regresja) | [workflow.md](.claude/instructions/workflow.md) |
 | Uruchamiasz komendę: build, lint, typecheck, seed, dev, testy | [commands.md](.claude/instructions/commands.md) |
 | Kończysz zadanie ze zmianą kodu | [definition-of-done.md](.claude/instructions/definition-of-done.md) |
 | Commit, gałąź, push, PR | [git.md](.claude/instructions/git.md) |
@@ -112,6 +113,7 @@ Nie ładuj z góry. Czytaj plik **dopiero, gdy zachodzi warunek**.
 | [backend.md](.claude/rules/backend.md) | `lib/**`, `app/api/**`, `proxy.ts` |
 | [database.md](.claude/rules/database.md) | `prisma/**` |
 | [e2e.md](.claude/rules/e2e.md) | `tests/**`, `playwright.config.ts` |
+| [specs.md](.claude/rules/specs.md) | `docs/specs/**` |
 
 Nowy obszar = nowy plik `.claude/rules/<obszar>.md` z frontmatter `paths:` + wiersz w tabeli. Nowy temat na żądanie = nowy plik w `.claude/instructions/` + wiersz w tabeli wyżej.
 
@@ -120,6 +122,7 @@ Nowy obszar = nowy plik `.claude/rules/<obszar>.md` z frontmatter `paths:` + wie
 | Warunek | Czytaj |
 |---------|--------|
 | Instalacja / uruchomienie lokalne | [README.md](README.md) |
+| Specyfikacja produktu: zachowanie, reguły, kryteria akceptacji, pytania, projekt techniczny, plan weryfikacji, stan realizacji | skill `evolving-specs` ([SKILL.md](.claude/skills/evolving-specs/SKILL.md)); etapy: [workflow.md](.claude/instructions/workflow.md) |
 | Dokumentowanie zmiany (create/update/audit) | skill `project-docs` ([SKILL.md](.claude/skills/project-docs/SKILL.md)) |
 | Analiza legacy / mapa terenu | skill `project-analysis` ([SKILL.md](.claude/skills/project-analysis/SKILL.md)) |
 | Semi-manualny test scenariusza w przeglądarce, handoff testowy | skill `scenario-test-run` ([SKILL.md](.claude/skills/scenario-test-run/SKILL.md)); handoffy w `docs/testy/handoffs/` (katalog roboczy, tworzony przez skill) |
