@@ -59,6 +59,8 @@ export async function integrate({ run, k, layers, verdict }) {
   if (verdict.output?.result !== 'PASS') throw new Error(`Verifier verdict is not PASS for ${k}`)
   if (git(['status', '--porcelain'], cwd)) throw new Error('Integration worktree is not clean')
 
+  // Roll back to this exact commit on failure; HEAD~1 is wrong when no merge commit was made.
+  const preMerge = git(['rev-parse', 'HEAD'], cwd)
   const merge = exec(
     `git merge --no-ff --no-edit -m "Merge ${k} into ${manifest.intBranch}" ${sliceBranch}`,
     { cwd }
@@ -68,12 +70,16 @@ export async function integrate({ run, k, layers, verdict }) {
     logEvent(run, { event: 'integrate', k, ok: false, reason: 'merge-conflict' })
     return { ok: false, k, reason: 'merge conflict', detail: merge.tail }
   }
+  if (git(['rev-parse', 'HEAD'], cwd) === preMerge) {
+    logEvent(run, { event: 'integrate', k, ok: false, reason: 'nothing-to-merge' })
+    return { ok: false, k, reason: `nothing to merge from ${sliceBranch}` }
+  }
   const sync = exec(`node scripts/factory/db-sync.mjs .`, { cwd })
   const gate = sync.ok
-    ? await runGate({ run, wt: manifest.intWt, k, layers, base: 'HEAD~1', attempt: 'int' })
+    ? await runGate({ run, wt: manifest.intWt, k, layers, base: preMerge, attempt: 'int' })
     : null
   if (!gate?.ok) {
-    git(['reset', '-q', '--hard', 'HEAD~1'], cwd)
+    git(['reset', '-q', '--hard', preMerge], cwd)
     exec(`node scripts/factory/db-sync.mjs .`, { cwd })
     logEvent(run, { event: 'integrate', k, ok: false, reason: 'gate' })
     return {
