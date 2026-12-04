@@ -36,7 +36,7 @@ Reguły obszarów z `.claude/rules/` ładują się wg ścieżek edytowanych plik
 
 ## Etap 5: slot na skill implementacyjny
 
-**Skill: brak (miejsce na przyszły).** Do tego czasu implementację prowadzi agent wg reguł obszarów.
+**Skill: jeszcze niepodłączony.** Istnieje szkic [implementation](../skills/implementation/SKILL.md), do podłączenia po pilotażu. Do tego czasu implementację prowadzi agent wg reguł obszarów, a ze szkicu korzysta na prośbę użytkownika.
 
 Kontrakt, który ma spełniać skill (i obecna praca ręczna):
 

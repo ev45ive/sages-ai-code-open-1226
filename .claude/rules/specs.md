@@ -14,6 +14,7 @@ Główne narzędzie do pracy z tym katalogiem: skill [evolving-specs](../skills/
 - **Pytania i założenia** trafiają do osobnego pliku (`<temat>-otwarte-pytania.md`, typ `open-questions`). Specyfikacja zawiera odnośnik do tego pliku.
 - **Plan weryfikacji** (`<temat>-plan-weryfikacji.md`, typ `verification-plan`) opisuje, jak sprawdzić kryteria. Bez wyników.
 - **Stan realizacji** (`<temat>-status-ac.md`, typ `implementation-status`) mówi, które kryteria są dziś spełnione i na jakiej podstawie.
+- **Dziennik implementacji** (`<temat>-dziennik-implementacji.md`, skill [implementation](../skills/implementation/SKILL.md), [szablon](../skills/implementation/assets/journal-template.md)) zapisuje plastry, przebieg i dowody z etapu 5. Bez statusów kryteriów.
 
 Etapy, w których powstają te dokumenty: [workflow.md](../instructions/workflow.md).
 
@@ -40,6 +41,6 @@ Fakt ze źródłem (plik, komenda) odróżnij od `Założenie:` i od otwartego p
 ## Odpowiedzialność
 
 - Specyfikację produktową prowadzi osoba decydująca o zachowaniu (produkt/biznes).
-- Dokument techniczny, plan weryfikacji i stan realizacji prowadzi zespół deweloperski.
+- Dokument techniczny, plan weryfikacji, dziennik implementacji i stan realizacji prowadzi zespół deweloperski.
 
 TODO: konwencja nazw i statusów dla dokumentów technicznych.
