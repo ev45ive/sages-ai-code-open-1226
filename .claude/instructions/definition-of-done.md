@@ -2,7 +2,7 @@
 
 Przed zakończeniem zadania ze zmianą kodu:
 
-1. `npm run lint` — bez błędów.
+1. `npm run lint` — bez błędów; uruchamiany ręcznie po zakończeniu zmian, przed testami.
 2. `npm run typecheck` — bez błędów.
 3. `npm run format:check` — bez błędów.
 4. Test E2E (Playwright) zmienionego przepływu — gdy istnieją testy dla danego obszaru.
@@ -10,4 +10,4 @@ Przed zakończeniem zadania ze zmianą kodu:
 6. Gdy zmiana realizuje kryteria ze specyfikacji wskazanej przez użytkownika: zaktualizowany `<temat>-status-ac.md` (patrz [workflow.md](workflow.md)).
 7. Raport: co zrobiono, co zweryfikowano (komenda + wynik), czego nie zweryfikowano.
 
-Punkty 1–3 wymusza hook `Stop`, który też przypomina o dokumentacji. Komendy: [commands.md](commands.md).
+Punkty 2–3 wymusza hook `Stop`, który też przypomina o dokumentacji. Komendy: [commands.md](commands.md).

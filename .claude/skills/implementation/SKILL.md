@@ -18,10 +18,20 @@ Skill przyjmuje opcjonalny parametr `tryb=<wartość>` w argumentach, np. `/impl
 | Wartość | Zatrzymanie na akceptację |
 |---|---|
 | `plaster` (domyślny) | po każdym plastrze |
-| `krok` | po każdym kroku pętli |
+| `krok` (alias `tdd`) | po każdym kroku pętli |
 | `zakres` | po całym zakresie |
 
 Nie pytaj o tryb: bez parametru przyjmij `plaster` i powiedz to przy liście plastrów. Użytkownik może zmienić tryb w trakcie; zapisz zmianę w dzienniku. Akceptacja listy plastrów i warunki stopu obowiązują w każdym trybie.
+
+### Pytania w trybie interaktywnym
+
+W trybach `plaster` i `krok`/`tdd` zadawaj pytania i proś o akceptację narzędziem pytań (`AskUserQuestion` w Claude, `ask_user` w Copilot), a nie samym tekstem na końcu odpowiedzi. Dotyczy to listy plastrów, bramek i warunków stopu.
+
+- Najpierw opisz w czacie dokładnie, czego dotyczy decyzja, prostym językiem: co było lub ma być, przykład z liczbami (stan przed, działanie, oczekiwany wynik), RED, GREEN, pozostałe sprawdzenia i czego to nie załatwia. Pomiń to, czego na danym etapie jeszcze nie ma.
+- Potem zadaj pytanie narzędziem pytań w tej samej rozmowie. Nie przenoś wyjaśnień ani pytań do plików: ani do dziennika, ani do komentarzy w kodzie.
+- W dzienniku możesz przed pytaniem dodać wstępny, niekompletny wpis kroku z dopiskiem „czeka na decyzję”. Po odpowiedzi uzupełnij go o decyzję i datę.
+- Podaj konkretne opcje ze skutkami, rekomendowaną jako pierwszą.
+- Brak odpowiedzi to nie zgoda.
 
 ## Wejście
 
@@ -73,6 +83,8 @@ Jeden plaster to jedno kryterium (lub jeden jego przypadek, gdy jest duże).
 | 3. GREEN | najmniejsza zmiana, która spełnia test | komenda i wynik, zmienione pliki |
 | 4. REFACTOR | porządkuj tylko kod tego plastra, przy zielonych testach; resztę zgłoś jako sugestie | wynik testów po zmianie |
 | 5. Bramka | testy obszaru, `npm run lint`, `npm run typecheck` bez nowych błędów względem wyniku bazowego; streść diff | porównanie z bazą i decyzja użytkownika wg trybu |
+
+Linter nie działa po każdej edycji. W każdym kroku, który zmienia pliki, najpierw dokończ zmiany, potem uruchom `npm run lint`, a dopiero potem testy.
 
 RED ma znaczenie tylko wtedy, gdy test pada z powodu brakującego zachowania. Błąd importu, konfiguracji albo literówka to nie RED.
 

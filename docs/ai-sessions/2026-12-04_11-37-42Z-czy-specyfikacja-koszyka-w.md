@@ -5053,3 +5053,1452 @@ index 7791314..cda5a09 100644
      "@prisma/engines@7.8.0": true,
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:17:39Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Create branch and commit the test setup without cart files
+
+```bash
+git switch -c chore/integration-tests-setup && git add package.json package-lock.json vitest.config.mts tests/integration CLAUDE.md .claude/instructions/commands.md .claude/rules/e2e.md .claude/skills/implementation/SKILL.md .claude/skills/implementation/assets/journal-template.md docs/specs/testy-integracyjne-dziennik-implementacji.md && git commit -q -F - <<'EOF'
+Add Vitest integration test setup
+
+Run integration tests against a temporary SQLite database.
+Let the implementation skill take a mode parameter, compare lint and
+type errors with the baseline, and keep tooling setup in its own journal.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -2; git show --stat --format= HEAD; git status --short
+```
+
+```text
+The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). The user provided the following reason for the rejection:  juz zrobilem commit za ciebie na main, idz dalej
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:17:42Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check the commit made by the user and remaining changes
+
+`git branch --show-current; git log --oneline -3; git show --stat --format= HEAD; git status --short`
+
+```text
+main
+d4cceba Konfiguracja testów i skill
+c5f84a4 Pilotaż nowego skilla
+bddccdc aktualizacja specyfikacji koszyka wg. odpowiedzi Product Ownera
+ .claude/instructions/commands.md                   |    5 +-
+ .claude/rules/e2e.md                               |    2 +-
+ .claude/skills/implementation/SKILL.md             |   24 +-
+ .../implementation/assets/journal-template.md      |    2 +-
+ CLAUDE.md                                          |    1 +
+ ...6-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md | 1585 ++++++++++++++++++++
+ package-lock.json                                  |  863 ++++++++++-
+ package.json                                       |    6 +-
+ tests/integration/database.test.ts                 |    9 +
+ tests/integration/global-setup.ts                  |   26 +
+ tests/integration/setup-env.ts                     |    4 +
+ vitest.config.mts                                  |   17 +
+ 12 files changed, 2527 insertions(+), 17 deletions(-)
+ M docs/ai-sessions/2026-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md
+?? docs/specs/koszyk-dziennik-implementacji.md
+?? docs/specs/testy-integracyjne-dziennik-implementacji.md
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:17:48Z)**_
+
+Commit `d4cceba` na `main` widzę, niczego nie powtarzam. Zaczynam pilotaż od plastra 1: testy charakteryzujące łączenie koszyka, bez zmian w kodzie aplikacji.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:18:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```typescript
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { mergeGuestCart } from '@/lib/actions/cart'
+import { db } from '@/lib/db'
+
+const USER_ID = 'merge-user'
+const CATEGORY_ID = 'merge-category'
+const PRODUCT_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']
+
+vi.mock('@/lib/session', () => ({ getSessionUser: async () => ({ id: 'merge-user' }) }))
+vi.mock('next/cache', () => ({ revalidatePath: () => undefined }))
+
+async function givenAccountCart(items: Record<string, number>) {
+  for (const [productId, quantity] of Object.entries(items)) {
+    await db.cartItem.create({ data: { userId: USER_ID, productId, quantity } })
+  }
+}
+
+async function accountCart() {
+  const rows = await db.cartItem.findMany({ where: { userId: USER_ID } })
+  return Object.fromEntries(rows.map((row) => [row.productId, row.quantity]))
+}
+
+describe('mergeGuestCart', () => {
+  beforeAll(async () => {
+    await db.user.create({
+      data: { id: USER_ID, email: 'merge@example.test', name: 'Merge', passwordHash: 'unused' },
+    })
+    await db.category.create({ data: { id: CATEGORY_ID, name: 'Merge', slug: 'merge' } })
+    for (const id of PRODUCT_IDS) {
+      await db.product.create({
+        data: { id, name: id, slug: id, price: 100, stock: 20, categoryId: CATEGORY_ID },
+      })
+    }
+  })
+
+  beforeEach(async () => {
+    await db.cartItem.deleteMany()
+  })
+
+  // The database is shared between test files, so leave it empty
+  afterAll(async () => {
+    await db.cartItem.deleteMany()
+    await db.product.deleteMany()
+    await db.category.deleteMany()
+    await db.user.deleteMany()
+    await db.$disconnect()
+  })
+
+  test.each([
+    { account: 4, guest: 2 },
+    { account: 2, guest: 4 },
+  ])('K5: keeps the larger quantity (account $account, guest $guest)', async (quantities) => {
+    await givenAccountCart({ p1: quantities.account })
+
+    await mergeGuestCart([{ productId: 'p1', quantity: quantities.guest }])
+
+    await expect(accountCart()).resolves.toEqual({ p1: 4 })
+  })
+
+  test('K2: moves a new guest item with its quantity when below the limit', async () => {
+    await givenAccountCart({ p1: 1, p2: 1, p3: 1, p4: 1 })
+
+    await mergeGuestCart([{ productId: 'p5', quantity: 3 }])
+
+    await expect(accountCart()).resolves.toEqual({ p1: 1, p2: 1, p3: 1, p4: 1, p5: 3 })
+  })
+
+  test('K6: skips a new guest item above the limit without an error', async () => {
+    await givenAccountCart({ p1: 1, p2: 1, p3: 1, p4: 1, p5: 1 })
+
+    const result = await mergeGuestCart([{ productId: 'p6', quantity: 2 }])
+
+    expect(result).toEqual({ success: true })
+    await expect(accountCart()).resolves.toEqual({ p1: 1, p2: 1, p3: 1, p4: 1, p5: 1 })
+  })
+})
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:18:23Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Format new test, then run tests, type check and lint
+
+```text
+tests/integration/merge-guest-cart.test.ts 138ms (unchanged)
+
+> shopeasy-devs@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  14:18:04
+   Duration  5.76s (transform 86ms, setup 50ms, import 248ms, tests 593ms, environment 0ms)
+
+test exit: 0
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck exit: 0
+C:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\tracker.js
+   42:74  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+  124:37  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts
+  25:11  error  React Hook "use" is called in function "page" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"         react-hooks/rules-of-hooks
+  28:11  error  React Hook "use" is called in function "header" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"       react-hooks/rules-of-hooks
+  31:11  error  React Hook "use" is called in function "loginPage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"    react-hooks/rules-of-hooks
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 6 problems (4 errors, 2 warnings)
+
+ M docs/ai-sessions/2026-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md
+?? docs/specs/koszyk-dziennik-implementacji.md
+?? docs/specs/testy-integracyjne-dziennik-implementacji.md
+?? tests/integration/merge-guest-cart.test.ts
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:18:28Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:18:28Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:18:34Z)**_
+
+## Pilotaż, plaster 1 gotowy: testy charakteryzujące
+
+[merge-guest-cart.test.ts](tests/integration/merge-guest-cart.test.ts) opisuje to, co w łączeniu koszyka działa i ma zostać bez zmian.
+
+| Test | Przykład |
+|---|---|
+| K5: większa ilość (dwa warianty) | konto 4 i gość 2 → 4; konto 2 i gość 4 → 4 |
+| K2: nowa pozycja poniżej limitu | 4 pozycje na koncie i nowa ×3 → przeniesiona ×3 |
+| K6: nowa pozycja ponad limit | 5 pozycji na koncie i nowa → pominięta, bez błędu |
+
+**Wyniki:** `npm test` przechodzi (5/5), typecheck przechodzi, lint bez nowych błędów. Kodu aplikacji nie zmieniałem. Te testy nie sprawdzają usuwania pozycji z koszyka gościa ani zasad 8 i 9, więc nie zmieniam statusów w `status-ac`.
+
+## Następny: plaster 2 (B2)
+
+- **Przykład:** na koncie 5 pozycji, w tym P1 ×2; gość ma `[nowa P6, P1 ×4]`.
+- **Oczekiwane:** P1 ×4, P6 nie dodana.
+- **RED:** według kodu P1 zostanie ×2, bo `break` przerywa pętlę.
+- **GREEN:** `break` → `continue` w [cart.ts:112](lib/actions/cart.ts#L112).
+
+## Stan repo
+
+- [testy-integracyjne-dziennik-implementacji.md](docs/specs/testy-integracyjne-dziennik-implementacji.md) nie wszedł do Twojego commita i jest nieśledzony. Możesz go dołączyć do następnego commita konfiguracji.
+- Niezacommitowane są też dziennik koszyka i nowy test.
+- Hook końcowy nadal będzie zgłaszał 4 stare błędy lint w [fixtures.ts](tests/e2e/fixtures.ts). Naprawię je jako osobne zadanie, jeśli się zgodzisz.
+
+**Akceptujesz plaster 1 i mam przejść do plastra 2?**
+
+---
+
+_**User (2026-12-04 13:18:43Z)**_
+
+Stop hook feedback:
+npm run lint failed:
+
+c:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts
+  25:11  error  React Hook "use" is called in function "page" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"         react-hooks/rules-of-hooks
+  28:11  error  React Hook "use" is called in function "header" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"       react-hooks/rules-of-hooks
+  31:11  error  React Hook "use" is called in function "loginPage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"    react-hooks/rules-of-hooks
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 4 problems (4 errors, 0 warnings)
+
+
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:18:45Z)**_
+
+Hook zgłasza te same 4 błędy lint w [fixtures.ts](tests/e2e/fixtures.ts). Były przed pilotażem i nie pochodzą z nowego testu. Nie zmieniam tego pliku bez Twojej zgody, więc punkt „lint bez błędów” pozostaje niespełniony.
+
+Czekam na dwie odpowiedzi:
+1. **Plaster 2:** czy akceptujesz plaster 1 i mam napisać test RED dla B2, a potem poprawić `break`?
+2. **Lint:** czy naprawić `fixtures.ts` jako osobne zadanie? Bez tego hook będzie zgłaszał błąd przy kolejnych zakończeniach pracy ze zmianami w kodzie.
+
+---
+
+_**User (2026-12-04 13:24:06Z)**_
+
+usuń linter z hooka after, róbmy go na koniec zmian przed uruchamianiem testów
+przy skillu zadawaj pytania userowi używając ask tool jeśłi w trybie interkatywnym (plaster/tdd)
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:10Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/settings.json`
+
+```text
+1	{
+2	  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+3	  "permissions": {
+4	    "deny": [
+5	      "Read(./docs/ai-sessions/**)",
+6	      "Read(./.env)",
+7	      "Read(./.env.local)",
+8	      "Read(./.env.*.local)",
+9	      "Read(./workshop.db)",
+10	      "Bash(git push --force:*)",
+11	      "PowerShell(git push --force:*)"
+12	    ],
+13	    "ask": [
+14	      "Bash(npm install:*)",
+15	      "Bash(npm run seed:*)",
+16	      "Bash(npm run workshop:setup:*)",
+17	      "Bash(npx prisma:*)",
+18	      "Bash(git commit:*)",
+19	      "Bash(git push:*)",
+20	      "PowerShell(npm install:*)",
+21	      "PowerShell(npm run seed:*)",
+22	      "PowerShell(npm run workshop:setup:*)",
+23	      "PowerShell(npx prisma:*)",
+24	      "PowerShell(git commit:*)",
+25	      "PowerShell(git push:*)"
+26	    ],
+27	    "allow": []
+28	  },
+29	  "hooks": {
+30	    "PostToolUse": [
+31	      {
+32	        "matcher": "Edit|Write|MultiEdit",
+33	        "hooks": [
+34	          {
+35	            "type": "command",
+36	            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/format-file.mjs\"",
+37	            "timeout": 60
+38	          }
+39	        ]
+40	      }
+41	    ],
+42	    "Stop": [
+43	      {
+44	        "hooks": [
+45	          {
+46	            "type": "command",
+47	            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/verify-done.mjs\"",
+48	            "timeout": 180
+49	          }
+50	        ]
+51	      }
+52	    ]
+53	  }
+54	}
+55
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:13Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ pattern `.claude/hooks/*`
+
+```text
+.claude\hooks\verify-done.mjs
+.claude\hooks\format-file.mjs
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:14Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/hooks/format-file.mjs`
+
+```text
+1	// PostToolUse hook: format and lint the file the agent has just edited.
+2	import { spawnSync } from 'node:child_process'
+3	import { existsSync, readFileSync } from 'node:fs'
+4	import path from 'node:path'
+5	import { fileURLToPath } from 'node:url'
+6	
+7	const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+8	
+9	function readInput() {
+10	  try {
+11	    return JSON.parse(readFileSync(0, 'utf8'))
+12	  } catch {
+13	    return {}
+14	  }
+15	}
+16	
+17	const input = readInput()
+18	
+19	// console.log('format-file', JSON.stringify(input))
+20	
+21	// Claude Code and Copilot use different payload shapes.
+22	let args = input.tool_input ?? input.toolArgs ?? {}
+23	if (typeof args === 'string') {
+24	  try {
+25	    args = JSON.parse(args)
+26	  } catch {
+27	    args = {}
+28	  }
+29	}
+30	const target = args.file_path ?? args.filePath ?? args.path
+31	if (typeof target !== 'string') process.exit(0)
+32	
+33	const file = path.resolve(root, target)
+34	const relative = path.relative(root, file)
+35	const outside = relative.startsWith('..') || path.isAbsolute(relative)
+36	const forbidden = relative.split(path.sep).join('/').startsWith('docs/')
+37	const isCode = /\.(?:tsx?|html|css)$/.test(relative)
+38	if (outside || forbidden || !isCode || !existsSync(file)) process.exit(0)
+39	
+40	const run = (bin, binArgs) =>
+41	  spawnSync(process.execPath, [path.join(root, 'node_modules', bin), ...binArgs], {
+42	    cwd: root,
+43	    encoding: 'utf8',
+44	  })
+45	
+46	const results = [run('prettier/bin/prettier.cjs', ['--write', '--ignore-unknown', relative])]
+47	if (/\.(?:[cm]?[jt]s|[jt]sx)$/.test(relative)) {
+48	  results.push(run('eslint/bin/eslint.js', ['--fix', '--quiet', '--no-warn-ignored', relative]))
+49	}
+50	
+51	const failed = results.filter((result) => result.status !== 0)
+52	if (failed.length > 0) {
+53	  process.stderr.write(failed.map((result) => `${result.stdout}${result.stderr}`).join('\n'))
+54	  process.exit(2) // Feeds the errors back to the agent.
+55	}
+56
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:14Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/hooks/verify-done.mjs`
+
+```text
+1	// Stop hook: enforce the automatable part of the Definition of Done.
+2	import { spawnSync } from 'node:child_process'
+3	import { createHash } from 'node:crypto'
+4	import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+5	import path from 'node:path'
+6	import { fileURLToPath } from 'node:url'
+7	
+8	const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+9	
+10	function readInput() {
+11	  try {
+12	    return JSON.parse(readFileSync(0, 'utf8'))
+13	  } catch {
+14	    return {}
+15	  }
+16	}
+17	
+18	const input = readInput()
+19	
+20	const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout ?? ''
+21	const scope = ['--', '.', ':(exclude)docs/ai-sessions']
+22	const changed = [
+23	  ...git(['diff', '--name-only', 'HEAD', ...scope]).split('\n'),
+24	  ...git(['ls-files', '--others', '--exclude-standard', ...scope]).split('\n'),
+25	].filter(Boolean)
+26	
+27	const codeFiles = changed.filter((file) => /\.(?:tsx?|html|css)$/.test(file)).sort()
+28	if (codeFiles.length === 0) process.exit(0)
+29	
+30	// Skip when the code is identical to the last successfully verified state.
+31	const hash = createHash('sha256')
+32	for (const name of codeFiles) {
+33	  const file = path.join(root, name)
+34	  hash.update(name).update(existsSync(file) ? readFileSync(file) : 'deleted')
+35	}
+36	const fingerprint = hash.digest('hex')
+37	const cacheDir = path.join(root, 'node_modules/.cache')
+38	const cacheFile = path.join(cacheDir, 'verify-done.hash')
+39	if (existsSync(cacheFile) && readFileSync(cacheFile, 'utf8') === fingerprint) process.exit(0)
+40	
+41	const existing = codeFiles.filter((name) => existsSync(path.join(root, name)))
+42	const checks = [
+43	  ['npm run lint', 'eslint/bin/eslint.js', ['--quiet']],
+44	  ['npm run typecheck', 'typescript/bin/tsc', ['--noEmit']],
+45	  ...(existing.length > 0
+46	    ? [['prettier --check', 'prettier/bin/prettier.cjs', ['--check', ...existing]]]
+47	    : []),
+48	]
+49	
+50	const failures = checks.flatMap(([label, bin, args]) => {
+51	  const result = spawnSync(process.execPath, [path.join(root, 'node_modules', bin), ...args], {
+52	    cwd: root,
+53	    encoding: 'utf8',
+54	  })
+55	  if (result.status === 0) return []
+56	  return [`${label} failed:\n${`${result.stdout}${result.stderr}`.slice(-4000)}`]
+57	})
+58	
+59	if (failures.length > 0) {
+60	  const reason = failures.join('\n\n')
+61	  // Block only once per stop chain to avoid endless loops.
+62	  const alreadyBlocked = input.stop_hook_active === true
+63	  console.log(
+64	    JSON.stringify(alreadyBlocked ? { systemMessage: reason } : { decision: 'block', reason })
+65	  )
+66	  process.exit(0)
+67	}
+68	
+69	mkdirSync(cacheDir, { recursive: true })
+70	writeFileSync(cacheFile, fingerprint)
+71	
+72	const docTriggers = /^(?:app\/api\/|lib\/actions\/)/
+73	const docsTouched = changed.some((file) => /^(?:docs\/|README\.md|CONTRIBUTING\.md)/.test(file))
+74	if (!docsTouched && codeFiles.some((file) => docTriggers.test(file))) {
+75	  console.log(
+76	    JSON.stringify({
+77	      systemMessage:
+78	        'Sprawdź, czy dokumentacja wymaga aktualizacji (.claude/skills/project-docs/references/doc-catalog.md).',
+79	    })
+80	  )
+81	}
+82
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:35Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\hooks\format-file.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:36Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\hooks\format-file.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:36Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\commands.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:36Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:24:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:26:40Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Usunąłem ESLint z hooka po edycji (PostToolUse). Hook końcowy (Stop, verify-done.mjs) nadal uruchamia lint i blokuje na 4 starych błędach w tests/e2e/fixtures.ts. Co z nim?**
+
+Options:
+- **Usuń lint też ze Stop (Recommended)** - Stop sprawdza typecheck i Prettier; lint uruchamiany ręcznie przed testami wg skilla. Nic go wtedy nie wymusza automatycznie.
+- **Zostaw w Stop, napraw błędy** - Lint dalej wymuszany na końcu; naprawiam fixtures.ts jako osobne zadanie.
+- **Zostaw bez zmian** - Hook będzie dalej zgłaszał 4 stare błędy.
+
+**Pilotaż koszyka: plaster 1 (4 testy charakteryzujące łączenie, npm test 5/5, kod aplikacji bez zmian). Akceptujesz i przechodzimy do plastra 2: test RED dla B2 i zmiana break na continue w lib/actions/cart.ts?**
+
+Options:
+- **Akceptuję, rób plaster 2** - Piszę test RED, poprawiam break i zatrzymuję się na bramce.
+- **Najpierw poprawki** - Opisz, co zmienić w plastrze 1.
+- **Stop** - Kończymy pilotaż na tym etapie.
+
+
+**Answer:** Usuń lint też ze Stop (Recommended), Akceptuję, rób plaster 2
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:26:48Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\hooks\verify-done.mjs has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:26:49Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\commands.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:26:49Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\definition-of-done.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:26:49Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\instructions\definition-of-done.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:26:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:04Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Run lint, then tests expecting the new B2 test to fail
+
+```text
+Exit code 1
+C:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\tracker.js
+   42:74  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+  124:37  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts
+  25:11  error  React Hook "use" is called in function "page" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"         react-hooks/rules-of-hooks
+  28:11  error  React Hook "use" is called in function "header" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"       react-hooks/rules-of-hooks
+  31:11  error  React Hook "use" is called in function "loginPage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"    react-hooks/rules-of-hooks
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 6 problems (4 errors, 2 warnings)
+
+lint exit: 1
+
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+ ❯ tests/integration/merge-guest-cart.test.ts (5 tests | 1 failed) 461ms
+     × K5: updates an account item listed after a skipped one 59ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/merge-guest-cart.test.ts > mergeGuestCart > K5: updates an account item listed after a skipped one
+AssertionError: expected { p1: 2, p2: 1, p3: 1, p4: 1, p5: 1 } to deeply equal { p1: 4, p2: 1, p3: 1, p4: 1, p5: 1 }
+
+- Expected
++ Received
+
+  {
+-   "p1": 4,
++   "p1": 2,
+    "p2": 1,
+    "p3": 1,
+    "p4": 1,
+    "p5": 1,
+  }
+
+ ❯ tests/integration/merge-guest-cart.test.ts:76:32
+     74|     ])
+     75|
+     76|     await expect(accountCart()).resolves.toEqual({ p1: 4, p2: 1, p3: 1…
+       |                                ^
+     77|   })
+     78|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 5 passed (6)
+   Start at  14:26:59
+   Duration  4.97s (transform 74ms, setup 47ms, import 218ms, tests 583ms, environment 0ms)
+
+test exit: 1
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:05Z)**_
+
+RED jest właściwy: P1 zostaje ×2 zamiast ×4, a pozostałe testy przechodzą. Poprawiam `break`.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:09Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:39Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Run lint, tests, type check, format check and cart login E2E
+
+```text
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 6 problems (4 errors, 2 warnings)
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  14:27:16
+   Duration  3.88s (transform 48ms, setup 32ms, import 153ms, tests 431ms, environment 0ms)
+
+test exit: 0
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck exit: 0
+Checking formatting...
+All matched files use Prettier code style!
+
+Running 1 test using 1 worker
+
+(node:71916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\guest-cart-login.spec.ts:4:1 › guest adds product to cart, logs in and sees the product in cart (8.2s)
+
+  1 passed (11.2s)
+e2e exit: 0
+ M .claude/hooks/format-file.mjs
+ M .claude/hooks/verify-done.mjs
+ M .claude/instructions/commands.md
+ M .claude/instructions/definition-of-done.md
+ M .claude/skills/implementation/SKILL.md
+ M docs/ai-sessions/2026-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md
+ M lib/actions/cart.ts
+?? docs/specs/koszyk-dziennik-implementacji.md
+?? docs/specs/testy-integracyjne-dziennik-implementacji.md
+?? tests/integration/merge-guest-cart.test.ts
+warning: in the working copy of '.claude/instructions/commands.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of '.claude/instructions/definition-of-done.md', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md', CRLF will be replaced by LF the next time Git touches it
+ .claude/hooks/format-file.mjs                      |  13 +-
+ .claude/hooks/verify-done.mjs                      |   1 -
+ .claude/instructions/commands.md                   |   2 +-
+ .claude/instructions/definition-of-done.md         |   4 +-
+ .claude/skills/implementation/SKILL.md             |  12 +-
+ ...6-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md | 713 +++++++++++++++++++++
+ lib/actions/cart.ts                                |   2 +-
+ 7 files changed, 732 insertions(+), 15 deletions(-)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:50Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:27:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:30:27Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Plaster 2 (B2): test RED pokazał p1=2 zamiast 4; po zmianie break na continue w lib/actions/cart.ts npm test 6/6, typecheck i E2E guest-cart-login przechodzą, lint ma tylko stare błędy. Jak dalej?**
+
+Options:
+- **Akceptuj + etap 6 (Recommended)** - Zamykam plaster, aktualizuję opis B2 w technical design i status-ac: K5 jako niespełnione, bo zasady 8 i 9 nie są zaimplementowane.
+- **Akceptuj + K16 i K17** - Rozszerzamy zakres o przycinanie ilości i stan 0 przy łączeniu; najpierw pokażę listę plastrów. Dokumenty po nich.
+- **Akceptuj i zakończ** - Zamykam plaster i daję raport; dokumenty koszyka zostają nieaktualne co do B2.
+- **Najpierw poprawki** - Opisz, co zmienić w plastrze 2.
+
+
+**Answer:** Zadaj mi to samo pytanie ale jaśniej, bardziej opisowo - co testujemy, co red, co green co jeszcze ". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:30:36Z)**_
+
+<think><details><summary>Thought Process</summary>
+Bramka plastra 2 jest zamknięta: naprawiłem B2 (break → continue w cart.ts), test przechodzi 6/6, ale przycinanie ilości i stan magazynowy (K16, K17) pozostają, więc K5 nie jest jeszcze spełnione.
+
+</details></think>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:32:01Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**CO TESTUJEMY: łączenie koszyka po zalogowaniu. Konto ma 5 produktów (w tym P1 ×2), gość ma nowy P6 ×1, a po nim P1 ×4. Powinno wyjść: P1 ×4, P6 pominięty.
+RED: przed poprawką P1 zostawało ×2, bo `break` kończył pętlę na P6.
+GREEN: po zmianie na `continue` w lib/actions/cart.ts testy 6/6.
+POZA TESTEM: typecheck i E2E logowania z koszykiem przechodzą, lint ma tylko stare błędy.
+CO ZOSTAJE: przycinanie ilości (K16) i produkt ze stanem 0 (K17) nie są zrobione; opis B2 w technical design jest już nieaktualny.
+Czy akceptujesz poprawkę i co robimy dalej?**
+
+Options:
+- **Akceptuj, zaktualizuj docs (Recommended)** - Kończymy pilotaż na B2. Poprawiam opis B2 w technical design, a w status-ac zapisuję: K5 niespełnione (B2 naprawione, brakuje K16 i K17). Na koniec raport i wnioski o skillu. Bez commita.
+- **Akceptuj, rób K16 i K17** - Kontynuujemy pętlę RED/GREEN dla przycinania ilości i stanu 0. Najpierw pokażę listę plastrów do akceptacji; dokumenty zaktualizuję po nich.
+- **Akceptuj, nic więcej** - Zamykam plaster i daję raport. Technical design i status-ac zostają bez aktualizacji.
+- **Nie akceptuję** - Napisz, co zmienić w teście lub poprawce.
+
+
+**Answer:** najpierw dodawaj tego typu pytanie czytelnie i zrozumiale do osobnejgo bloku do dziennika, tak abym mógł tam przeczytać i odpowiedzieć tutaj przez ask tool  ". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:32:03Z)**_
+
+Dobrze. Zapisuję pytanie jako osobny blok w dzienniku i dopisuję tę zasadę do skilla oraz szablonu.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:32:17Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:32:17Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:32:18Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\assets\journal-template.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:01Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Przeczytaj blok „Pytanie do Ciebie: bramka plastra 2” w docs/specs/koszyk-dziennik-implementacji.md. Którą opcję wybierasz?**
+
+Options:
+- **A. Akceptuj + docs (Recommended)** - Zamykam plaster, aktualizuję technical design i status-ac, daję raport.
+- **B. Akceptuj + K16, K17** - Nowa lista plastrów do akceptacji, potem RED/GREEN.
+- **C. Akceptuj i kończymy** - Raport; technical design i status-ac bez zmian.
+- **D. Nie akceptuję** - Napisz, co zmienić w teście lub poprawce.
+
+
+**Answer:** czy zamiast w dzienniku możesz mi to pokazać w kodzie testu z tymczasowymi komentarzami wyjaśnaiającymi, a tutaj w ask tool którkie pytanie i udzielam odpowieź. wtedy usuwasz tymczasowy komentarz z kodu.". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:08Z)**_
+
+Tak. Dodaję tymczasowe komentarze `TEMP-REVIEW` przy teście, po polsku, bo są skierowane do Ciebie i zaraz znikną. Przenoszę też tę zasadę do skilla w miejsce bloku w dzienniku.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:15Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:16Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-dziennik-implementacji.md`
+
+```text
+1	# Dziennik implementacji: koszyk (pilotaż, wada B2)
+2	
+3	Specyfikacja: [koszyk-specyfikacja.md](koszyk-specyfikacja.md)  
+4	Projekt i plan: [koszyk-technical-design.md](koszyk-technical-design.md) (B2, szkic); planu weryfikacji brak (ścieżka skrócona dla błędu)  
+5	Tryb: plaster (domyślny)
+6	
+7	Zakres: wyłącznie B2, czyli `break` w `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linia 112). Zasady 8 i 9 (K16, K17) są poza zakresem, więc pilotaż nie zamyka całej treści K5.
+8	
+9	Runner testów i testową bazę przygotowano osobno: [testy-integracyjne-dziennik-implementacji.md](testy-integracyjne-dziennik-implementacji.md).
+10	
+11	## Wynik bazowy
+12	
+13	| Komenda | Wynik przed zmianami | Data |
+14	|---|---|---|
+15	| `npm test` (ze ścieżki `C:\…`) | przechodzi (1/1, test dymny bazy) | 2026-12-04 |
+16	| `npm run typecheck` | przechodzi | 2026-12-04 |
+17	| `npm run lint` | nie przechodzi: 4 błędy `react-hooks/rules-of-hooks` w `tests/e2e/fixtures.ts`, 2 ostrzeżenia w `.claude/skills/scenario-test-run/references/tracker.js` | 2026-12-04 |
+18	| `npx playwright test tests/e2e/guest-cart-login.spec.ts` | przechodzi (1/1), uruchomiony za zgodą; pozostałych specy nie uruchamiano | 2026-12-04 |
+19	
+20	## Plastry
+21	
+22	| # | ID | Warstwa | Przykład: warunki → wynik | Pliki (przewidywane) | Stan |
+23	|---|---|---|---|---|---|
+24	| 1 | K2, K5, K6 | integracyjna, charakteryzujące (przechodzą przed zmianą); podstawione `getSessionUser` i `revalidatePath` | konto 4, gość 2 → 4; 5 pozycji na koncie i nowa u gościa → nie dodana; nowa pozycja przy wolnym limicie → przeniesiona z ilością | `tests/integration/merge-guest-cart.test.ts` | zamknięty |
+25	| 2 | K5 (B2) | integracyjna, RED → GREEN | konto: 5 pozycji, P1 ×2; gość: [nowa N, P1 ×4] → P1 ×4, N nie dodana (dziś P1 zostaje ×2) | test jak wyżej, `lib/actions/cart.ts` | w toku (czeka na bramkę) |
+26	
+27	## Przebieg
+28	
+29	Lista plastrów zaakceptowana przez użytkownika (2026-12-04).
+30	
+31	### Plaster 1: K2, K5, K6 (charakteryzujące)
+32	
+33	- Test: `tests/integration/merge-guest-cart.test.ts`: „K5: keeps the larger quantity” (dwa warianty), „K2: moves a new guest item with its quantity when below the limit”, „K6: skips a new guest item above the limit without an error”.
+34	- RED: nie dotyczy; testy opisują obecne zachowanie, które ma zostać bez zmian.
+35	- `npm test` (ze ścieżki `C:\…`) → przechodzi, 5/5 (w tym test dymny bazy).
+36	- Zmienione pliki: tylko nowy plik testu; kod aplikacji bez zmian.
+37	- Nieobjęte: usunięcie pozycji z koszyka gościa po łączeniu (K6) dzieje się w `useCart`, poza tą warstwą; zasady 8 i 9.
+38	- REFACTOR: brak.
+39	- Bramka: typecheck przechodzi; lint bez nowych błędów względem bazy; zaakceptowane przez użytkownika.
+40	
+41	### Plaster 2: K5 (B2)
+42	
+43	- Test: `tests/integration/merge-guest-cart.test.ts`, „K5: updates an account item listed after a skipped one”.
+44	- RED: `npm test` → 1 nie przechodzi, 5 przechodzi; oczekiwano `p1: 4`, otrzymano `p1: 2`.
+45	- GREEN: w `mergeGuestCart` `break` → `continue`; `npm test` → 6/6.
+46	- Zmienione pliki: `lib/actions/cart.ts` (jedna linia), plik testu.
+47	- REFACTOR: brak.
+48	- `npm run lint` (przed testami) → te same 4 błędy i 2 ostrzeżenia co w bazie. `npm run typecheck` → przechodzi. Prettier → przechodzi.
+49	- `npx playwright test tests/e2e/guest-cart-login.spec.ts` → przechodzi (1/1).
+50	- Decyzje użytkownika w trakcie: ESLint usunięty z hooków `PostToolUse` i `Stop`; uruchamiany ręcznie przed testami.
+51	- Bramka: czeka na akceptację użytkownika.
+52	
+53	## Pytanie do Ciebie: bramka plastra 2
+54	
+55	Status: **czeka na odpowiedź** (odpowiadasz w oknie pytania w czacie).
+56	
+57	### Co było źle (B2)
+58	
+59	Po zalogowaniu koszyk gościa jest przenoszony na konto pozycja po pozycji. Gdy trafiała się nowa pozycja, a konto miało już 5 produktów, całe łączenie się przerywało. Dalsze pozycje, także te już obecne na koncie, nie były aktualizowane.
+60	
+61	### Co testujemy
+62	
+63	| Krok | Koszyk |
+64	|---|---|
+65	| Konto przed logowaniem | 5 produktów, w tym P1 ×2 |
+66	| Koszyk gościa, w tej kolejności | nowy P6 ×1, potem P1 ×4 |
+67	| Oczekiwany wynik | P1 ×4 (większa z dwóch wartości), P6 pominięty |
+68	
+69	### Wynik
+70	
+71	| Etap | Co się stało |
+72	|---|---|
+73	| RED (przed poprawką) | P1 zostało ×2; 1 test nie przechodził, 5 przechodziło |
+74	| GREEN (po poprawce) | jedna linia w `lib/actions/cart.ts`: `break` → `continue`; 6/6 testów przechodzi |
+75	| REFACTOR | niepotrzebny |
+76	
+77	### Pozostałe sprawdzenia
+78	
+79	| Sprawdzenie | Wynik |
+80	|---|---|
+81	| typecheck, Prettier | przechodzą |
+82	| E2E `guest-cart-login` | przechodzi; sprawdza zwykłe łączenie, nie przypadek B2 |
+83	| lint | te same 4 błędy i 2 ostrzeżenia co przed pilotażem |
+84	
+85	### Czego ta poprawka nie załatwia
+86	
+87	- Przycinanie ilości do 10 szt. i stanu magazynowego przy łączeniu (K16).
+88	- Pomijanie przy łączeniu produktu ze stanem 0 (K17).
+89	- Dlatego K5 jako całość nie jest jeszcze spełnione.
+90	- Opis B2 w technical design jest już nieaktualny.
+91	
+92	### Opcje
+93	
+94	| Opcja | Co zrobię |
+95	|---|---|
+96	| **A. Akceptuję, zaktualizuj dokumenty** (rekomendowana) | zamknę plaster; poprawię opis B2 w technical design; w status-ac zapiszę K5 jako `niespełnione` (B2 naprawione, brakuje K16 i K17); dam raport i wnioski o skillu |
+97	| B. Akceptuję, zrób K16 i K17 | pokażę nową listę plastrów do akceptacji, potem RED/GREEN; dokumenty po nich |
+98	| C. Akceptuję i kończymy | zamknę plaster i dam raport; technical design i status-ac bez zmian |
+99	| D. Nie akceptuję | napisz, co zmienić w teście lub poprawce |
+100	
+101	W żadnej opcji nie commituję.
+102	
+103	## Blokady i sugestie poza zakresem
+104	
+105	- Błędy lint w `tests/e2e/fixtures.ts` istniały przed pilotażem; poza zakresem.
+106
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:16Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/implementation/SKILL.md`
+
+```text
+24	Nie pytaj o tryb: bez parametru przyjmij `plaster` i powiedz to przy liście plastrów. Użytkownik może zmienić tryb w trakcie; zapisz zmianę w dzienniku. Akceptacja listy plastrów i warunki stopu obowiązują w każdym trybie.
+25	
+26	### Pytania w trybie interaktywnym
+27	
+28	W trybach `plaster` i `krok`/`tdd` zadawaj pytania i proś o akceptację narzędziem pytań (`AskUserQuestion` w Claude, `ask_user` w Copilot), a nie samym tekstem na końcu odpowiedzi. Dotyczy to listy plastrów, bramek i warunków stopu.
+29	
+30	- Przed bramką i przy warunku stopu zapisz w dzienniku osobny blok „Pytanie do Ciebie” wg [szablonu](assets/journal-template.md): prostym językiem co było lub ma być, co testujemy (przykład z liczbami), RED, GREEN, pozostałe sprawdzenia, czego to nie załatwia i opcje ze skutkami. Użytkownik czyta go w pliku, a odpowiada w narzędziu pytań.
+31	- W narzędziu pytań zadaj krótkie pytanie z odnośnikiem do bloku; opcje mają te same litery i nazwy co w dzienniku.
+32	- Po odpowiedzi zapisz w bloku decyzję i datę, a blok przenieś do przebiegu plastra. Otwarty jest najwyżej jeden blok.
+33	- Podaj konkretne opcje ze skutkami, rekomendowaną jako pierwszą.
+34	- Brak odpowiedzi to nie zgoda.
+35	
+36	## Wejście
+37	
+38	| Element | Gdy brakuje |
+39	|---|---|
+40	| ID kryteriów w zakresie i specyfikacja | zapytaj; nie zgaduj zakresu |
+41	| Wybrane warianty z projektu technicznego | jeśli kryterium wymaga nierozstrzygniętego wyboru, wróć do etapu 3 |
+42	| Plan weryfikacji | zaproponuj warstwę i przykłady w liście plastrów do akceptacji |
+43
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:31Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:31Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:35:32Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\assets\journal-template.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:36:37Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Komentarze TEMP-REVIEW są w tests/integration/merge-guest-cart.test.ts przy teście „K5: updates an account item listed after a skipped one”. Akceptujesz poprawkę?**
+
+Options:
+- **Tak + dokumenty (Recommended)** - Poprawiam opis B2 w technical design, status-ac: K5 niespełnione; raport.
+- **Tak + K16 i K17** - Pokażę listę plastrów, potem RED/GREEN.
+- **Tak, kończymy** - Tylko raport, dokumenty koszyka bez zmian.
+- **Nie** - Napisz, co zmienić.
+
+
+**Answer:** Tak + dokumenty (Recommended)
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:36:46Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:36:46Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-technical-design.md`
+
+```text
+35	- `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+36	
+37	### Łączenie (KOS-02): stan obecny
+38	
+39	- `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+40	- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
+41	  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108);
+42	  - ani limit 10 szt., ani stan magazynowy nie są sprawdzane, także dla produktu ze stanem 0;
+43	  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `break` (linie 111–112), co przerywa całą pętlę, także dla późniejszych pozycji już obecnych na koncie, niezgodnie z zasadą 5 (B2);
+44	  - tworzenie pozycji z `.catch(() => null)` (linia 118): błędy są połykane.
+45	
+46	## Wymagane zmiany wynikające z zasad
+47	
+48	| Zasada | Stan obecny | Wymagana zmiana |
+49	|---|---|---|
+50	| 1. Limit 5 różnych produktów (gość i konto) | konto: `CART_LIMIT` w serwerze; gość: tylko klient | gość: egzekwowany także na serwerze (zasada 3) |
+51	| 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
+52	| 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
+53	| 4. Łączenie: większa z dwóch wartości, z zastrzeżeniem zasad 8 i 9 | `Math.max` bez dalszych ograniczeń | `Math.max` zostaje; wynik ograniczyć wg zasady 8, a stan 0 obsłużyć wg zasady 9 |
+54	| 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | `break` przerywa całą pętlę (B2); pominięte pozycje znikają bez komunikatu | zamiana `break` na pominięcie pojedynczej pozycji i kontynuację pętli (B2) |
+55	| 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
+56	| 7. Dodanie ponad limit ilości: przycięcie bez komunikatu | brak przycięcia w `addToDbCart` i w store gościa | konto: w `addToDbCart` zapisać min(suma, 10, stan); gość: to samo ograniczenie w ścieżce dodawania (`useCart.addItem` ma `product.stock`); bez zwracania błędu |
+57	| 8. Łączenie, ilość ponad limit: przycięcie bez komunikatu | brak przycięcia w `mergeGuestCart` | odczytać stan produktu i zapisać min(wynik, 10, stan), dla pozycji nowej i istniejącej |
+58	| 9. Łączenie, stan 0: pozycja gościa pominięta, konto bez zmian, bez komunikatu | stan nie jest sprawdzany: pozycja nowa trafia na konto, istniejąca dostaje `Math.max` | przy stanie 0 pominąć pozycję (`continue`) przed utworzeniem lub aktualizacją; usunięcie z koszyka gościa zapewnia obecne czyszczenie store po `success` |
+59	
+60	### Limity: gdzie są zdublowane (Fakt)
+61	
+62	| Limit | Miejsca | Uwagi |
+63	|---|---|---|
+64	| 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy |
+65	| Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana, zawiera Premium |
+66	| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI; serwer i store nie walidują |
+67	| Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0`) | Brak sprawdzenia przy zmianie ilości |
+68	
+69	### Przypadki nierozstrzygnięte w specyfikacji
+70	
+71	- Stan magazynowy spadł poniżej ilości już zapisanej w koszyku (także do 0), poza łączeniem.
+72	- Reakcja serwera na zmianę ilości ponad limit (zasada 2): odrzucenie czy przycięcie. Zasada 7 dotyczy tylko dodawania.
+73	- Źródło stanu magazynowego dla koszyka gościa na `/cart` (wybór techniczny): store go nie przechowuje.
+74	
+75	## Identyfikacja koszyka gościa po stronie serwera (do ustalenia)
+76	
+77	Wymaganie: zasada 3 (limit 5 egzekwowany na serwerze dla gościa). Decyzja o mechanizmie należy do zespołu.
+78	
+79	Propozycje (nie decyzje):
+80	
+81	1. **Identyfikator koszyka gościa w cookie** (losowy ID zapisany po stronie klienta i wysyłany do serwera), a serwer przechowuje koszyk gościa w tabeli powiązanej z tym ID. Wymaga nowej tabeli i czyszczenia starych wpisów.
+82	2. **Limit gościa tylko w przeglądarce** z walidacją serwera przy łączeniu. Nie spełnia zasady 3 w pełni, bo serwer nie zna limitu przed zalogowaniem.
+83	
+84	Konsekwencje wyboru (do rozważenia): prywatność danych gościa, czas życia koszyka gościa, migracja obecnych koszyków z `localStorage`.
+85	
+86	## Analiza wad
+87	
+88	| ID | Wada | Przyczyna | Kryterium |
+89	|---|---|---|---|
+90	| B1 | Pozycje gościa giną przy łączeniu mimo wolnego limitu | niepotwierdzona (zob. założenie) | K2 |
+91	| B2 | Ilość przy łączeniu zależy od kolejności pozycji | `break` przerywa pętlę | K5 |
+92	
+93	- Założenie: przyczyną B1 są nieaktualne `productId` po ponownym seedzie, a `.catch(() => null)` ukrywa błąd zapisu. Do sprawdzenia na czystej bazie z logami błędów.
+94	
+95	## Propozycje zmian (do zatwierdzenia)
+96	
+97	1. Jeden źródłowy plik dla limitów i treści komunikatu (np. `lib/constants/`), importowany po stronie serwera i klienta.
+98	2. Jedna funkcja wyznaczająca maksimum pozycji, min(10, stan), używana w `addToDbCart`, `updateDbCartQuantity`, `mergeGuestCart`, ścieżce gościa i komponentach.
+99	3. W `mergeGuestCart` zastąpić `break` pominięciem pojedynczej pozycji (`continue`), aby późniejsze pozycje konta nie były pomijane (B2).
+100	4. Obsługa `.catch(() => null)` w `mergeGuestCart`: nie połykać błędu cicho, lecz zapisać go w logu serwera, a w odpowiedzi zwrócić liczbę pominiętych pozycji (bez komunikatu UI, zgodnie z zasadą 5).
+101	5. Mechanizm koszyka gościa po stronie serwera (zob. sekcja wyżej).
+102
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:06Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:06Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:06Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-status-ac.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:07Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-status-ac.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:07Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:07Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:10Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./tests` pattern `TEMP-REVIEW`
+
+```text
+No files found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:26Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Final lint, tests, type check and format check
+
+```text
+✖ 6 problems (4 errors, 2 warnings)
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  14:37:17
+   Duration  3.98s (transform 66ms, setup 39ms, import 201ms, tests 542ms, environment 0ms)
+
+test exit: 0
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck exit: 0
+Checking formatting...
+All matched files use Prettier code style!
+ M .claude/hooks/format-file.mjs
+ M .claude/hooks/verify-done.mjs
+ M .claude/instructions/commands.md
+ M .claude/instructions/definition-of-done.md
+ M .claude/skills/implementation/SKILL.md
+ M docs/ai-sessions/2026-12-04_11-37-42Z-czy-specyfikacja-koszyka-w.md
+ M docs/specs/koszyk-status-ac.md
+ M docs/specs/koszyk-technical-design.md
+ M lib/actions/cart.ts
+?? docs/specs/koszyk-dziennik-implementacji.md
+?? docs/specs/testy-integracyjne-dziennik-implementacji.md
+?? tests/integration/merge-guest-cart.test.ts
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:37:33Z)**_
+
+## Pilotaż zakończony: B2 naprawione
+
+| Plaster | Wynik |
+|---|---|
+| 1: testy charakteryzujące (K2, K5, K6) | zamknięty |
+| 2: B2, RED → GREEN | zamknięty; `break` → `continue` w [cart.ts](lib/actions/cart.ts#L112) |
+
+Tymczasowe komentarze `TEMP-REVIEW` usunąłem, a wyszukiwanie w `tests/` nic nie znajduje.
+
+## Weryfikacja końcowa
+
+- `npm test` przechodzi (6/6), typecheck i Prettier przechodzą.
+- E2E `guest-cart-login` przeszło po poprawce, przed dodaniem i usunięciem komentarzy; później go nie powtarzałem.
+- **Lint nie przechodzi:** te same 4 błędy i 2 ostrzeżenia co przed pilotażem. Ten punkt definition-of-done pozostaje niespełniony.
+
+## Dokumenty
+
+- [status-ac](docs/specs/koszyk-status-ac.md): K5 ma status `niespełnione`, bo brakuje zasad 8 i 9.
+- [technical design](docs/specs/koszyk-technical-design.md): opisuje B2 jako usunięte.
+- [dziennik](docs/specs/koszyk-dziennik-implementacji.md): przebieg i wnioski o skillu.
+
+## Wnioski przed podłączeniem skilla
+
+- **Sprawdziło się:** test RED od razu pokazał błąd, a bramki pozwoliły Ci korygować proces w trakcie.
+- **Poprawione w trakcie:** tryb jako parametr, porównanie z wynikiem bazowym, wyjaśnienia bramek w tymczasowych komentarzach, lint poza hookami.
+- **Niesprawdzone:** tryby `krok`/`tdd` i `zakres`, wznowienie z dziennika oraz nowa forma pytań przy warunku stopu.
+
+## Do commita (niczego nie commitowałem)
+
+| Proponowany commit | Pliki |
+|---|---|
+| Proces i konfiguracja | `.claude/hooks/`, `.claude/instructions/`, `.claude/skills/implementation/`, dziennik testów integracyjnych |
+| Poprawka koszyka | `lib/actions/cart.ts`, `tests/integration/merge-guest-cart.test.ts`, trzy dokumenty `koszyk-*` |
+
+## Następne kroki do wyboru
+
+1. K16 i K17 w trybie `tdd`, co przetestuje drugi tryb i domknie K5.
+2. Naprawa lint w [fixtures.ts](tests/e2e/fixtures.ts).
+3. Podłączenie skilla do [workflow.md](.claude/instructions/workflow.md) i [CLAUDE.md](CLAUDE.md).
+
+---
+
+_**User (2026-12-04 13:38:33Z)**_
+
+którą metodę zadawania pytań zapisujemy w skillku ?
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:38:39Z)**_
+
+W [SKILL.md](.claude/skills/implementation/SKILL.md), w sekcji „Pytania w trybie interaktywnym”, zapisana jest **ostatnia metoda: tymczasowe komentarze w teście i krótkie pytanie w ask tool**. Wcześniejszy wariant z blokiem „Pytanie do Ciebie” w dzienniku usunąłem ze skilla i z szablonu.
+
+Dotyczy trybów `plaster` i `krok`/`tdd`:
+
+1. Przed bramką lub przy warunku stopu agent wyjaśnia sprawę w kodzie testu, w liniach z prefiksem `TEMP-REVIEW:`, w języku rozmowy: co było lub ma być, przykład z liczbami, RED, GREEN, pozostałe sprawdzenia i czego to nie załatwia.
+2. Zadaje krótkie pytanie przez ask tool, wskazując plik i test. Opcje mają opisane skutki, rekomendowana jest pierwsza, a brak odpowiedzi nie oznacza zgody.
+3. Po odpowiedzi usuwa komentarze, sprawdza wyszukiwaniem, że żaden nie został, i zapisuje decyzję w dzienniku. Z takimi komentarzami nie commituje i nie zamyka plastra.
+
+**Luka:** skill nie mówi, co zrobić, gdy testu jeszcze nie ma, np. przy akceptacji listy plastrów albo luce w specyfikacji wykrytej przed RED. Proponuję dopisać: „Gdy nie ma jeszcze testu, pokaż krótkie wyjaśnienie w odpowiedzi i wskaż wiersz w dzienniku; nie twórz pliku testu tylko po to, żeby zadać pytanie”.
+
+Dopisać to?
+
+---
+
+_**User (2026-12-04 13:43:05Z)**_
+
+wróć wersje gdzie model opisuje dokładnie czego dotyczy decyzna na czacie, zadaje mi pytanie ask tool tylko w czacie - możesz ewentualnie dodać wstępny niekompletny krok do dziennika
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:43:12Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\skills\implementation\SKILL.md has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:43:13Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 13:43:16Z)**_
+
+Przywróciłem w [SKILL.md](.claude/skills/implementation/SKILL.md) wersję z pytaniami w czacie. W trybach `plaster` i `krok`/`tdd` agent:
+
+1. **Opisuje w czacie, czego dotyczy decyzja:** co było lub ma być, przykład z liczbami, RED, GREEN, pozostałe sprawdzenia i czego to nie załatwia. Pomija to, czego jeszcze nie ma.
+2. **Zadaje pytanie przez ask tool:** z opcjami i ich skutkami, rekomendowana jako pierwsza; brak odpowiedzi to nie zgoda.
+3. **Opcjonalnie dodaje w dzienniku wstępny wpis kroku** z dopiskiem „czeka na decyzję” i uzupełnia go po odpowiedzi.
+
+Wyjaśnienia i pytania nie trafiają już do plików, więc komentarze `TEMP-REVIEW` wypadły ze skilla. To zamyka też wcześniejszą lukę: ta metoda działa także wtedy, gdy testu jeszcze nie ma.
+
+Zaktualizowałem też wniosek o pytaniach w [dzienniku koszyka](docs/specs/koszyk-dziennik-implementacji.md). Niczego nie commitowałem.

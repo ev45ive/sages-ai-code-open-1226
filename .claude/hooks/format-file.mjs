@@ -1,4 +1,4 @@
-// PostToolUse hook: format and lint the file the agent has just edited.
+// PostToolUse hook: format the file the agent has just edited.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -43,13 +43,8 @@ const run = (bin, binArgs) =>
     encoding: 'utf8',
   })
 
-const results = [run('prettier/bin/prettier.cjs', ['--write', '--ignore-unknown', relative])]
-if (/\.(?:[cm]?[jt]s|[jt]sx)$/.test(relative)) {
-  results.push(run('eslint/bin/eslint.js', ['--fix', '--quiet', '--no-warn-ignored', relative]))
-}
-
-const failed = results.filter((result) => result.status !== 0)
-if (failed.length > 0) {
-  process.stderr.write(failed.map((result) => `${result.stdout}${result.stderr}`).join('\n'))
+const result = run('prettier/bin/prettier.cjs', ['--write', '--ignore-unknown', relative])
+if (result.status !== 0) {
+  process.stderr.write(`${result.stdout}${result.stderr}`)
   process.exit(2) // Feeds the errors back to the agent.
 }

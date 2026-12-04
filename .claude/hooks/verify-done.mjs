@@ -40,7 +40,6 @@ if (existsSync(cacheFile) && readFileSync(cacheFile, 'utf8') === fingerprint) pr
 
 const existing = codeFiles.filter((name) => existsSync(path.join(root, name)))
 const checks = [
-  ['npm run lint', 'eslint/bin/eslint.js', ['--quiet']],
   ['npm run typecheck', 'typescript/bin/tsc', ['--noEmit']],
   ...(existing.length > 0
     ? [['prettier --check', 'prettier/bin/prettier.cjs', ['--check', ...existing]]]
