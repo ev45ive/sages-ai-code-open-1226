@@ -334,3 +334,174 @@ File C:\Projects\sages-ai-code-open-1226\notatki.md updated with changes.
 _**Agent (claude-haiku-5.5 2026-12-04 08:44:44Z)**_
 
 Zaznaczony fragment w [notatki.md](C:/Projects/sages-ai-code-open-1226/notatki.md) (linie 25-63) został zastąpiony listą markdown. Treść pozostała bez zmian, dodałem tylko prefiks `- ` i zescapowałem gwiazdki w linii z wyrażeniem `0.95*0.99*...`, żeby nie zadziałały jako kursywa.
+
+---
+
+_**User (2026-12-04 09:01:53Z)**_
+
+jakie przepływy koszyka są już przetestowane
+
+---
+
+_**Agent (claude-haiku-5.5 2026-12-04 09:01:56Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm going to look for cart-related tests, starting in the tests/ directory with the playwright setup. I'm keeping to tests/ and not opening the other working folders, since that's what the project notes ask for, so I'll glob tests/** to see what's there.
+</details></think>
+
+_**Agent (claude-haiku-5.5 2026-12-04 09:01:56Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="glob"><details>
+<summary>Tool use: **glob**</summary>
+
+tests/**/*
+
+**Input:**
+
+- pattern: `tests/**/*`
+
+**Result:**
+
+```
+.\tests\e2e\fixtures.ts
+.\tests\e2e\account-profile.spec.ts
+.\tests\e2e\pages\profile-page.ts
+.\tests\e2e\pages\product-card.ts
+.\tests\e2e\pages\login-page.ts
+.\tests\e2e\pages\header.ts
+.\tests\e2e\header.spec.ts
+.\tests\e2e\guest-cart-login.spec.ts
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-04 09:01:56Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="grep"><details>
+<summary>Tool use: **grep**</summary>
+
+(?i)(cart|koszyk)
+
+**Input:**
+
+- -n: `true`
+- output_mode: `content`
+- paths: `["tests"]`
+- pattern: `(?i)(cart|koszyk)`
+
+**Result:**
+
+```
+tests\e2e\fixtures.ts:21:  // Each test starts with an empty guest cart (stored in localStorage).
+tests\e2e\fixtures.ts:24:    await page.evaluate(() => localStorage.removeItem('shopeasy-guest-cart'))
+tests\e2e\guest-cart-login.spec.ts:4:test('guest adds product to cart, logs in and sees the product in cart', async ({
+tests\e2e\guest-cart-login.spec.ts:12:  await new ProductCard(page, PRODUCT_NAME).addToCart()
+tests\e2e\guest-cart-login.spec.ts:14:  await page.goto('/cart')
+tests\e2e\guest-cart-login.spec.ts:15:  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+tests\e2e\guest-cart-login.spec.ts:24:  await header.goToCart()
+tests\e2e\guest-cart-login.spec.ts:25:  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+tests\e2e\header.spec.ts:9:  await expect(header.banner.getByRole('link', { name: /Koszyk/ })).toBeVisible()
+tests\e2e\pages\product-card.ts:6:  private readonly addToCartButton: Locator
+tests\e2e\pages\product-card.ts:12:    this.addToCartButton = this.root.getByRole('button', { name: 'Dodaj do koszyka' })
+tests\e2e\pages\product-card.ts:15:  async addToCart() {
+tests\e2e\pages\product-card.ts:16:    await this.addToCartButton.click()
+tests\e2e\pages\header.ts:10:  async goToCart() {
+tests\e2e\pages\header.ts:11:    await this.banner.getByRole('link', { name: /Koszyk/ }).click()
+tests\e2e\pages\header.ts:12:    await expect(this.page).toHaveURL(/\/cart$/)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-04 09:01:57Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\guest-cart-login.spec.ts`
+
+**Result:**
+
+```
+import { PRODUCT_NAME, TEST_USER, expect, test } from './fixtures'
+import { ProductCard } from './pages/product-card'
+
+test('guest adds product to cart, logs in and sees the product in cart', async ({
+  page,
+  header,
+  loginPage,
+}) => {
+  await header.expectGuest()
+
+  await page.goto('/products')
+  await new ProductCard(page, PRODUCT_NAME).addToCart()
+
+  await page.goto('/cart')
+  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+  await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
+
+  await header.goToLogin()
+  await loginPage.signIn(TEST_USER.email, TEST_USER.password)
+
+  await expect(page).toHaveURL(/\/$/)
+  await header.expectLoggedInAs(TEST_USER.name)
+
+  await header.goToCart()
+  await expect(page.getByRole('heading', { name: /Koszyk \(\d+ szt\.\)/ })).toBeVisible()
+  await expect(page.getByText(PRODUCT_NAME, { exact: true })).toBeVisible()
+})
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-04 09:01:57Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="view"><details>
+<summary>Tool use: **view**</summary>
+
+view the file at C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts.
+
+**Input:**
+
+- path: `C:\Projects\sages-ai-code-open-1226\tests\e2e\header.spec.ts`
+
+**Result:**
+
+```
+import { expect, test } from './fixtures'
+
+test('header shows logo and main navigation', async ({ page, header }) => {
+  await page.goto('/')
+
+  await expect(header.banner).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: 'ShopEasy' })).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: 'Produkty' })).toBeVisible()
+  await expect(header.banner.getByRole('link', { name: /Koszyk/ })).toBeVisible()
+})
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5.5 2026-12-04 09:02:01Z)**_
+
+<think><details><summary>Thought Process</summary>
+I'm going to check the test coverage: only one cart flow runs end-to-end, a guest adding a product, then logging in with the cart intact. The header spec only confirms the cart link is visible, and nothing covers quantity changes, removal, checkout, or the empty cart. I'll look for unit tests outside tests/, since the glob only turned up e2e files, and I'll mention in the answer that I searched tests/ only.
+</details></think>
+
+Według kodu testów w `tests/` przetestowany jest **jeden przepływ koszyka**, a reszta nie ma testów.
+
+**Przetestowane:**
+
+- [guest-cart-login.spec.ts](C:/Projects/sages-ai-code-open-1226/tests/e2e/guest-cart-login.spec.ts): gość dodaje produkt do koszyka na `/products`, widzi go na `/cart` (nagłówek `Koszyk (N szt.)` i nazwa produktu), loguje się i nadal widzi ten produkt w koszyku po przejściu przez link w nagłówku.
+- [header.spec.ts](C:/Projects/sages-ai-code-open-1226/tests/e2e/header.spec.ts): link „Koszyk" jest widoczny w nagłówku. To tylko sprawdzenie widoczności, bez działania koszyka.
+
+**Nieprzetestowane (brak testów w `tests/`):**
+
+- zmiana ilości produktu w koszyku,
+- usuwanie produktu,
+- pusty koszyk,
+- sumy i ceny,
+- checkout i zamówienie,
+- dodawanie wariantu produktu (`ProductVariant`),
+- koszyk w `store/cart.ts` i `hooks/useCart.ts` (testy jednostkowe).
+
+Sprawdziłem tylko katalog `tests/`. Testy jednostkowe mogą istnieć w innym miejscu, więc nie mogę tego wykluczyć.

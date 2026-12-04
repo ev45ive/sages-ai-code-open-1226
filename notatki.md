@@ -42,4 +42,26 @@ https://github.com/ev45ive/sages-ai-code-open-1226.git
 - nextjs.org/llms.txt
 - bytebase/dbhub: Token conscious database MCP server for Po:
 - Installation - DBHub, Minimal Database MCP Server
-- 
+
+
+
+
+# SUPER META SKILL
+
+```
+Na podstawie notatkek, slajdów i comitów z prykładami z tego projektu (szkolenie ai code) oraz zasobów online interaktywnie wraz z użytownikiem przygotuj listę skills które warto dodać do konkretnego projektu nad którym pracuje użytkownik
+
+- https://github.com/mattpocock/skills/tree/main/skills
+- https://github.com/cursor/plugins/tree/main/pstack/skills
+
+Optionally if project may really benefit from those:  
+- https://github.com/Fission-AI/OpenSpec/tree/main/skills 
+- https://github.com/github/spec-kit
+- https://github.com/google/elephant-goldfish-model
+
+You may also want to search additional / similar skills via https://www.skills.sh/vercel-labs/skills/find-skills
+
+Decide between installing those direcly, copying parts, or creating your own based on their principles
+Less is more. ;-)
+
+```
