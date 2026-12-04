@@ -1,7 +1,7 @@
 # Ulubione produkty
 
-Status: szkic (fabryka `ulubione-f1`, tryb szkic, 2026-12-04). Wymaga akceptacji kryteriów i odpowiedzi na pytania z [ulubione-otwarte-pytania.md](ulubione-otwarte-pytania.md).  
-Źródła: brief właściciela produktu (przebieg `ulubione-f1`, 2026-12-04); stan kodu: [ProductCard.tsx](../../components/products/ProductCard.tsx), [products/[slug]/page.tsx](../../app/(shop)/products/[slug]/page.tsx), [account/layout.tsx](../../app/(shop)/account/layout.tsx), [account/orders/page.tsx](../../app/(shop)/account/orders/page.tsx), [proxy.ts](../../proxy.ts), [login/page.tsx](../../app/(auth)/login/page.tsx), [schema.prisma](../../prisma/schema.prisma).
+Status: faza 1 uzgodniona (bramka specyfikacji, 2026-12-04; decyzje P1–P7 w [ulubione-otwarte-pytania.md](ulubione-otwarte-pytania.md)); faza 2 szkic (fabryka `ulubione-f1`, tryb szkic), wymaga odpowiedzi na P8–P10.  
+Źródła: brief właściciela produktu (przebieg `ulubione-f1`, 2026-12-04); decyzje człowieka z bramki specyfikacji (2026-12-04); stan kodu: [ProductCard.tsx](../../components/products/ProductCard.tsx), [products/[slug]/page.tsx](../../app/(shop)/products/[slug]/page.tsx), [account/layout.tsx](../../app/(shop)/account/layout.tsx), [account/orders/page.tsx](../../app/(shop)/account/orders/page.tsx), [proxy.ts](../../proxy.ts), [login/page.tsx](../../app/(auth)/login/page.tsx), [format.ts](../../lib/format.ts), [schema.prisma](../../prisma/schema.prisma).
 
 Dokument opisuje stan docelowy. Nie podaje, czy kryteria są spełnione.
 
@@ -21,11 +21,13 @@ Klient zaznacza produkty, które go interesują, i wraca do nich później z jed
 - Komunikat typu toast po dodaniu lub usunięciu z ulubionych (jedyną wymaganą informacją zwrotną jest stan serca). Propozycja, do potwierdzenia przy akceptacji.
 - Ulubione warianty produktu (`ProductVariant`); ulubione dotyczą produktu jako całości.
 - Faza 1: jakikolwiek zapis ulubionych gościa.
+- Faza 1: przycisk „Dodaj do koszyka” na liście ulubionych (decyzja P2).
+- Faza 1: link do ulubionych w nagłówku sklepu (decyzja P7).
 
 ### Stan obecny (fakty)
 
 - Brak funkcji ulubionych w kodzie i w modelu danych ([schema.prisma](../../prisma/schema.prisma)).
-- Karta produktu występuje na `/` i `/products` ([page.tsx](../../app/(shop)/page.tsx), [products/page.tsx](../../app/(shop)/products/page.tsx)).
+- Karta produktu występuje na `/` i `/products` ([page.tsx](../../app/(shop)/page.tsx), [products/page.tsx](../../app/(shop)/products/page.tsx)). Pokazuje zdjęcie, cenę w formacie sklepu (`formatPrice`, np. „129,99 zł”, [format.ts](../../lib/format.ts)) i „Niedostępny” przy stanie 0 ([ProductCard.tsx](../../components/products/ProductCard.tsx)).
 - Trasy `/account/*` są chronione: brak sesji → przekierowanie na `/login?next=<ścieżka>` ([proxy.ts](../../proxy.ts)). Po zalogowaniu formularz przechodzi na adres z `next` ([login/page.tsx](../../app/(auth)/login/page.tsx)).
 - Menu konta zawiera: „Profil”, „Historia zamówień”, „Program lojalnościowy” ([account/layout.tsx](../../app/(shop)/account/layout.tsx)).
 - Rejestracja nie loguje automatycznie; sesję tworzy tylko logowanie ([api/auth/login/route.ts](../../app/api/auth/login/route.ts)).
@@ -37,10 +39,12 @@ Klient zaznacza produkty, które go interesują, i wraca do nich później z jed
 | Serce, produkt spoza ulubionych (dostępna nazwa przycisku) | „Dodaj do ulubionych” |
 | Serce, produkt w ulubionych (dostępna nazwa przycisku) | „Usuń z ulubionych” |
 | Nagłówek strony listy | „Ulubione” |
+| Pozycja menu konta prowadząca do `/account/favorites` | „Ulubione” |
 | Pusty stan listy | „Nie masz jeszcze ulubionych produktów.” i link „Przejdź do sklepu →” do `/products` |
 | Przycisk usuwania na liście | „Usuń z ulubionych” |
+| Pozycja listy, produkt ze stanem 0 | „Niedostępny” |
 
-Stan serca jest rozpoznawalny dla czytników ekranu i testów: przycisk przełączający z `aria-pressed="true"` dla produktu w ulubionych i `"false"` poza nimi. Teksty wzorowane na pustym stanie historii zamówień ([account/orders/page.tsx](../../app/(shop)/account/orders/page.tsx)).
+Stan serca jest rozpoznawalny dla czytników ekranu i testów: przycisk przełączający z `aria-pressed="true"` dla produktu w ulubionych i `"false"` poza nimi. Teksty wzorowane na pustym stanie historii zamówień ([account/orders/page.tsx](../../app/(shop)/account/orders/page.tsx)) i karcie produktu ([ProductCard.tsx](../../components/products/ProductCard.tsx)).
 
 ## Scenariusze i reguły
 
@@ -50,24 +54,24 @@ Stan serca jest rozpoznawalny dla czytników ekranu i testów: przycisk przełą
 2. **U2. Bez duplikatów.** Produkt jest w ulubionych najwyżej raz. Ponowne dodanie produktu już obecnego nie tworzy drugiej pozycji.
 3. **U3. Jeden stan wszędzie.** Serce na karcie produktu, serce na stronie produktu i lista `/account/favorites` pokazują ten sam zapisany stan; po przeładowaniu strony stan serca odpowiada zapisanym ulubionym.
 4. **U4. Zapis tylko z sesją** (faza 1). Dodanie lub usunięcie ulubionego bez ważnej sesji jest odrzucane po stronie serwera i nic nie zapisuje.
-5. **U5. Limit liczby ulubionych:** nierozstrzygnięty, zob. [P5](ulubione-otwarte-pytania.md#p5-limit-liczby-ulubionych). Do decyzji brak limitu nie jest wymaganiem.
+5. **U5. Brak limitu liczby ulubionych** (decyzja [P5](ulubione-otwarte-pytania.md#p5-limit-liczby-ulubionych), 2026-12-04). Dodanie kolejnego produktu nie jest blokowane liczbą już zapisanych ulubionych.
 
 ### Faza 1: zalogowany użytkownik
 
 1. Na karcie produktu (`/`, `/products`) i na stronie produktu (`/products/<slug>`) jest przycisk serca.
 2. Kliknięcie serca produktu spoza ulubionych dodaje go do ulubionych; serce zmienia stan na aktywne.
 3. Kliknięcie aktywnego serca usuwa produkt z ulubionych; serce wraca do stanu nieaktywnego.
-4. `/account/favorites` pokazuje listę ulubionych. Każda pozycja ma nazwę produktu z linkiem do `/products/<slug>` i przycisk „Usuń z ulubionych”. Pozostała zawartość pozycji: [P2](ulubione-otwarte-pytania.md#p2-zawartość-pozycji-na-liście-ulubionych). Kolejność: [P3](ulubione-otwarte-pytania.md#p3-kolejność-listy-ulubionych).
+4. `/account/favorites` pokazuje listę ulubionych. Każda pozycja ma: zdjęcie produktu, nazwę produktu z linkiem do `/products/<slug>`, cenę w formacie sklepu (jak na karcie produktu, np. „129,99 zł”), oznaczenie „Niedostępny” przy stanie 0 i przycisk „Usuń z ulubionych”. Pozycja nie ma przycisku „Dodaj do koszyka” (decyzja [P2](ulubione-otwarte-pytania.md#p2-zawartość-pozycji-na-liście-ulubionych)). Kolejność: najnowsze dodane na górze (decyzja [P3](ulubione-otwarte-pytania.md#p3-kolejność-listy-ulubionych)).
 5. Pusta lista pokazuje pusty stan (tabela „Teksty UI”).
-6. Usunięcie z listy: pozycja znika, a serce tego produktu na karcie i stronie produktu jest nieaktywne. Potwierdzenie: [P4](ulubione-otwarte-pytania.md#p4-potwierdzenie-usunięcia-z-listy).
-7. Dostępność serca dla produktu niedostępnego (stan 0): [P6](ulubione-otwarte-pytania.md#p6-ulubione-dla-produktu-niedostępnego).
-8. Wejście na listę z menu konta: [P7](ulubione-otwarte-pytania.md#p7-wejście-na-listę-ulubionych).
+6. Usunięcie z listy następuje od razu po kliknięciu „Usuń z ulubionych”, bez okna potwierdzenia i bez możliwości cofnięcia (decyzja [P4](ulubione-otwarte-pytania.md#p4-potwierdzenie-usunięcia-z-listy)). Pozycja znika, a serce tego produktu na karcie i stronie produktu jest nieaktywne.
+7. Serce jest dostępne także dla produktu niedostępnego (stan 0); dodanie i usunięcie działa jak dla produktu dostępnego (decyzja [P6](ulubione-otwarte-pytania.md#p6-ulubione-dla-produktu-niedostępnego)).
+8. Menu konta ma pozycję „Ulubione” prowadzącą do `/account/favorites`, obok istniejących pozycji (decyzja [P7](ulubione-otwarte-pytania.md#p7-wejście-na-listę-ulubionych)).
 
 ### Faza 1: gość
 
 1. Gość widzi serce w stanie nieaktywnym na karcie i stronie produktu.
 2. Kliknięcie serca przez gościa przekierowuje na `/login?next=<bieżąca ścieżka>`; nic nie jest zapisywane. Po zalogowaniu użytkownik wraca na tę ścieżkę (istniejące zachowanie logowania).
-3. Czy produkt kliknięty przed logowaniem trafia do ulubionych po zalogowaniu: [P1](ulubione-otwarte-pytania.md#p1-dodanie-produktu-po-logowaniu-wymuszonym-sercem).
+3. Produkt kliknięty przez gościa przed logowaniem nie jest dodawany do ulubionych po zalogowaniu; użytkownik dodaje go, klikając serce ponownie (decyzja [P1](ulubione-otwarte-pytania.md#p1-dodanie-produktu-po-logowaniu-wymuszonym-sercem)).
 4. Gość wchodzący na `/account/favorites` jest przekierowany na `/login?next=%2Faccount%2Ffavorites`.
 
 ### Faza 2: gość i scalanie
@@ -83,7 +87,7 @@ W fazie 2 reguła „Faza 1: gość”, pkt 2 przestaje obowiązywać (zastępuj
 
 ## Kryteria akceptacji
 
-Dane przykładowe: konto z seeda `test@shopeasy.pl` (Jan Testowy); produkty A i B to dowolne dwa różne produkty z katalogu ze stanem > 0 (np. pierwsze dwie karty na `/products`). Konto B w K11 to dodatkowe konto utworzone w teście.
+Dane przykładowe: konto z seeda `test@shopeasy.pl` (Jan Testowy); produkty A i B to dowolne dwa różne produkty z katalogu ze stanem > 0 (np. pierwsze dwie karty na `/products`); produkt C to produkt ze stanem 0 (z seeda albo ustawiony w teście). Konto B w K11 to dodatkowe konto utworzone w teście.
 
 ### Faza 1
 
@@ -95,17 +99,17 @@ Dane przykładowe: konto z seeda `test@shopeasy.pl` (Jan Testowy); produkty A i 
 | K4 | Zalogowany; dodał A sercem na karcie, B nie jest w ulubionych | Przeładowuje `/products`, potem otwiera `/products/<slug A>` i `/products/<slug B>` | Po przeładowaniu serce A aktywne, B nieaktywne; na stronie A serce aktywne, na stronie B nieaktywne. Analogicznie po usunięciu A: po przeładowaniu serce A nieaktywne | U3 | — |
 | K5 | Zalogowany, w ulubionych są A i B | Otwiera `/account/favorites` | Nagłówek „Ulubione”; dokładnie 2 pozycje: nazwy A i B, każda z linkiem do `/products/<slug>` i przyciskiem „Usuń z ulubionych” | F1 zalogowany 4 | — |
 | K6 | Zalogowany, brak ulubionych | Otwiera `/account/favorites` | Widzi „Nie masz jeszcze ulubionych produktów.” i link „Przejdź do sklepu →” prowadzący do `/products`; brak pozycji listy | F1 zalogowany 5 | — |
-| K7 | Zalogowany, w ulubionych są A i B | Na `/account/favorites` klika „Usuń z ulubionych” przy A | A znika z listy, B zostaje; po przeładowaniu A nie wraca; serce A na `/products/<slug A>` ma `aria-pressed="false"`. Usunięcie ostatniej pozycji pokazuje pusty stan z K6 | F1 zalogowany 6 | P4 |
+| K7 | Zalogowany, w ulubionych są A i B | Na `/account/favorites` klika „Usuń z ulubionych” przy A | A znika z listy od razu, bez okna potwierdzenia (brak `role="dialog"`/`alertdialog`) i bez opcji „Cofnij”; B zostaje; po przeładowaniu A nie wraca; serce A na `/products/<slug A>` ma `aria-pressed="false"`. Usunięcie ostatniej pozycji (B) pokazuje pusty stan z K6 | F1 zalogowany 6 | — |
 | K8 | Gość na `/products` | Klika serce na karcie A; w drugim przypadku na `/products/<slug A>` | Przekierowanie na `/login?next=%2Fproducts` (odpowiednio `/login?next=%2Fproducts%2F<slug A>`); żaden ulubiony nie jest zapisany. Po zalogowaniu jako `test@shopeasy.pl` użytkownik jest na stronie, z której kliknął | F1 gość 2 | — |
 | K9 | Gość | Otwiera `/account/favorites` | Przekierowanie na `/login?next=%2Faccount%2Ffavorites`; po zalogowaniu widzi listę ulubionych | F1 gość 4 | — |
 | K10 | Brak sesji (lub sesja wygasła) | Wywołuje po stronie serwera dodanie i usunięcie ulubionego A | Operacja odrzucona; ulubione żadnego konta się nie zmieniają | U4 | — |
 | K11 | Konto `test@shopeasy.pl` ma w ulubionych A; konto B nie ma ulubionych | Konto B otwiera `/account/favorites` i `/products/<slug A>` | Konto B widzi pusty stan z K6, serce A nieaktywne | U1 | — |
 | K12 | Zalogowany, A jest w ulubionych | Dodanie A wykonane ponownie (np. drugie dodanie po stronie serwera albo z drugiej karty przeglądarki z nieodświeżonym sercem) | Na `/account/favorites` A występuje dokładnie raz; brak komunikatu o błędzie | U2 | — |
-| K13 | Zalogowany; dodał najpierw A, potem B | Otwiera `/account/favorites` | Kolejność pozycji zgodna z decyzją P3 (rekomendacja: B przed A, najnowsze na górze) | F1 zalogowany 4 | P3 |
-| K14 | Zalogowany, A w ulubionych | Otwiera `/account/favorites` | Pozycja A zawiera elementy wybrane w P2 (rekomendacja: zdjęcie, cena w formacie sklepu, informacja „Niedostępny” przy stanie 0) | F1 zalogowany 4 | P2 |
-| K15 | Zalogowany, produkt C ma stan 0 | Otwiera `/products` i `/products/<slug C>` | Zachowanie serca C zgodne z P6 (rekomendacja: serce dostępne, dodanie i usunięcie działa jak w K1–K3) | F1 zalogowany 7 | P6 |
-| K16 | Zalogowany | Otwiera `/account/profile` | Wejście na listę zgodne z P7 (rekomendacja: w menu konta pozycja „Ulubione” prowadząca do `/account/favorites`) | F1 zalogowany 8 | P7 |
-| K17 | Gość kliknął serce A na `/products/<slug A>` i został przekierowany na logowanie | Loguje się jako `test@shopeasy.pl` | Stan ulubionych zgodny z P1 (rekomendacja: A nie jest dodany automatycznie; serce A nieaktywne) | F1 gość 3 | P1 |
+| K13 | Zalogowany, brak ulubionych; dodaje sercem najpierw A, potem B | Otwiera `/account/favorites` | Pierwsza pozycja to B, druga A (najnowsze dodane na górze) | F1 zalogowany 4 | — |
+| K14 | Zalogowany, w ulubionych są A (stan > 0) i C (stan 0) | Otwiera `/account/favorites` | Pozycja A ma zdjęcie produktu (alt = nazwa A), nazwę z linkiem do `/products/<slug A>`, cenę A w formacie sklepu taką jak na karcie A (np. „129,99 zł”) i przycisk „Usuń z ulubionych”; nie ma „Niedostępny”. Pozycja C zawiera „Niedostępny”. Żadna pozycja nie ma przycisku „Dodaj do koszyka” | F1 zalogowany 4 | — |
+| K15 | Zalogowany, produkt C ma stan 0 i nie jest w ulubionych | Na `/products` klika serce C, przeładowuje; potem na `/products/<slug C>` klika aktywne serce | Serce C jest widoczne i klikalne na karcie i stronie produktu; po pierwszym kliknięciu `aria-pressed="true"`, nazwa „Usuń z ulubionych” i C jest w ulubionych konta (także po przeładowaniu); po drugim `aria-pressed="false"` i C nie ma w ulubionych | F1 zalogowany 7 | — |
+| K16 | Zalogowany | Otwiera `/account/profile`, klika w menu konta „Ulubione” | Menu konta zawiera link „Ulubione” obok „Profil”, „Historia zamówień”, „Program lojalnościowy”; kliknięcie prowadzi do `/account/favorites` z nagłówkiem „Ulubione” | F1 zalogowany 8 | — |
+| K17 | Gość kliknął serce A na `/products/<slug A>` i został przekierowany na logowanie | Loguje się jako `test@shopeasy.pl` (konto bez A w ulubionych) | Użytkownik jest na `/products/<slug A>`; serce A ma `aria-pressed="false"`; na `/account/favorites` brak A (A nie został dodany automatycznie) | F1 gość 3 | — |
 
 ### Faza 2
 
@@ -122,7 +126,7 @@ Dane przykładowe: konto z seeda `test@shopeasy.pl` (Jan Testowy); produkty A i 
 
 ## Zależności i kwestie otwarte
 
-- Pytania, opcje i rekomendacje: [ulubione-otwarte-pytania.md](ulubione-otwarte-pytania.md). Kryteria zależne: K7 (P4), K13 (P3), K14 (P2), K15 (P6), K16 (P7), K17 (P1), K23 (P8), K24 (P9), K25 (P10). P5 nie blokuje żadnego kryterium.
-- Powiązanie z koszykiem: scalanie w fazie 2 jest analogiczne do łączenia koszyka gościa ([koszyk-specyfikacja.md](koszyk-specyfikacja.md), K2, K4), ale ulubione nie mają ilości ani limitu 5.
+- Pytania, opcje i rekomendacje: [ulubione-otwarte-pytania.md](ulubione-otwarte-pytania.md). P1–P7 rozstrzygnięte 2026-12-04; kryteria fazy 1 nie zależą od otwartych pytań. Otwarte (faza 2): K23 (P8), K24 (P9), K25 (P10).
+- Powiązanie z koszykiem: scalanie w fazie 2 jest analogiczne do łączenia koszyka gościa ([koszyk-specyfikacja.md](koszyk-specyfikacja.md), K2, K4), ale ulubione nie mają ilości ani limitu (U5).
 - Rejestracja nie loguje, więc scalanie (faza 2) następuje przy logowaniu, nie przy rejestracji.
 - Realizacja (model danych, mechanizm zapisu w przeglądarce, akcje serwera): przyszły dokument `ulubione-technical-design.md`.
