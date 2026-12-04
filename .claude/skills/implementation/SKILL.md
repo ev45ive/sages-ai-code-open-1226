@@ -11,6 +11,18 @@ Prowadź implementację tak, żeby człowiek mógł w każdej chwili zobaczyć, 
 
 Kontrakt etapu: [workflow.md](../../instructions/workflow.md). Reguły obszarów z `.claude/rules/` i [CLAUDE.md](../../../CLAUDE.md) obowiązują bez zmian.
 
+## Tryb działania (parametr)
+
+Skill przyjmuje opcjonalny parametr `tryb=<wartość>` w argumentach, np. `/implementation tryb=krok koszyk K14`. Równoważne polecenie słowne też ustawia tryb.
+
+| Wartość | Zatrzymanie na akceptację |
+|---|---|
+| `plaster` (domyślny) | po każdym plastrze |
+| `krok` | po każdym kroku pętli |
+| `zakres` | po całym zakresie |
+
+Nie pytaj o tryb: bez parametru przyjmij `plaster` i powiedz to przy liście plastrów. Użytkownik może zmienić tryb w trakcie; zapisz zmianę w dzienniku. Akceptacja listy plastrów i warunki stopu obowiązują w każdym trybie.
+
 ## Wejście
 
 | Element | Gdy brakuje |
@@ -26,9 +38,15 @@ Kontrakt etapu: [workflow.md](../../instructions/workflow.md). Reguły obszarów
 1. Przeczytaj wskazane dokumenty. Jeśli dziennik dla tematu istnieje, wznów od pierwszego niezamkniętego plastra.
 2. Uruchom wynik bazowy: istniejące testy obszaru, `npm run lint`, `npm run typecheck` ([commands.md](../../instructions/commands.md)). Zapisz, co nie przechodzi przed zmianą, żeby nie przypisać tego sobie.
 3. Przygotuj listę plastrów: kryterium, warstwa testu, przykłady, przewidywane pliki, kolejność (najpierw zależności i ryzyka).
-4. Zapytaj o poziom autonomii: akceptacja po każdym kroku, po plastrze (domyślnie) albo po całym zakresie.
+4. Ustal tryb z parametru (patrz „Tryb działania”).
 
 **Bramka:** użytkownik akceptuje listę plastrów. Dopiero potem edytuj kod.
+
+### Błędy istniejące przed zmianą
+
+- Plaster nie może dodać błędu: porównuj konkretne błędy (plik i reguła lub test), nie tylko ich liczbę.
+- Błędów z wyniku bazowego nie naprawiaj przy okazji; wypisz je jako osobne zadanie.
+- [definition-of-done.md](../../instructions/definition-of-done.md) nadal wymaga przejścia bez błędów. Jeśli baza na to nie pozwala, napisz w raporcie, że punkt nie jest spełniony i dlaczego.
 
 ## Wybór warstwy testu
 
@@ -54,7 +72,7 @@ Jeden plaster to jedno kryterium (lub jeden jego przypadek, gdy jest duże).
 | 2. RED | napisz test z ID w nazwie, np. `K14: caps quantity at stock`; uruchom | komenda i komunikat błędu |
 | 3. GREEN | najmniejsza zmiana, która spełnia test | komenda i wynik, zmienione pliki |
 | 4. REFACTOR | porządkuj tylko kod tego plastra, przy zielonych testach; resztę zgłoś jako sugestie | wynik testów po zmianie |
-| 5. Bramka | testy obszaru, `npm run lint`, `npm run typecheck`; streść diff | decyzja użytkownika wg poziomu autonomii |
+| 5. Bramka | testy obszaru, `npm run lint`, `npm run typecheck` bez nowych błędów względem wyniku bazowego; streść diff | porównanie z bazą i decyzja użytkownika wg trybu |
 
 RED ma znaczenie tylko wtedy, gdy test pada z powodu brakującego zachowania. Błąd importu, konfiguracji albo literówka to nie RED.
 
@@ -78,6 +96,8 @@ Nie osłabiaj, nie pomijaj i nie usuwaj testu po to, żeby przeszedł. Nie zmien
 ## Dziennik
 
 Prowadź `docs/specs/<temat>-dziennik-implementacji.md` wg [szablonu](assets/journal-template.md). Uzupełniaj po każdym kroku, nie na końcu: ma pozwalać na przegląd i wznowienie bez historii rozmowy. Wklejaj tylko istotny fragment wyniku.
+
+Instalacja i konfiguracja narzędzi to osobny temat z własnym dziennikiem. Dziennik funkcji tylko do niego linkuje, a zmiany infrastruktury commituje się oddzielnie.
 
 Dziennik nie zawiera statusów kryteriów. Te należą do `<temat>-status-ac.md` (etap 6).
 

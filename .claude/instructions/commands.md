@@ -11,7 +11,10 @@
 | Format (Prettier) | `npm run format` / `npm run format:check` |
 | Typy | `npm run typecheck` |
 | Dane testowe | `npm run seed` |
+| Testy integracyjne (Vitest) | `npm test` |
 
 - Hooki ([.claude/settings.json](../settings.json), skrypty w [.claude/hooks/](../hooks)): działają tylko dla `ts`, `tsx`, `html`, `css`. Po edycji pliku: Prettier (i ESLint dla `ts`/`tsx`). Na końcu pracy, gdy kod zmienił się od ostatniej udanej weryfikacji: lint, typecheck, Prettier na zmienionych plikach i przypomnienie o dokumentacji.
 - Komendy modyfikujące środowisko lub bazę (`install`, `seed`, `workshop:setup`, `prisma db push`) tylko za zgodą użytkownika.
-- Testy E2E: Playwright ([playwright.config.ts](../../playwright.config.ts), `testDir: ./tests/e2e`). Testy w `tests/e2e/`; brak skryptu `test` w `package.json`, uruchamiasz `npx playwright test [ścieżka]`.
+- Testy integracyjne: Vitest ([vitest.config.mts](../../vitest.config.mts)), pliki `tests/integration/**/*.test.ts`. Każdy przebieg tworzy tymczasową bazę SQLite w katalogu systemowym (`prisma db push`) i usuwa ją po testach; `workshop.db` nie jest używana.
+- Windows: uruchamiaj `npm test` ze ścieżki z **wielką literą dysku** (`C:\…`). Przy `c:\…` testy kończą się błędem `Vitest failed to find the current suite`. W takim terminalu najpierw `Set-Location -LiteralPath 'C:\<ścieżka projektu>'`.
+- Testy E2E: Playwright ([playwright.config.ts](../../playwright.config.ts), `testDir: ./tests/e2e`). Testy w `tests/e2e/`; skrypt `test` ich nie obejmuje, uruchamiasz `npx playwright test [ścieżka]`.

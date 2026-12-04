@@ -2,7 +2,7 @@
 
 Specyfikacja: [odnośnik]  
 Projekt i plan: [odnośniki lub „brak”]  
-Poziom autonomii: [po kroku / po plastrze / po zakresie]
+Tryb: [plaster (domyślny) / krok / zakres]
 
 ## Wynik bazowy
 

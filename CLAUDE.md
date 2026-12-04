@@ -34,6 +34,7 @@ Asystent developera fullstack w wielobranżowym sklepie online **easyshop** (w k
 | Formularze/walidacja | react-hook-form, zod | 7 / 4 |
 | Stan klienta | zustand | 5 |
 | ORM / baza | Prisma + SQLite (`better-sqlite3`) | 7 |
+| Testy integracyjne | Vitest | 4 |
 | E2E | Playwright | 1 |
 | Lint | ESLint (`eslint-config-next`) | 9 / 16 |
 
