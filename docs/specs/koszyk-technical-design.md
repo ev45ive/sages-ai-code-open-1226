@@ -40,7 +40,7 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
 - `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
   - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108);
   - ani limit 10 szt., ani stan magazynowy nie są sprawdzane, także dla produktu ze stanem 0;
-  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `break` (linie 111–112), co przerywa całą pętlę, także dla późniejszych pozycji już obecnych na koncie, niezgodnie z zasadą 5 (B2);
+  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `continue` (linie 111–112), więc pomijana jest tylko ta pozycja (test: [merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts));
   - tworzenie pozycji z `.catch(() => null)` (linia 118): błędy są połykane.
 
 ## Wymagane zmiany wynikające z zasad
@@ -51,7 +51,7 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
 | 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
 | 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
 | 4. Łączenie: większa z dwóch wartości, z zastrzeżeniem zasad 8 i 9 | `Math.max` bez dalszych ograniczeń | `Math.max` zostaje; wynik ograniczyć wg zasady 8, a stan 0 obsłużyć wg zasady 9 |
-| 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | `break` przerywa całą pętlę (B2); pominięte pozycje znikają bez komunikatu | zamiana `break` na pominięcie pojedynczej pozycji i kontynuację pętli (B2) |
+| 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | pozycja ponad limit pomijana pojedynczo; po `success` store gościa jest czyszczony, bez komunikatu | brak |
 | 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
 | 7. Dodanie ponad limit ilości: przycięcie bez komunikatu | brak przycięcia w `addToDbCart` i w store gościa | konto: w `addToDbCart` zapisać min(suma, 10, stan); gość: to samo ograniczenie w ścieżce dodawania (`useCart.addItem` ma `product.stock`); bez zwracania błędu |
 | 8. Łączenie, ilość ponad limit: przycięcie bez komunikatu | brak przycięcia w `mergeGuestCart` | odczytać stan produktu i zapisać min(wynik, 10, stan), dla pozycji nowej i istniejącej |
@@ -88,7 +88,7 @@ Konsekwencje wyboru (do rozważenia): prywatność danych gościa, czas życia k
 | ID | Wada | Przyczyna | Kryterium |
 |---|---|---|---|
 | B1 | Pozycje gościa giną przy łączeniu mimo wolnego limitu | niepotwierdzona (zob. założenie) | K2 |
-| B2 | Ilość przy łączeniu zależy od kolejności pozycji | `break` przerywa pętlę | K5 |
+| B2 | Ilość przy łączeniu zależała od kolejności pozycji (usunięta 2026-12-04) | `break` przerywał pętlę; zastąpiony przez `continue` | K5 |
 
 - Założenie: przyczyną B1 są nieaktualne `productId` po ponownym seedzie, a `.catch(() => null)` ukrywa błąd zapisu. Do sprawdzenia na czystej bazie z logami błędów.
 
@@ -96,6 +96,5 @@ Konsekwencje wyboru (do rozważenia): prywatność danych gościa, czas życia k
 
 1. Jeden źródłowy plik dla limitów i treści komunikatu (np. `lib/constants/`), importowany po stronie serwera i klienta.
 2. Jedna funkcja wyznaczająca maksimum pozycji, min(10, stan), używana w `addToDbCart`, `updateDbCartQuantity`, `mergeGuestCart`, ścieżce gościa i komponentach.
-3. W `mergeGuestCart` zastąpić `break` pominięciem pojedynczej pozycji (`continue`), aby późniejsze pozycje konta nie były pomijane (B2).
-4. Obsługa `.catch(() => null)` w `mergeGuestCart`: nie połykać błędu cicho, lecz zapisać go w logu serwera, a w odpowiedzi zwrócić liczbę pominiętych pozycji (bez komunikatu UI, zgodnie z zasadą 5).
-5. Mechanizm koszyka gościa po stronie serwera (zob. sekcja wyżej).
+3. Obsługa `.catch(() => null)` w `mergeGuestCart`: nie połykać błędu cicho, lecz zapisać go w logu serwera, a w odpowiedzi zwrócić liczbę pominiętych pozycji (bez komunikatu UI, zgodnie z zasadą 5).
+4. Mechanizm koszyka gościa po stronie serwera (zob. sekcja wyżej).

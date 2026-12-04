@@ -11,7 +11,7 @@ Ostatnia aktualizacja: 2026-12-04
 | K2 | przeniesienie koszyka gościa na konto | nie sprawdzono | — | treść zmieniona 2026-12-04; poprzednio niespełnione (test ręczny 2026-12-03): przy pierwszym łączeniu zniknęły Donica ×2 i Zestaw noży ×1 mimo wolnego limitu; nie powtórzono |
 | K3 | zapis zmiany ilości po zalogowaniu | spełnione | test ręczny 2026-12-03 | zmienione ilości dwóch pozycji, zgodne w interfejsie i odpowiedzi API |
 | K4 | wylogowanie a koszyk gościa | spełnione | test ręczny 2026-12-03 | po wylogowaniu koszyk gościa pusty |
-| K5 | ten sam produkt przy łączeniu | nie sprawdzono | — | treść zmieniona 2026-12-04; poprzednio niespełnione (test ręczny 2026-12-03): Świeca: konto ×2, gość ×4, wynik ×2; wynik zależy od kolejności pozycji |
+| K5 | ten sam produkt przy łączeniu | niespełnione | test automatyczny i przegląd kodu 2026-12-04 | większa z dwóch wartości wygrywa, także po pominiętej pozycji ([merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts)); brak ograniczeń z zasad 8 i 9 w `mergeGuestCart` |
 | K6 | pozycja ponad limit przy łączeniu | spełnione | test ręczny 2026-12-03 | Ekspres pominięty, usunięty z koszyka gościa, bez komunikatu |
 | K7 | dodanie produktu przez gościa | spełnione | test ręczny 2026-12-03 | dodany produkt widoczny na `/cart` |
 | K8 | limit 10 szt. i stan przy zmianie ilości | niespełnione | przegląd kodu 2026-12-04 | brak kontroli stanu magazynowego w koszyku i brak obu kontroli na serwerze |
@@ -30,4 +30,4 @@ Ostatnia aktualizacja: 2026-12-04
 - Testy ręczne z 2026-12-03 nie startowały z czystego stanu: koszyk gościa zawierał już Donicę ×2 i Zestaw noży ×1 nieznanego pochodzenia.
 - Obserwacja niepotwierdzona: po zalogowaniu `/cart` przez około 1,5 s pokazywał pusty koszyk, zanim wczytał pozycje (jeden pomiar).
 - Obserwacja spoza kryteriów: zalogowany użytkownik na stronie głównej nadal widzi przycisk „Zarejestruj się”.
-- Testów automatycznych nie uruchamiano. Istniejący [guest-cart-login.spec.ts](../../tests/e2e/guest-cart-login.spec.ts) sprawdza tylko obecność produktu po zalogowaniu.
+- 2026-12-04 uruchomiono testy integracyjne łączenia (`npm test`) i E2E `guest-cart-login`. Istniejący [guest-cart-login.spec.ts](../../tests/e2e/guest-cart-login.spec.ts) sprawdza tylko obecność produktu po zalogowaniu.

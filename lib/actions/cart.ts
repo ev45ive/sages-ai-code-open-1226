@@ -109,7 +109,7 @@ export async function mergeGuestCart(items: CartCookieItem[]) {
       })
     } else {
       const count = await db.cartItem.count({ where: { userId: user.id } })
-      if (count >= CART_LIMIT) break // BR-01: cicha blokada
+      if (count >= CART_LIMIT) continue // BR-01: silently skip this item only
 
       await db.cartItem
         .create({
