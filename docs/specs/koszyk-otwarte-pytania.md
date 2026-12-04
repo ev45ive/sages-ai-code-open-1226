@@ -16,13 +16,13 @@ Wszystkie pytania fazy 1 rozstrzygnięte 2026-12-04 w rozmowie z właścicielem 
 
 - Status: rozstrzygnięte
 - Odpowiedź: większa z dwóch wartości.
-- Wpływ: zasada 4; kryterium K5 (realizacja niezgodna, zob. [technical design](koszyk-technical-design.md)).
+- Wpływ: zasada 4; kryterium K5.
 
 ### Q3: Pozycja ponad limit przy łączeniu: co z nią?
 
 - Status: rozstrzygnięte
 - Odpowiedź: pominięta, bez komunikatu, znika z koszyka gościa.
-- Wpływ: zasada 5; kryterium K6 zgodne z tą decyzją.
+- Wpływ: zasada 5; kryterium K6.
 
 ### Q4: Czy limit 10 szt. i stan magazynowy obowiązują przy zmianie ilości?
 
@@ -47,6 +47,33 @@ Wszystkie pytania fazy 1 rozstrzygnięte 2026-12-04 w rozmowie z właścicielem 
 - Status: rozstrzygnięte
 - Odpowiedź: nie w fazie 1; propozycja do fazy 2.
 - Wpływ: sekcja „Poza zakresem fazy 1”.
+
+### Q8: Co przy dodaniu, które przekroczyłoby limit ilości na pozycji?
+
+- Status: rozstrzygnięte
+- Kontekst i źródło: przegląd specyfikacji z 2026-12-04; zasada 2 nie określała wyniku, np. 8 szt. w koszyku i dodanie kolejnych 5.
+- Opcje i konsekwencje: odrzucenie z komunikatem (ilość bez zmian); przycięcie z komunikatem; przycięcie bez komunikatu (klient nie dostaje informacji, że dodano mniej).
+- Wpływ: zasada 7; kryterium K14.
+- Właściciel: produkt.
+- Odpowiedź i data: przycięcie do maksimum bez komunikatu (2026-12-04).
+
+### Q9: Co przy łączeniu, gdy wynikowa ilość przekracza 10 szt. lub stan magazynowy?
+
+- Status: rozstrzygnięte
+- Kontekst i źródło: przegląd specyfikacji z 2026-12-04; zasada 4 nie uwzględniała limitów z zasady 2.
+- Opcje i konsekwencje: przycięcie bez komunikatu; przycięcie z komunikatem; pozostawienie ilości (limit nieegzekwowany przy łączeniu).
+- Wpływ: zasady 4 i 8; kryteria K2 i K5 (zmieniona treść), K16.
+- Właściciel: produkt.
+- Odpowiedź i data: przycięcie bez komunikatu (2026-12-04).
+
+### Q10: Co przy łączeniu z pozycją gościa, której stan magazynowy wynosi 0?
+
+- Status: rozstrzygnięte
+- Kontekst i źródło: przegląd specyfikacji z 2026-12-04; łączenie nie opisywało produktu niedostępnego.
+- Opcje i konsekwencje: pominięcie bez komunikatu; przeniesienie jako niedostępnej; pominięcie z komunikatem.
+- Wpływ: zasada 9; kryteria K2 (zmieniona treść), K17.
+- Właściciel: produkt.
+- Odpowiedź i data: pozycja gościa pominięta i usunięta z koszyka gościa, bez komunikatu; istniejąca pozycja konta zostaje bez zmian (2026-12-04).
 
 ## Do ustalenia poza tą rozmową
 
