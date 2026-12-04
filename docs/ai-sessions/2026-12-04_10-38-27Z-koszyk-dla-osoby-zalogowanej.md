@@ -2241,3 +2241,1039 @@ Podzieliłem pliki zgodnie z regułą [.claude/rules/specs.md](.claude/rules/spe
 **Otwarte kwestie:** Q4 (czy limit ilości ma działać przy zmianie w koszyku) i Q5 (czy limit gościa ma być po stronie serwera) są na granicy: zależą od decyzji biznesowej, więc zostają w pytaniach. Szczegóły realizacji są w dokumencie technicznym.
 
 **Nie wykonałem:** nie zmieniałem kodu, nie uruchamiałem testów. Pliki reguł i checklist w skillu pozostały bez zmian. Pozostaje pytanie z poprzedniej wiadomości, czy dopisać punkt o podziale do checklisty `feature-spec`, bo `shared-review-checklist.md` już wskazuje na `.claude/rules/specs.md`.
+
+---
+
+_**User (2026-12-04 10:55:30Z)**_
+
+interaktywnie rozwiążmy otwarte kwestwie w specyfikacji produktu, nie czytaj, nie zmienamy kodu - chcemy ustalić spójne najprostrze zasady działania koszyka
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:55:32Z)**_
+
+Zaczynam od czterech pytań, które blokują najwięcej kryteriów. Pozostałe (Q4, Q5, Q7) zadam w kolejnej turze.
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:59:16Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Q1: Czy limit 5 różnych produktów w koszyku jest regułą biznesową, którą trzymamy? (Proponuję: tak, jako stała reguła dla wszystkich.)**
+
+Options:
+- **Tak, 5 dla gościa i konta (Recommended)** - Jedna wartość obowiązuje wszędzie; uzgodniona jako reguła produktu.
+- **Tak, ale inny limit** - Podasz właściwą liczbę (np. 10 lub 20).
+- **Brak limitu liczby produktów** - Koszyk może mieć dowolną liczbę różnych produktów.
+
+**Q2: Przy łączeniu koszyka gościa z kontem, co zrobić, gdy ten sam produkt jest w obu koszykach? (Proponuję: suma, bo użytkownik oczekuje, że dodane sztuki nie znikną.)**
+
+Options:
+- **Suma ilości (Recommended)** - Ilość na koncie + ilość gościa; dodane sztuki nie giną.
+- **Większa z dwóch wartości** - Obecne zachowanie; nie powiela sztuk, ale gubi część.
+- **Ilość z konta** - Koszyk gościa jest ignorowany przy istniejącym produkcie.
+
+**Q3: Gdy łączenie nie może dodać pozycji (np. przekroczony limit), co ma się stać? (Proponuję: pozycja zostaje w koszyku gościa i użytkownik dostaje komunikat.)**
+
+Options:
+- **Zostaje u gościa + komunikat (Recommended)** - Nic nie ginie; po zalogowaniu widać, które pozycje zostały.
+- **Pomijana, bez komunikatu** - Obecne zachowanie: pozycja znika po łączeniu.
+- **Blokuje logowanie** - Użytkownik musi najpierw uporządkować koszyk gościa.
+
+**Q6: Czy komunikat o limicie ma wspominać Premium? (Proponuję: nie, bo Premium nie istnieje w repo.)**
+
+Options:
+- **Bez Premium (Recommended)** - Komunikat: informacja o limicie i sugestia usunięcia produktu.
+- **Z Premium** - Zostaje obecny tekst; wymaga planu Premium.
+
+
+**Answer:** Tak, 5 dla gościa i konta (Recommended), Większa z dwóch wartości, Pomijana, bez komunikatu, bez informacji o premium, zostaw w szkicu specyfikacji kolejnej wersji (out of scope phase 1)". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:59:19Z)**_
+
+Odpowiedzi są jasne, ale Q3 wymaga doprecyzowania: „pomijana” może znaczyć, że pozycja znika z koszyka gościa, albo że zostaje tam bez zmian. Dopytam o to razem z pozostałymi pytaniami.
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:01:39Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Q3 doprecyzowanie: pozycja pominięta przy łączeniu (bez komunikatu) ma zostać w koszyku gościa czy znikać z niego?**
+
+Options:
+- **Znika z koszyka gościa (Recommended)** - Obecne zachowanie: po połączeniu koszyk gościa jest czyszczony, a pominięte pozycje przepadają.
+- **Zostaje w koszyku gościa** - Pominięte pozycje nie są kasowane, tylko nie trafiają na konto.
+
+**Q4: Czy limit 10 szt. na pozycję i stan magazynowy mają działać również przy zmianie ilości w koszyku? (Proponuję: tak.)**
+
+Options:
+- **Tak, 10 szt. i stan magazynowy (Recommended)** - Ilość w koszyku nie przekroczy 10 ani stanu magazynowego, niezależnie od miejsca zmiany.
+- **Tylko 10 szt., bez stanu** - Stan magazynowy nie ogranicza zmiany ilości w koszyku.
+- **Bez limitów przy zmianie** - Obecne zachowanie: ilość w koszyku może być zmieniana bez ograniczeń.
+
+**Q5: Czy limit 5 produktów dla gościa ma obowiązywać również po stronie serwera? (Dotyczy gościa bez konta.)**
+
+Options:
+- **Tak, jak dla konta (Recommended)** - Ten sam limit wszędzie; wymaga, by serwer śledził koszyk gościa (np. przez identyfikator sesji).
+- **Nie, tylko w przeglądarce** - Limit dla gościa to zabezpieczenie UI; obejście nie jest krytyczne.
+
+**Q7: Czy licznik pozycji koszyka ma być widoczny w nagłówku (przy linku „Koszyk”)?**
+
+Options:
+- **Tak (Recommended)** - Licznik ilości sztuk przy linku „Koszyk” w nagłówku, dla gościa i zalogowanego.
+- **Nie** - Link „Koszyk” bez licznika.
+
+
+**Answer:** Znika z koszyka gościa (Recommended), Tak, 10 szt. i stan magazynowy (Recommended), Tak, jak dla konta (Recommended), zostaw jako propozycje do fazy 2 (out of scope)". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:01:47Z)**_
+
+Decyzje są spójne i zamykają wszystkie siedem pytań. Zapisuję je w specyfikacji i w pliku pytań jako rozstrzygnięte, bez zmian w kodzie.
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:02:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Koszyk: gość i zalogowany użytkownik
+
+Status: uzgodniona w zakresie fazy 1 (decyzje z 2026-12-04, zob. [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md)); kod nie jest jeszcze zgodny ze wszystkimi punktami.  
+Źródła: decyzje właściciela produktu z 2026-12-04; stan obecny z kodu (2026-12-04) i ręcznych testów z 2026-12-03 ([niezalogowany-koszyk](../testy/handoffs/2026-12-03-niezalogowany-koszyk.md), [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md)).
+
+Realizacja w kodzie: [koszyk-technical-design.md](koszyk-technical-design.md).
+
+## Cel i zakres
+
+Klient może dodać produkty do koszyka jako gość albo zalogowany, zmieniać ilości i zobaczyć sumę. Po zalogowaniu koszyk gościa jest łączony z koszykiem konta.
+
+- Aktorzy: gość, zalogowany użytkownik.
+- Poza zakresem fazy 1: checkout, płatność, zamówienia, licznik pozycji w nagłówku (faza 2), plan Premium.
+
+## Zasady koszyka (uzgodnione)
+
+1. **Limit różnych produktów: 5** dla gościa i dla konta. Ta sama wartość wszędzie.
+2. **Limit ilości: 10 szt. na pozycję** i nie więcej niż stan magazynowy. Obowiązuje przy dodaniu i przy każdej zmianie ilości w koszyku.
+3. **Gość jest objęty limitem 5 także po stronie serwera.** Konsekwencja: serwer musi mieć sposób na rozpoznanie koszyka gościa. Wybór mechanizmu należy do dokumentu technicznego.
+4. **Łączenie, ten sam produkt na koncie i w koszyku gościa:** wynikowa ilość to **większa z dwóch wartości** (nie suma).
+5. **Łączenie, pozycja ponad limit 5:** pozycja jest pomijana, znika z koszyka gościa i nie trafia na konto. Użytkownik nie dostaje komunikatu.
+6. **Komunikat o limicie** informuje, że osiągnięto limit 5 różnych produktów, i sugeruje usunięcie produktu. Treść bez wzmianki o Premium.
+
+## Scenariusze i reguły
+
+### Gość
+
+1. Koszyk gościa jest zapisany w przeglądarce i nie jest widoczny na innym urządzeniu (Fakt: realizacja w [koszyk-technical-design.md](koszyk-technical-design.md)).
+2. Dodanie produktu już obecnego w koszyku zwiększa jego ilość, z zachowaniem zasad 2 i limitu 5 różnych produktów.
+3. Szósty różny produkt jest odrzucony z komunikatem (zasada 1 i 6).
+4. Zmiana ilości i usunięcie pozycji działają zgodnie z zasadą 2.
+
+### Zalogowany użytkownik
+
+1. Dodanie produktu zapisuje pozycję na koncie (zasady 1 i 2).
+2. Produktu niedostępnego w magazynie nie da się dodać (Fakt: kod; komunikat „Produkt jest chwilowo niedostępny.”).
+3. Zmiana ilości zapisuje się i jest widoczna po ponownym wejściu na `/cart` (Fakt: handoff łączenie, AK3).
+4. Wylogowanie nie przenosi koszyka konta do koszyka gościa (Fakt: handoff łączenie, AK4).
+
+### Łączenie koszyka gościa z kontem
+
+1. Po zalogowaniu pozycje gościa trafiają do koszyka konta (wymaganie; obecnie niespełnione, zob. K2).
+2. Ten sam produkt: ilość = większa z dwóch wartości (zasada 4).
+3. Pozycja ponad limit 5: pomijana, usuwana z koszyka gościa, bez komunikatu (zasada 5).
+
+### Ilość na pozycję
+
+- W karcie produktu: wybór od 1 do min(10, stan magazynowy) (zasada 2).
+- W koszyku: zwiększanie ilości nie przekracza min(10, stan magazynowy) (zasada 2).
+
+## Kryteria akceptacji
+
+| # | Kryterium | Stan obecny | Źródło |
+|---|---|---|---|
+| K1 | Gość: max 5 różnych produktów; szósty odrzucony z komunikatem (zasady 1, 6) | spełnione (test ręczny) | handoff łączenie, AK1 |
+| K2 | Po zalogowaniu pozycje gościa trafiają na konto z tymi samymi ilościami (łączenie, punkt 1) | **niespełnione** (utrata 2 pozycji przy pierwszym łączeniu) | handoff łączenie, AK2, B1 |
+| K3 | Zmiana ilości po zalogowaniu zapisuje się | spełnione | handoff łączenie, AK3 |
+| K4 | Wylogowanie nie przenosi koszyka konta do gościa | spełnione | handoff łączenie, AK4 |
+| K5 | Ten sam produkt po łączeniu: ilość = większa z dwóch wartości (zasada 4) | **niespełnione** (wynik zależy od kolejności pozycji) | handoff łączenie, AK5, B2 |
+| K6 | Pozycja ponad limit przy łączeniu znika bez komunikatu (zasada 5) | **zgodne z zasadą** (zachowanie obecne; decyzja Q3) | handoff łączenie, AK6, B3 |
+| K7 | Gość dodaje produkt i widzi zawartość `/cart` | spełnione | handoff niezalogowany, krok 2 |
+| K8 | Limit 10 szt. i stan magazynowy obowiązują także przy zmianie ilości w koszyku (zasada 2) | **niespełnione** (brak kontroli przy zmianie) | przegląd kodu |
+| K9 | Gość: limit 5 egzekwowany także po stronie serwera (zasada 3) | **niespełnione** (tylko w przeglądarce) | przegląd kodu |
+
+Uwaga: K1–K7 pochodzą z ręcznych testów opisanych w handoffach. K8 i K9 wynikają z przeglądu kodu. Testów automatycznych nie uruchamiałem.
+
+## Poza zakresem fazy 1
+
+- Licznik pozycji koszyka w nagłówku przy linku „Koszyk” (propozycja do fazy 2).
+- Plan Premium i wzmianki o nim w komunikatach (do kolejnej wersji specyfikacji).
+
+## Zależności
+
+- Decyzje i historia pytań: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+- Realizacja i znane wady: [koszyk-technical-design.md](koszyk-technical-design.md).
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:02:01Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Pytania: koszyk
+
+Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md) (zachowanie, uzgodnione zasady), [koszyk-technical-design.md](koszyk-technical-design.md) (realizacja).
+
+Wszystkie pytania fazy 1 rozstrzygnięte 2026-12-04 w rozmowie z właścicielem produktu.
+
+## Rozstrzygnięte
+
+### Q1: Czy limit 5 różnych produktów jest regułą biznesową?
+
+- Status: rozstrzygnięte
+- Odpowiedź: tak, 5 dla gościa i konta.
+- Wpływ: zasada 1 w [specyfikacji](koszyk-specyfikacja.md).
+
+### Q2: Łączenie, ten sam produkt: suma czy większa wartość?
+
+- Status: rozstrzygnięte
+- Odpowiedź: większa z dwóch wartości.
+- Wpływ: zasada 4; kryterium K5 (realizacja niezgodna, zob. [technical design](koszyk-technical-design.md)).
+
+### Q3: Pozycja ponad limit przy łączeniu: co z nią?
+
+- Status: rozstrzygnięte
+- Odpowiedź: pominięta, bez komunikatu, znika z koszyka gościa.
+- Wpływ: zasada 5; kryterium K6 zgodne z tą decyzją.
+
+### Q4: Czy limit 10 szt. i stan magazynowy obowiązują przy zmianie ilości?
+
+- Status: rozstrzygnięte
+- Odpowiedź: tak, w obu miejscach (dodanie i zmiana ilości w koszyku).
+- Wpływ: zasada 2; kryterium K8.
+
+### Q5: Czy limit gościa obowiązuje także po stronie serwera?
+
+- Status: rozstrzygnięte
+- Odpowiedź: tak, jak dla konta.
+- Wpływ: zasada 3; kryterium K9. Konsekwencja techniczna: serwer musi rozpoznawać koszyk gościa. Wybór mechanizmu w [technical design](koszyk-technical-design.md) (do ustalenia).
+
+### Q6: Czy komunikat o limicie ma wspominać Premium?
+
+- Status: rozstrzygnięte
+- Odpowiedź: nie. Premium jest poza fazą 1 i trafi do kolejnej wersji specyfikacji.
+- Wpływ: zasada 6; sekcja „Poza zakresem fazy 1”.
+
+### Q7: Czy licznik pozycji koszyka ma być w nagłówku?
+
+- Status: rozstrzygnięte
+- Odpowiedź: nie w fazie 1; propozycja do fazy 2.
+- Wpływ: sekcja „Poza zakresem fazy 1”.
+
+## Do ustalenia poza tą rozmową
+
+- Mechanizm rozpoznawania koszyka gościa po stronie serwera (wymagany przez Q5). Dotyczy dokumentu technicznego.
+- Treść komunikatu o limicie (zasada 6 mówi o zawartości, nie o dokładnym tekście).
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-otwarte-pytania.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:02:06Z)**_
+
+Wszystkie siedem pytań jest rozstrzygniętych i zapisanych w specyfikacji. Nie czytałem kodu i go nie zmieniałem.
+
+**Zasady koszyka, które obowiązują:**
+
+1. **Limit 5 różnych produktów** dla gościa i konta, ta sama wartość.
+2. **Limit 10 szt. na pozycję** i nie więcej niż stan magazynowy, przy dodaniu i przy zmianie ilości.
+3. **Limit gościa działa także na serwerze.** Serwer musi więc rozpoznawać koszyk gościa.
+4. **Łączenie tego samego produktu:** większa z dwóch ilości, nie suma.
+5. **Łączenie z przekroczeniem limitu:** pozycja jest pomijana i znika z koszyka gościa, bez komunikatu.
+6. **Komunikat o limicie:** informuje o limicie 5 produktów i sugeruje usunięcie produktu, bez wzmianki o Premium.
+
+**Poza fazą 1:** licznik w nagłówku (faza 2) i plan Premium (kolejna wersja specyfikacji).
+
+**Konsekwencje dla realizacji** (kod nie jest zgodny z trzema zasadami):
+- **K2** (utrata 2 pozycji przy łączeniu) i **K5** (ilość przy łączeniu zależy od kolejności) to błędy do naprawienia.
+- **K8:** brak kontroli limitu 10 i stanu przy zmianie ilości.
+- **K9:** limit gościa działa tylko w przeglądarce. Wymaga mechanizmu rozpoznawania koszyka gościa po stronie serwera, który trzeba ustalić w dokumencie technicznym.
+
+**Co zmieniłem:** [koszyk-specyfikacja.md](docs/specs/koszyk-specyfikacja.md) ma teraz status „uzgodniona w zakresie fazy 1” i sekcję zasad. [koszyk-otwarte-pytania.md](docs/specs/koszyk-otwarte-pytania.md) ma wszystkie pytania oznaczone jako rozstrzygnięte.
+
+**Do zrobienia:** [koszyk-technical-design.md](docs/specs/koszyk-technical-design.md) nie odzwierciedla jeszcze tych decyzji, np. propozycji dotyczących limitu gościa na serwerze. Mogę go zaktualizować, bez zmian w kodzie.
+
+---
+
+_**User (2026-12-04 11:04:07Z)**_
+
+zaktualizu tech design bez zmian w kodzie
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:04:23Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Koszyk: realizacja techniczna
+
+Status: szkic. Opisuje obecną realizację oraz zmiany wymagane przez uzgodnione zasady ze [specyfikacji](koszyk-specyfikacja.md). Zmiany w kodzie jeszcze nie wykonano.  
+Źródła i data: kod z 2026-12-04; ręczne testy z 2026-12-03 ([niezalogowany-koszyk](../testy/handoffs/2026-12-03-niezalogowany-koszyk.md), [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md)); decyzje produktowe z 2026-12-04 ([pytania](koszyk-otwarte-pytania.md)).
+
+Legenda: **Fakt** = potwierdzone w kodzie lub testach (źródło w nawiasie). **Wymaganie** = zasada z uzgodnionej specyfikacji. **Założenie** = niepotwierdzone. **Propozycja** = rozwiązanie do zatwierdzenia przez zespół.
+
+## Miejsca przechowywania
+
+| Stan | Mechanizm | Źródło |
+|---|---|---|
+| Gość | `localStorage`, klucz `shopeasy-guest-cart`, store zustand z `skipHydration` | [store/cart.ts](../../store/cart.ts) |
+| Zalogowany | tabela `CartItem`, unikat `userId + productId`, kaskada przy usunięciu użytkownika | [prisma/schema.prisma](../../prisma/schema.prisma) |
+
+Wybór źródła: `useCart` odczytuje `isLoggedIn` z `/api/auth/session` i zwraca `dbItems` albo `guestItems` ([hooks/useCart.ts](../../hooks/useCart.ts), linia 103).
+
+Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](../../app/api/cart/route.ts), [lib/actions/cart.ts](../../lib/actions/cart.ts)).
+
+**Wymaganie (zasada 3):** serwer musi znać koszyk gościa, aby egzekwować limit 5. Obecnie serwer nie ma takiej informacji (Fakt: koszyk gościa jest tylko w `localStorage`).
+
+## Mutacje: stan obecny
+
+### Gość (klient)
+
+- `addItem` w store: przy istniejącym `productId` zwiększa ilość, inaczej dopisuje pozycję ([store/cart.ts](../../store/cart.ts), `addItem`).
+- Limit 5 sprawdzany w `useCart.addItem` przed wywołaniem store, z hardkodowanym komunikatem ([hooks/useCart.ts](../../hooks/useCart.ts), linie 123–130).
+- `updateQuantity` i `removeItem` działają bez walidacji limitu ilości ani stanu ([store/cart.ts](../../store/cart.ts)).
+
+### Zalogowany (serwer)
+
+- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 24–61).
+- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 72–84).
+- `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+
+### Łączenie (KOS-02): stan obecny
+
+- `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
+  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108) — zgodne z zasadą 4;
+  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `break` (linie 111–112), co przerywa całą pętlę, także dla późniejszych pozycji już obecnych na koncie — niezgodne z zasadą 5 (patrz B2);
+  - tworzenie pozycji z `.catch(() => null)` (linia 118) — błędy są połykane.
+
+## Wymagane zmiany wynikające z zasad
+
+| Zasada | Stan obecny | Wymagana zmiana |
+|---|---|---|
+| 1. Limit 5 różnych produktów (gość i konto) | konto: `CART_LIMIT` w serwerze; gość: tylko klient | gość: egzekwowany także na serwerze (zob. zasada 3) |
+| 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
+| 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
+| 4. Łączenie: większa z dwóch wartości | zgodne (`Math.max`) | brak zmiany logiki; zob. B2 |
+| 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | `break` przerywa całą pętlę (B2); pominięte pozycje znikają (B3) | zamiana `break` na pominięcie pojedynczej pozycji i kontynuację pętli (B2); zachowanie „bez komunikatu” zgodne z decyzją |
+| 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
+
+### Limity: gdzie są zdublowane (Fakt)
+
+| Limit | Miejsca | Uwagi |
+|---|---|---|
+| 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy |
+| Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana, zawiera Premium |
+| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI; serwer i store nie walidują |
+| Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0`) | Brak sprawdzenia przy zmianie ilości |
+
+## Identyfikacja koszyka gościa po stronie serwera (do ustalenia)
+
+Wymaganie: zasada 3 (limit 5 egzekwowany na serwerze dla gościa). Decyzja o mechanizmie należy do zespołu.
+
+Propozycje (nie decyzje):
+
+1. **Identyfikator koszyka gościa w cookie** (np. losowy ID zapisany w `localStorage` i wysyłany w nagłówku lub cookie), a serwer przechowuje koszyk gościa w tabeli powiązanej z tym ID. Wymaga nowej tabeli i czyszczenia starych wpisów.
+2. **Limit gościa tylko w przeglądarce** z walidacją serwera przy łączeniu. Nie spełnia zasady 3 w pełni, bo serwer nie wie o limicie przed zalogowaniem.
+
+Konsekwencje wyboru (do rozważenia): wpływ na prywatność (cookie i dane gościa), czas życia koszyka gościa, migracja obecnych koszyków w `localStorage`.
+
+## Znane wady (z handoffów testowych)
+
+Źródło: [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md), sekcja „Błędy”.
+
+| ID | Opis | Stan | Zgodność z zasadami |
+|---|---|---|---|
+| B1 | Przy pierwszym łączeniu zniknęły 2 pozycje gościa (mimo wolnego limitu) | nieprzetestowane ponownie | niezgodne z wymaganiem łączenia (K2) |
+| B2 | Ilość przy łączeniu zależy od kolejności, bo `break` przerywa pętlę | potwierdzone ręcznie (Świeca: 2 zamiast większej wartości) | niezgodne z zasadami 4 i 5 (K5) |
+| B3 | Pozycja ponad limit znika bez komunikatu | potwierdzone ręcznie | **zgodne z zasadą 5** (decyzja Q3); nie jest już błędem |
+
+- Założenie: przyczyną B1 są nieaktualne `productId` po ponownym seedzie, a `.catch(() => null)` ukrywa błąd zapisu. Do sprawdzenia na czystej bazie z logami błędów.
+
+## Propozycje zmian (do zatwierdzenia)
+
+1. Jeden źródłowy plik dla limitów i treści komunikatu (np. `lib/constants/`), importowany po stronie serwera i klienta.
+2. Walidacja ilości (max 10) i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart`.
+3. W `mergeGuestCart` zastąpić `break` pominięciem pojedynczej pozycji (`continue`), aby późniejsze pozycje konta nie były pomijane (B2).
+4. Obsługa `.catch(() => null)` w `mergeGuestCart`: nie połykać błędu cicho, lecz zapisać go w logu serwera, a w odpowiedzi zwrócić liczbę pominiętych pozycji (bez komunikatu UI, zgodnie z zasadą 5).
+5. Mechanizm koszyka gościa po stronie serwera (zob. sekcja wyżej).
+
+## Weryfikacja
+
+- Wykonano: przegląd kodu (bez zmian) i odczyt dwóch handoffów testów ręcznych (2026-12-03).
+- Nie wykonano: testów automatycznych, testów E2E, uruchomienia aplikacji.
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:04:27Z)**_
+
+Zaktualizowałem [koszyk-technical-design.md](docs/specs/koszyk-technical-design.md) zgodnie z decyzjami ze specyfikacji. Kodu nie zmieniałem.
+
+**Co dodałem lub zmieniłem:**
+
+- **Tabela wymaganych zmian** dla zasad 1–6: co jest zgodne, a co wymaga zmiany.
+- **B3 jest zgodne z zasadą 5**, bo decyzja Q3 przyjmuje ciche pominięcie. Nie jest już traktowane jako błąd.
+- **B2 nadal niezgodne:** `break` w `mergeGuestCart` przerywa całą pętlę. Propozycja: zamienić na `continue`, żeby późniejsze pozycje konta nie były pomijane.
+- **Sekcja o identyfikacji koszyka gościa po stronie serwera** (zasada 3). Opisałem dwie możliwości: identyfikator w cookie z tabelą na serwerze albo limit tylko w przeglądarce. Druga nie spełnia zasady 3, więc zostawiłem to jako decyzję zespołu z konsekwencjami.
+- **Propozycje zmian** zostały uporządkowane i oznaczone jako do zatwierdzenia.
+
+**Do potwierdzenia:** wybór mechanizmu identyfikacji koszyka gościa (cookie czy inne rozwiązanie). Wpływa na prywatność i migrację obecnych koszyków w `localStorage`. Nie wybrałem go za zespół.
+
+**Nie zrobiono:** testów, zmian w kodzie i ponownego przeglądu handoffów.
+
+---
+
+_**User (2026-12-04 11:05:23Z)**_
+
+czy są stare nieaktualne / niezgodne z tym handoffy
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:05:27Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `docs/testy/handoffs/*.md`
+
+```text
+docs\testy\handoffs\2026-12-03-laczenie-koszykow-gosc-konto.md
+docs\testy\handoffs\2026-12-03-niezalogowany-koszyk.md
+docs\testy\handoffs\2026-12-03-profil-wylogowany.md
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:05:31Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./docs/testy/handoffs/2026-12-03-profil-wylogowany.md` pattern `(?i)koszyk|cart|limit|B[0-9]|AK[0-9]`
+
+```text
+32:- Tracker (segment bieżący f19cba367da8b132): zdarzenia agenta to kliknięcia na „Zaloguj się” i nawigacja replaceState. Zdarzenia wypełniania pól nie są rejestrowane przez tracker (Playwright fill nie generuje keydown/keyup). Aktor przełączony na user po turze.
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:05:42Z)**_
+
+Są dwa handoffy o koszyku, obydwa z 2026-12-03. Jeden jest częściowo nieaktualny, drugi w kilku punktach jest sprzeczny z decyzjami z dzisiaj. Trzeci plik, [profil-wylogowany](docs/testy/handoffs/2026-12-03-profil-wylogowany.md), nie dotyczy koszyka.
+
+### [2026-12-03-laczenie-koszykow-gosc-konto.md](docs/testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md): sprzeczny w dwóch punktach
+
+- **AK6** („użytkownik dowiaduje się o pominiętych pozycjach”) jest sprzeczne z decyzją 5 (bez komunikatu). Kryterium trzeba zamknąć jako zgodne z decyzją, a nie jako niespełnione.
+- **Otwarte pytania** (max vs suma, co z pozycjami ponad limit) zostały rozstrzygnięte: `max` i ciche pominięcie. Sekcja jest nieaktualna.
+- **Obserwacja o komunikacie** („mówi o koncie standardowym także gościowi”) jest obecnie zgodna z tym, co wcześniej uznaliśmy za problem. Decyzja 6 zmienia treść komunikatu, więc obserwacja zostaje aktualna jako uzasadnienie zmiany.
+- **B3** (cicha utrata pozycji) jest zgodne z decyzją 5. W handoffie figuruje jako błąd.
+- **B1** i **B2** pozostają aktualne: nie zostały poprawione w kodzie.
+
+### [2026-12-03-niezalogowany-koszyk.md](docs/testy/handoffs/2026-12-03-niezalogowany-koszyk.md): częściowo nieaktualny
+
+- **Otwarte pytanie o licznik w nawigacji** zostało rozstrzygnięte jako faza 2 (Q7).
+- **Pytanie o koszyk konta przed logowaniem** (czy zawierał BasicTee) pozostaje otwarte. To nie jest kwestia produktowa, tylko brak danych z testu.
+- **Założenie, że ilość 3 wynika ze scalenia**, nie zostało potwierdzone i nadal nie jest.
+- **Możliwy chwilowy pusty koszyk** po zalogowaniu nie został ponownie zmierzony. Nie ma go w specyfikacji.
+
+### Ogólnie
+
+- Handoffy są zapisem testów z konkretnego stanu bazy i `localStorage` z 2026-12-03. Stan danych testowych mógł się od tego czasu zmienić, więc ich wyniki nie są już powtarzalne bez ponownego testu.
+- Nie zmieniałem żadnego pliku. Handoffy są protokołami testów, więc decyzje o ich edycji zostawiam Tobie. Proponuję dopisać do każdego z dwóch plików krótką adnotację „zaktualizowane przez decyzje z 2026-12-04, zob. [specyfikacja](../../specs/koszyk-specyfikacja.md)”, zamiast przepisywać historię testu.
+
+Czy dopisać te adnotacje?
+
+---
+
+_**User (2026-12-04 11:06:11Z)**_
+
+usuń stare handoffy
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:06:21Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check whether handoff files are tracked by git
+
+`git -C "c:/Projects/sages-ai-code-open-1226" ls-files docs/testy/handoffs; git -C "c:/Projects/sages-ai-code-open-1226" status --short docs/testy`
+
+```text
+docs/testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md
+docs/testy/handoffs/2026-12-03-niezalogowany-koszyk.md
+docs/testy/handoffs/2026-12-03-profil-wylogowany.md
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:06:23Z)**_
+
+Handoffy są śledzone w git i pliki są czyste, więc usunięcie da się cofnąć z historii. Zanim cokolwiek usunę, muszę wskazać dwie rzeczy: nie wiem, które z trzech plików uznajesz za „stare”, a dokumenty specyfikacji linkują do dwóch handoffów o koszyku jako do źródła faktów.
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:07:41Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Które handoffy usunąć? Dwa koszykowe są źródłem linków w koszyk-specyfikacja.md, koszyk-technical-design.md i koszyk-otwarte-pytania.md, więc po usunięciu te linki pękną (trzeba je wtedy zmienić na zapis w specyfikacji). Plik profil-wylogowany nie dotyczy koszyka.**
+
+Options:
+- **Oba koszykowe (Recommended)** - laczenie-koszykow-gosc-konto.md i niezalogowany-koszyk.md. Zostaje profil-wylogowany.md. Linki w specyfikacji trzeba zmienić.
+- **Wszystkie trzy** - Usuwa również profil-wylogowany.md, który nie jest o koszyku. Linki w specyfikacji trzeba zmienić.
+- **Tylko laczenie-koszykow** - Usuwa handoff z nieaktualnymi kryteriami AK6 i otwartymi pytaniami; niezalogowany-koszyk.md zostaje.
+- **Nic nie usuwaj** - Zostawiam pliki bez zmian; zaproponuj tylko adnotacje, jak wcześniej.
+
+
+**Answer:** specyfikacje są jedynym samodzielnym źródłem prawdy, bez odwołań do handoffów.   usuń zbędne handoffy". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:07:46Z)**_
+
+Rozumiem: specyfikacje mają być samodzielnym źródłem prawdy, bez odwołań do handoffów. Usuwam dwa handoffy koszykowe, bo ich treść jest już w specyfikacjach. Plik `profil-wylogowany` nie dotyczy koszyka, więc go zostawiam. Najpierw sprawdzam, gdzie jeszcze są do nich odwołania.
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:07:48Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./` pattern `2026-12-03-(laczenie-koszykow-gosc-konto|niezalogowany-koszyk)`
+
+```text
+Found 2 files
+docs\specs\koszyk-technical-design.md
+docs\specs\koszyk-specyfikacja.md
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:07:52Z)**_
+
+Odwołania są tylko w dwóch plikach. Przepisuję je tak, żeby zawierały wszystkie fakty z handoffów bez linków, a potem usuwam pliki.
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:08:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Koszyk: gość i zalogowany użytkownik
+
+Status: uzgodniona w zakresie fazy 1 (decyzje z 2026-12-04, zob. [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md)); kod nie jest jeszcze zgodny ze wszystkimi punktami.  
+Źródła: decyzje właściciela produktu z 2026-12-04; stan obecny z przeglądu kodu (2026-12-04); ręczne testy scenariuszy z 2026-12-03 (opisane w tym dokumencie, bez zewnętrznych odwołań).
+
+Realizacja w kodzie: [koszyk-technical-design.md](koszyk-technical-design.md).
+
+## Cel i zakres
+
+Klient może dodać produkty do koszyka jako gość albo zalogowany, zmieniać ilości i zobaczyć sumę. Po zalogowaniu koszyk gościa jest łączony z koszykiem konta.
+
+- Aktorzy: gość, zalogowany użytkownik.
+- Poza zakresem fazy 1: checkout, płatność, zamówienia, licznik pozycji w nagłówku (faza 2), plan Premium.
+
+## Zasady koszyka (uzgodnione)
+
+1. **Limit różnych produktów: 5** dla gościa i dla konta. Ta sama wartość wszędzie.
+2. **Limit ilości: 10 szt. na pozycję** i nie więcej niż stan magazynowy. Obowiązuje przy dodaniu i przy każdej zmianie ilości w koszyku.
+3. **Gość jest objęty limitem 5 także po stronie serwera.** Konsekwencja: serwer musi mieć sposób na rozpoznanie koszyka gościa. Wybór mechanizmu należy do dokumentu technicznego.
+4. **Łączenie, ten sam produkt na koncie i w koszyku gościa:** wynikowa ilość to **większa z dwóch wartości** (nie suma).
+5. **Łączenie, pozycja ponad limit 5:** pozycja jest pomijana, znika z koszyka gościa i nie trafia na konto. Użytkownik nie dostaje komunikatu.
+6. **Komunikat o limicie** informuje, że osiągnięto limit 5 różnych produktów, i sugeruje usunięcie produktu. Treść bez wzmianki o Premium.
+
+## Scenariusze i reguły
+
+### Gość
+
+1. Koszyk gościa jest zapisany w przeglądarce i nie jest widoczny na innym urządzeniu.
+2. Dodanie produktu już obecnego w koszyku zwiększa jego ilość, z zachowaniem zasad 2 i 1.
+3. Szósty różny produkt jest odrzucony z komunikatem (zasady 1 i 6).
+4. Zmiana ilości i usunięcie pozycji działają zgodnie z zasadą 2.
+
+### Zalogowany użytkownik
+
+1. Dodanie produktu zapisuje pozycję na koncie (zasady 1 i 2).
+2. Produktu niedostępnego w magazynie nie da się dodać; komunikat: „Produkt jest chwilowo niedostępny.”.
+3. Zmiana ilości zapisuje się i jest widoczna po ponownym wejściu na `/cart`.
+4. Wylogowanie nie przenosi koszyka konta do koszyka gościa.
+
+### Łączenie koszyka gościa z kontem
+
+1. Po zalogowaniu pozycje gościa trafiają do koszyka konta z zachowaniem ilości (wymaganie; obecnie niespełnione, zob. K2).
+2. Ten sam produkt: ilość = większa z dwóch wartości (zasada 4).
+3. Pozycja ponad limit 5: pomijana, usuwana z koszyka gościa, bez komunikatu (zasada 5).
+
+### Ilość na pozycję
+
+- W karcie produktu: wybór od 1 do min(10, stan magazynowy) (zasada 2).
+- W koszyku: zwiększanie ilości nie przekracza min(10, stan magazynowy) (zasada 2).
+
+## Kryteria akceptacji
+
+| # | Kryterium | Stan obecny | Podstawa |
+|---|---|---|---|
+| K1 | Gość: max 5 różnych produktów; szósty odrzucony z komunikatem (zasady 1, 6) | spełnione | test ręczny 2026-12-03 |
+| K2 | Po zalogowaniu pozycje gościa trafiają na konto z tymi samymi ilościami | **niespełnione**: przy pierwszym łączeniu zniknęły 2 pozycje gościa (Donica ×2, Zestaw noży ×1), mimo wolnego limitu; przyczyna niepotwierdzona | test ręczny 2026-12-03 |
+| K3 | Zmiana ilości po zalogowaniu zapisuje się | spełnione | test ręczny 2026-12-03 |
+| K4 | Wylogowanie nie przenosi koszyka konta do gościa | spełnione | test ręczny 2026-12-03 |
+| K5 | Ten sam produkt po łączeniu: ilość = większa z dwóch wartości (zasada 4) | **niespełnione**: wynik zależy od kolejności pozycji (np. Świeca: konto ×2, gość ×4, wynik ×2) | test ręczny 2026-12-03 |
+| K6 | Pozycja ponad limit przy łączeniu znika bez komunikatu (zasada 5) | **zgodne z zasadą** (decyzja Q3) | test ręczny 2026-12-03 |
+| K7 | Gość dodaje produkt i widzi zawartość `/cart` | spełnione | test ręczny 2026-12-03 |
+| K8 | Limit 10 szt. i stan magazynowy obowiązują także przy zmianie ilości w koszyku (zasada 2) | **niespełnione**: brak kontroli przy zmianie | przegląd kodu 2026-12-04 |
+| K9 | Gość: limit 5 egzekwowany także po stronie serwera (zasada 3) | **niespełnione**: tylko w przeglądarce | przegląd kodu 2026-12-04 |
+
+Uwaga: K1–K7 pochodzą z ręcznych testów z 2026-12-03, K8 i K9 z przeglądu kodu. Testów automatycznych nie uruchamiano.
+
+## Poza zakresem fazy 1
+
+- Licznik pozycji koszyka w nagłówku przy linku „Koszyk” (propozycja do fazy 2).
+- Plan Premium i wzmianki o nim w komunikatach (do kolejnej wersji specyfikacji).
+
+## Zależności
+
+- Decyzje i historia pytań: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+- Realizacja i znane wady: [koszyk-technical-design.md](koszyk-technical-design.md).
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:08:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Koszyk: realizacja techniczna
+
+Status: szkic. Opisuje obecną realizację oraz zmiany wymagane przez uzgodnione zasady ze [specyfikacji](koszyk-specyfikacja.md). Zmiany w kodzie jeszcze nie wykonano.  
+Źródła: przegląd kodu z 2026-12-04; ręczne testy z 2026-12-03 (wyniki w sekcji „Znane wady”); decyzje produktowe z 2026-12-04 ([pytania](koszyk-otwarte-pytania.md)).
+
+Legenda: **Fakt** = potwierdzone w kodzie lub testach (źródło w nawiasie). **Wymaganie** = zasada z uzgodnionej specyfikacji. **Założenie** = niepotwierdzone. **Propozycja** = rozwiązanie do zatwierdzenia przez zespół.
+
+## Miejsca przechowywania
+
+| Stan | Mechanizm | Źródło |
+|---|---|---|
+| Gość | `localStorage`, klucz `shopeasy-guest-cart`, store zustand z `skipHydration` | [store/cart.ts](../../store/cart.ts) |
+| Zalogowany | tabela `CartItem`, unikat `userId + productId`, kaskada przy usunięciu użytkownika | [prisma/schema.prisma](../../prisma/schema.prisma) |
+
+Wybór źródła: `useCart` odczytuje `isLoggedIn` z `/api/auth/session` i zwraca `dbItems` albo `guestItems` ([hooks/useCart.ts](../../hooks/useCart.ts), linia 103).
+
+Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](../../app/api/cart/route.ts), [lib/actions/cart.ts](../../lib/actions/cart.ts)).
+
+**Wymaganie (zasada 3):** serwer musi znać koszyk gościa, aby egzekwować limit 5. Obecnie serwer nie ma takiej informacji (Fakt: koszyk gościa jest tylko w `localStorage`).
+
+## Mutacje: stan obecny
+
+### Gość (klient)
+
+- `addItem` w store: przy istniejącym `productId` zwiększa ilość, inaczej dopisuje pozycję ([store/cart.ts](../../store/cart.ts), `addItem`).
+- Limit 5 sprawdzany w `useCart.addItem` przed wywołaniem store, z hardkodowanym komunikatem ([hooks/useCart.ts](../../hooks/useCart.ts), linie 123–130).
+- `updateQuantity` i `removeItem` działają bez walidacji limitu ilości ani stanu ([store/cart.ts](../../store/cart.ts)).
+
+### Zalogowany (serwer)
+
+- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 24–61).
+- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 72–84).
+- `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+
+### Łączenie (KOS-02): stan obecny
+
+- `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
+  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108), zgodnie z zasadą 4;
+  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `break` (linie 111–112), co przerywa całą pętlę, także dla późniejszych pozycji już obecnych na koncie, niezgodnie z zasadą 5 (B2);
+  - tworzenie pozycji z `.catch(() => null)` (linia 118): błędy są połykane.
+
+## Wymagane zmiany wynikające z zasad
+
+| Zasada | Stan obecny | Wymagana zmiana |
+|---|---|---|
+| 1. Limit 5 różnych produktów (gość i konto) | konto: `CART_LIMIT` w serwerze; gość: tylko klient | gość: egzekwowany także na serwerze (zasada 3) |
+| 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
+| 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
+| 4. Łączenie: większa z dwóch wartości | zgodne (`Math.max`) | brak zmiany logiki; zob. B2 |
+| 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | `break` przerywa całą pętlę (B2); pominięte pozycje znikają (B3) | zamiana `break` na pominięcie pojedynczej pozycji i kontynuację pętli (B2); zachowanie „bez komunikatu” zgodne z decyzją |
+| 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
+
+### Limity: gdzie są zdublowane (Fakt)
+
+| Limit | Miejsca | Uwagi |
+|---|---|---|
+| 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy |
+| Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana, zawiera Premium |
+| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI; serwer i store nie walidują |
+| Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0`) | Brak sprawdzenia przy zmianie ilości |
+
+## Identyfikacja koszyka gościa po stronie serwera (do ustalenia)
+
+Wymaganie: zasada 3 (limit 5 egzekwowany na serwerze dla gościa). Decyzja o mechanizmie należy do zespołu.
+
+Propozycje (nie decyzje):
+
+1. **Identyfikator koszyka gościa w cookie** (losowy ID zapisany po stronie klienta i wysyłany do serwera), a serwer przechowuje koszyk gościa w tabeli powiązanej z tym ID. Wymaga nowej tabeli i czyszczenia starych wpisów.
+2. **Limit gościa tylko w przeglądarce** z walidacją serwera przy łączeniu. Nie spełnia zasady 3 w pełni, bo serwer nie zna limitu przed zalogowaniem.
+
+Konsekwencje wyboru (do rozważenia): prywatność danych gościa, czas życia koszyka gościa, migracja obecnych koszyków z `localStorage`.
+
+## Znane wady (z testów ręcznych 2026-12-03)
+
+| ID | Opis | Stan | Zgodność z zasadami |
+|---|---|---|---|
+| B1 | Przy pierwszym łączeniu zniknęły 2 pozycje gościa (Donica ×2, Zestaw noży ×1), mimo wolnego limitu | nie powtórzono testu | niezgodne z wymaganiem łączenia (K2) |
+| B2 | Ilość przy łączeniu zależy od kolejności, bo `break` przerywa pętlę. Przykład: Świeca, konto ×2, gość ×4, wynik ×2 | potwierdzone ręcznie | niezgodne z zasadami 4 i 5 (K5) |
+| B3 | Pozycja ponad limit znika bez komunikatu (Ekspres) | potwierdzone ręcznie | **zgodne z zasadą 5** (decyzja Q3); nie jest już błędem |
+
+- Założenie: przyczyną B1 są nieaktualne `productId` po ponownym seedzie, a `.catch(() => null)` ukrywa błąd zapisu. Do sprawdzenia na czystej bazie z logami błędów.
+- Założenie: wcześniej koszyk gościa w tym teście nie był pusty; jego pochodzenie nie zostało ustalone. Test nie przeprowadzono na czystym stanie.
+
+## Propozycje zmian (do zatwierdzenia)
+
+1. Jeden źródłowy plik dla limitów i treści komunikatu (np. `lib/constants/`), importowany po stronie serwera i klienta.
+2. Walidacja ilości (max 10) i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart`.
+3. W `mergeGuestCart` zastąpić `break` pominięciem pojedynczej pozycji (`continue`), aby późniejsze pozycje konta nie były pomijane (B2).
+4. Obsługa `.catch(() => null)` w `mergeGuestCart`: nie połykać błędu cicho, lecz zapisać go w logu serwera, a w odpowiedzi zwrócić liczbę pominiętych pozycji (bez komunikatu UI, zgodnie z zasadą 5).
+5. Mechanizm koszyka gościa po stronie serwera (zob. sekcja wyżej).
+
+## Weryfikacja
+
+- Wykonano: przegląd kodu (bez zmian) i ręczne testy scenariuszy z 2026-12-03 (wyniki przeniesione do tego dokumentu i do specyfikacji).
+- Nie wykonano: testów automatycznych, testów E2E, uruchomienia aplikacji.
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:08:16Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Pytania: koszyk
+
+Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md) (zachowanie, uzgodnione zasady), [koszyk-technical-design.md](koszyk-technical-design.md) (realizacja).
+
+Wszystkie pytania fazy 1 rozstrzygnięte 2026-12-04 w rozmowie z właścicielem produktu.
+
+## Rozstrzygnięte
+
+### Q1: Czy limit 5 różnych produktów jest regułą biznesową?
+
+- Status: rozstrzygnięte
+- Odpowiedź: tak, 5 dla gościa i konta.
+- Wpływ: zasada 1 w [specyfikacji](koszyk-specyfikacja.md).
+
+### Q2: Łączenie, ten sam produkt: suma czy większa wartość?
+
+- Status: rozstrzygnięte
+- Odpowiedź: większa z dwóch wartości.
+- Wpływ: zasada 4; kryterium K5 (realizacja niezgodna, zob. [technical design](koszyk-technical-design.md)).
+
+### Q3: Pozycja ponad limit przy łączeniu: co z nią?
+
+- Status: rozstrzygnięte
+- Odpowiedź: pominięta, bez komunikatu, znika z koszyka gościa.
+- Wpływ: zasada 5; kryterium K6 zgodne z tą decyzją.
+
+### Q4: Czy limit 10 szt. i stan magazynowy obowiązują przy zmianie ilości?
+
+- Status: rozstrzygnięte
+- Odpowiedź: tak, w obu miejscach (dodanie i zmiana ilości w koszyku).
+- Wpływ: zasada 2; kryterium K8.
+
+### Q5: Czy limit gościa obowiązuje także po stronie serwera?
+
+- Status: rozstrzygnięte
+- Odpowiedź: tak, jak dla konta.
+- Wpływ: zasada 3; kryterium K9. Konsekwencja techniczna: serwer musi rozpoznawać koszyk gościa. Wybór mechanizmu w [technical design](koszyk-technical-design.md) (do ustalenia).
+
+### Q6: Czy komunikat o limicie ma wspominać Premium?
+
+- Status: rozstrzygnięte
+- Odpowiedź: nie. Premium jest poza fazą 1 i trafi do kolejnej wersji specyfikacji.
+- Wpływ: zasada 6; sekcja „Poza zakresem fazy 1”.
+
+### Q7: Czy licznik pozycji koszyka ma być w nagłówku?
+
+- Status: rozstrzygnięte
+- Odpowiedź: nie w fazie 1; propozycja do fazy 2.
+- Wpływ: sekcja „Poza zakresem fazy 1”.
+
+## Do ustalenia poza tą rozmową
+
+- Mechanizm rozpoznawania koszyka gościa po stronie serwera (wymagany przez Q5). Dotyczy dokumentu technicznego.
+- Treść komunikatu o limicie (zasada 6 mówi o zawartości, nie o dokładnym tekście).
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-otwarte-pytania.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:08:18Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Delete the two cart handoff files and list remaining handoffs
+
+`rm "c:/Projects/sages-ai-code-open-1226/docs/testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md" "c:/Projects/sages-ai-code-open-1226/docs/testy/handoffs/2026-12-03-niezalogowany-koszyk.md" && ls "c:/Projects/sages-ai-code-open-1226/docs/testy/handoffs/"`
+
+```text
+2026-12-03-profil-wylogowany.md
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:08:21Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./docs/specs` pattern `(?i)handoff|laczenie-koszykow|niezalogowany-koszyk`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:08:25Z)**_
+
+Usunąłem dwa handoffy koszykowe: `2026-12-03-laczenie-koszykow-gosc-konto.md` i `2026-12-03-niezalogowany-koszyk.md`. Zostawiłem `2026-12-03-profil-wylogowany.md`, bo nie dotyczy koszyka. Pliki są śledzone w git, więc da się je przywrócić z historii. Nie robiłem commita.
+
+Zanim je usunąłem, przepisałem fakty z nich do trzech plików w `docs/specs/`:
+
+- **Specyfikacja:** wyniki K1–K7 z testów zapisane bez odwołań do plików. Podstawą są „test ręczny 2026-12-03” lub „przegląd kodu 2026-12-04”.
+- **Dokument techniczny:** przykłady z testów dla B1 (Donica ×2, Zestaw noży ×1) i B2 (Świeca: konto ×2, gość ×4, wynik ×2). B3 (Ekspres) opisane jako zgodne z decyzją Q3.
+- **Pytania:** bez zmian merytorycznych, bez odwołań do handoffów.
+
+Sprawdziłem, że w `docs/specs/` nie ma już słów „handoff” ani nazw usuniętych plików.
+
+Trzeba tu jednak zauważyć: dane z testów, na których opierają się B1 i B2, nie są już w repozytorium osobno. Są tylko w przepisanych fragmentach specyfikacji i w historii git. Jeśli kiedykolwiek będziesz chciał je zweryfikować, trzeba będzie powtórzyć test.
+
+---
+
+_**User (2026-12-04 11:10:36Z)**_
+
+rodzielmy specyikacje i AC stanu docelowego, od osobnego dokumentu statu realizacji tych AC - czy nasz skill to wspiera? czy jest to spójne z tym co tworzy skill /scenario-test-run ?
+
+---
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:10:39Z)**_
+
+To pytanie o zgodność dwóch skilli. Nie uruchamiam `/scenario-test-run`, tylko sprawdzam, co oba skille zapisują.
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:10:39Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/SKILL.md`
+
+```text
+1	---
+2	name: evolving-specs
+3	description: Prowadź interaktywne tworzenie, rozwój i weryfikację specyfikacji produktu oraz powiązanych decyzji podczas pracy nad projektem. Użyj przy doprecyzowaniu zachowania, reguł i kryteriów akceptacji lub porządkowaniu tych dokumentów; nie zastępuj zwykłej dokumentacji technicznej projektu.
+4	---
+5	
+6	# Evolving specs
+7	
+8	Pomagaj stopniowo budować dokumentację potrzebną do bieżącego zadania. Nie twórz kompletnej struktury na zapas ani nie uruchamiaj przeglądu całego projektu przy każdej zmianie. Respektuj zakres, instrukcje projektu, granice dostępu i polecenie pracy bez edycji.
+9	
+10	## Zasady
+11	
+12	- Oddzielaj cel biznesowy, potwierdzony stan obecny, wymaganie lub decyzję, propozycję, założenie i otwarte pytanie. Podawaj istotne źródła; implementacja nie jest automatycznie zatwierdzonym wymaganiem.
+13	- Wykorzystuj istniejące dokumenty i konwencje projektu. Nie czytaj obszarów wyłączonych instrukcjami ani nie nadpisuj niepowiązanych treści. Nie zapisuj sekretów.
+14	- Katalog [typów dokumentów](catalog/document-types.md) jest otwarty i pomocniczy, nie jest listą obowiązkowych ani jedynych dozwolonych dokumentów. Sekcje szablonów dobieraj do zadania; nie twórz pustych nagłówków dla kompletności.
+15	- W ramach autoryzowanego zadania wykonuj odpowiednie edycje; przy zleceniu analizy raportuj bez zmian. Proponuj usunięcie, scalenie lub archiwizację istotnych treści, opisując skutki i linki; nie usuwaj ich samodzielnie bez wyraźnego zlecenia. Punktowe usunięcie powtórzenia w zakresie zleconej edycji jest dopuszczalne.
+16	- Nie traktuj projektu technicznego ani szkicu jako uzgodnionego wymagania. Nie rozstrzygaj za użytkownika kwestii biznesowej, dla której brak podstaw; dopuszczalne propozycje oznaczaj jako propozycje.
+17	- Stosuj inne właściwe instrukcje projektu. Jeżeli inny skill obejmuje dany dokument, nie nadpisuj jego zakresu ani nie uruchamiaj sprzecznych procedur: wykorzystaj właściwe zasady w zakresie zadania i pierwszeństwo instrukcji użytkownika.
+18	
+19	## Przebieg
+20	
+21	1. Rozpoznaj cel, zakres, odbiorcę, tryb (odkrywanie, specyfikacja, aktualizacja, weryfikacja lub porządkowanie) i uprawnione źródła. Nie pytaj o informacje dostępne w kontekście.
+22	2. Przeczytaj [katalog](catalog/document-types.md), wybierz istniejące lub potrzebne rodzaje dokumentów i wczytaj tylko ich podlinkowane zasoby. Jeśli brak odpowiedniego typu, zastosuj rozsądną strukturę lub zaproponuj rozszerzenie katalogu; nie blokuj zadania.
+23	3. Sprawdź materiały istotne dla zmiany w dozwolonym zakresie. Wybierz istniejącą sekcję, nową sekcję, nowy dokument albo brak zmian dokumentacyjnych. Rozróżnij istniejący stan od zamierzonego.
+24	4. W kwestiach istotnych i nierozstrzygniętych zastosuj [procedurę pytań](references/interaction-and-questions.md). Kontynuuj niezależną pracę; nie przedstawiaj odłożonego pytania ani zaproponowanej wartości jako decyzji.
+25	5. Zrealizuj uzgodniony zakres, stosując odpowiednie materiały typu. Szablon dostosuj do sytuacji. Aktualizuj inne dokumenty tylko, gdy jest to potrzebne dla spójności i mieści się w zadaniu.
+26	6. Zastosuj [wspólną checklistę](references/shared-review-checklist.md) i właściwą checklistę typu. Przy zmianach strukturalnych użyj [cyklu życia](references/document-lifecycle.md).
+27	7. Podsumuj zmiany albo ustalenia, źródła, otwarte kwestie oraz faktycznie wykonane i niewykonane weryfikacje. Nie nazywaj przeglądu kodu testem działania.
+28	
+29	Instrukcja użytkownika i rozszerzania: [README.md](README.md).
+30
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:10:39Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/scenario-test-run/SKILL.md`
+
+```text
+1	---
+2	name: scenario-test-run
+3	description: Semi-manualne testy scenariuszy w przeglądarce dla ShopEasy. Używaj, gdy użytkownik chce przejść scenariusz/usecase, wznowić run z handoffu albo rozpocząć nowy run testowy z trackerem akcji (mysz/klawiatura) i rozróżnianiem aktora agent/user.
+4	---
+5	
+6	# Scenario test run
+7	
+8	Skill prowadzi test scenariuszy w przeglądarce (SPA) z zapisem na bieżąco do handoffu.
+9	
+10	## Zasady
+11	- Plan kroków ustalaj przez `ask_user` (multi: wybór z listy, własna propozycja, tryb `manual`/`auto`). Nie pytaj zwykłym tekstem.
+12	- Przed turą agenta ustaw `window.__tracker.setActor('agent')`, na końcu tury wróć do `'user'`.
+13	- Po każdej turze zapisz w handoffie: kroki, obserwacje, otwarte pytania, błędy.
+14	- Nie zmieniaj kodu aplikacji w trakcie testu.
+15	- Odpowiedzi po polsku. Fakty oddziel od założeń.
+16	
+17	## Workflow
+18	Szczegóły: [references/workflow.md](references/workflow.md).
+19	
+20	0. Wejście: istniejący scenariusz/usecase albo handoff z poprzedniego runu. Nowy run tworzy handoff.
+21	1. Przygotowanie: sprawdź app na `localhost:3000`, otwórz stronę, wstrzyknij tracker.
+22	2. Plan kroków przez `ask_user`.
+23	3. Tura agenta: wykonaj krok, zapisz wpis w handoffie.
+24	4. Tura użytkownika (manual): oddaj sterowanie, po zgłoszeniu odczytaj `report()`.
+25	5. Odczyt i weryfikacja: rozdziel akcje po polu `actor`, stan UI sprawdź przez `readPage`.
+26	6. Zamknięcie: wynik kryteriów akceptacji, otwarte pytania, błędy.
+27	
+28	## Dane testowe
+29	- Testowy użytkownik: `test@shopeasy.pl` / `Test1234!` (konto aktywne, bez weryfikacji e-mail).
+30	- Źródło: [prisma/seed.ts](../../../prisma/seed.ts), blok „Testowy użytkownik” (ok. linia 215). Seed tworzy użytkownika o `id: 'user-workshop'`, imię „Jan Testowy”.
+31	- Odtworzenie danych: `npm run seed` (czyści tabelę `user` i tworzy ją ponownie).
+32	
+33	## Pliki
+34	| Co | Gdzie |
+35	|----|-------|
+36	| Workflow | [references/workflow.md](references/workflow.md) |
+37	| Narzędzia (browser, ask_user, tracker) | [references/tools.md](references/tools.md) |
+38	| Szablon handoffu | [references/templates/handoff.md](references/templates/handoff.md) |
+39	| Tracker JS (do wstrzyknięcia) | [references/tracker.js](references/tracker.js) |
+40	| Handoffy (wynik runów) | `docs/testy/handoffs/yyyy-mm-dd-<slug>.md` |
+41	
+42	Ładuj referencje dopiero, gdy są potrzebne w danym kroku.
+43
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:10:40Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/scenario-test-run/references/templates/handoff.md`
+
+```text
+1	# Handoff: <nazwa testu>
+2	
+3	- Data: yyyy-mm-dd
+4	- Scenariusz / usecase: <ścieżka lub opis>
+5	- Poprzedni handoff: <ścieżka lub brak>
+6	- Tryb: auto / manual
+7	
+8	## Rola i dane
+9	- Rola: użytkownik / gość / administrator
+10	- Dane testowe: <np. produkt X, kod rabatowy Y>
+11	
+12	## Warunki akceptacji
+13	- [ ] <warunek 1>
+14	- [ ] <warunek 2>
+15	
+16	## Plan kroków
+17	| Nr | Krok | Aktor (agent/user) | Status |
+18	|----|------|--------------------|--------|
+19	| 1  |      |                    | pending |
+20	
+21	## Log
+22	Dopisuj po każdej turze.
+23	- [krok 1] Wykonano: ... Obserwacja: ... Błąd: brak / opis.
+24	
+25	## Otwarte pytania
+26	- ...
+27	
+28	## Błędy
+29	- ...
+30	
+31	## Podsumowanie
+32	- Kryterium 1: spełnione / niespełnione / nie sprawdzono
+33
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:10:40Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/skills/evolving-specs/references/document-lifecycle.md`
+
+```text
+1	# Cykl życia dokumentu
+2	
+3	Wybieraj najmniejszą użyteczną zmianę: aktualizację istniejącej treści, dodatkową sekcję, nowy dokument albo brak zmian. Nowy dokument powinien mieć jasną rolę i miejsce zgodne z projektem; nie kopiuj reguł utrzymywanych gdzie indziej, linkuj do nich.
+4	
+5	Przy podejrzeniu duplikatu lub nieaktualności porównaj źródła i status, znajdź istotne odwołania w dozwolonym zakresie i wskaż unikalne informacje. Zaproponuj aktualizację, scalenie, oznaczenie jako zastąpiony, archiwizację albo usunięcie z uzasadnieniem i konsekwencjami. Nie zakładaj, że starszy dokument jest zbędny. Na wyraźne zlecenie wykonaj zmianę, zachowując potrzebną historię i poprawiając linki w zakresie zadania.
+6
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 11:10:52Z)**_
+
+Tak, ale tylko częściowo. Oba skille mają elementy, które się pokrywają i jeden, który się rozjeżdża.
+
+### Co wspiera `evolving-specs`
+
+- **Specyfikacja** (`feature-spec`): scenariusze, reguły i kryteria akceptacji stanu docelowego. Jej szablon ma pole `Status:` opisujące stan dokumentu (szkic / uzgodniona), a nie stan realizacji.
+- **Weryfikacja** (`verification-plan`): plan sprawdzenia zmiany. To nie jest stan realizacji każdego AC.
+- **Brak typu na stan realizacji.** W [katalogu](.claude/skills/evolving-specs/catalog/document-types.md) nie ma dokumentu „status AC”. Można go dodać zgodnie z [README](.claude/skills/evolving-specs/README.md), sekcja „Katalog i rozwijanie”, ale to nowy typ do utrzymania.
+
+### Co robi `scenario-test-run`
+
+- Handoff z [szablonu](.claude/skills/scenario-test-run/references/templates/handoff.md) ma sekcję **„Warunki akceptacji”** i podsumowanie **„Kryterium N: spełnione / niespełnione / nie sprawdzono”**.
+- To już jest stan realizacji AC, ale **per run**: zapisany w `docs/testy/handoffs/`.
+- Skill nie wie o `docs/specs/`. Nie ma linku do specyfikacji ani wspólnego słownika statusów.
+
+### Gdzie się rozjeżdża
+
+- Moja tabela K1–K9 w `koszyk-specyfikacja.md` miesza AC stanu docelowego ze stanem realizacji. Dokładnie to chcesz rozdzielić.
+- Słownik statusów jest inny: mój „niespełnione / zgodne z zasadą” vs. szablon „spełnione / niespełnione / nie sprawdzono”.
+- Handoffy, które przed chwilą usunąłem, były właśnie tym rodzajem dowodu. Usunięcie zmniejszyło więc podstawę pod status AC.
+
+### Proponowany podział
+
+| Dokument | Zawartość | Skill |
+|---|---|---|
+| `koszyk-specyfikacja.md` | zasady i AC stanu docelowego, bez statusu realizacji | `evolving-specs` / `feature-spec` |
+| `koszyk-status-ac.md` (nowy) | tabela: AC → stan (spełnione / niespełnione / nie sprawdzono), data, źródło (przegląd kodu lub link do runu) | `evolving-specs`, nowy typ |
+| `docs/testy/handoffs/…` | logi runów testów | `scenario-test-run` |
+| `koszyk-technical-design.md` | realizacja i wady, bez statusu AC | `evolving-specs` / `technical-design` |
+
+Wtedy status AC jest wyprowadzany z dwóch źródeł: przeglądu kodu i runów testów. Handoff nie jest już jedyną podstawą.
+
+### Rekomendacja i pytania
+
+1. Dodać typ `implementation-status` do katalogu `evolving-specs` (nowy katalog w `document-types/`, wpis w katalogu, szablon ze słownikiem statusów zgodnym z handoffem).
+2. Ujednolicić słownik statusów z `scenario-test-run`, żeby oba skille używały tych samych wartości.
+3. Zaktualizować regułę [specs.md](.claude/rules/specs.md), bo dziś opisuje tylko dwa rodzaje dokumentów.
+
+Nie zmieniałem jeszcze żadnego pliku. Czy mam wykonać ten podział? Jeśli tak, to czy nowy typ dodać do `evolving-specs` (zalecane), czy trzymać status AC w `koszyk-status-ac.md` bez zmian w skillu?
