@@ -28,10 +28,25 @@ Nie pytaj o tryb: bez parametru przyjmij `plaster` i powiedz to przy liście pla
 W trybach `plaster` i `krok`/`tdd` zadawaj pytania i proś o akceptację narzędziem pytań (`AskUserQuestion` w Claude, `ask_user` w Copilot), a nie samym tekstem na końcu odpowiedzi. Dotyczy to listy plastrów, bramek i warunków stopu.
 
 - Najpierw opisz w czacie dokładnie, czego dotyczy decyzja, prostym językiem: co było lub ma być, przykład z liczbami (stan przed, działanie, oczekiwany wynik), RED, GREEN, pozostałe sprawdzenia i czego to nie załatwia. Pomiń to, czego na danym etapie jeszcze nie ma.
-- Potem zadaj pytanie narzędziem pytań w tej samej rozmowie. Nie przenoś wyjaśnień ani pytań do plików: ani do dziennika, ani do komentarzy w kodzie.
+- Potem zadaj pytanie narzędziem pytań w tej samej rozmowie. Z własnej inicjatywy nie przenoś wyjaśnień ani pytań do plików: ani do dziennika, ani do komentarzy w kodzie. Wyjątkiem są komentarze na życzenie (niżej).
 - W dzienniku możesz przed pytaniem dodać wstępny, niekompletny wpis kroku z dopiskiem „czeka na decyzję”. Po odpowiedzi uzupełnij go o decyzję i datę.
 - Podaj konkretne opcje ze skutkami, rekomendowaną jako pierwszą.
 - Brak odpowiedzi to nie zgoda.
+
+### Komentarze w kodzie na życzenie
+
+W pytaniu po RED i po GREEN (w trybie `plaster`: w bramce plastra) zawsze dodaj opcję „Komentarze w kodzie”: wyjaśnienie na miejscu, zanim użytkownik zdecyduje. Ta sama procedura obowiązuje bez wybierania opcji, gdy użytkownik sam dopisał w kodzie pytanie: dodaj wyjaśnienie, zanim przejdziesz dalej.
+
+1. Przeczytaj pliki kroku (po RED test, po GREEN kod i test) i znajdź komentarze oraz pytania dopisane przez użytkownika.
+2. Dodaj tymczasowe komentarze ze znacznikiem `TEMP`, opisujące krok po kroku, co się dzieje i z którym kryterium się to wiąże. Język wg zasad projektu ([CLAUDE.md](../../../CLAUDE.md)).
+3. Na każde pytanie użytkownika odpowiedz bezpośrednio pod nim (`TEMP answer:`) i powtórz odpowiedź w czacie po polsku. Nie zmieniaj ani nie usuwaj wtedy komentarzy użytkownika.
+   - Pytanie o zachowanie biblioteki lub frameworka: przed odpowiedzią sprawdź je w dokumentacji (Context7, a gdy go brak, oficjalna dokumentacja) dla wersji z [package.json](../../../package.json). Nie odpowiadaj z pamięci.
+   - Opcjonalnie dodaj pod odpowiedzią link do źródła (`TEMP source: <url>`). Podawaj tylko adres, który faktycznie zwróciło sprawdzenie; nie składaj go z pamięci.
+   - Gdy dokumentacji nie udało się sprawdzić albo nie obejmuje tej wersji, napisz to w odpowiedzi i oznacz ją jako założenie.
+4. Nie zmieniaj przy tym działania kodu ani testów. Uruchom lint, testy i typecheck; po RED testy mają nadal nie przechodzić z tego samego powodu.
+5. Zapytaj ponownie o tę samą bramkę: wyjaśnienie wystarcza / kolejne pytania (kolejna runda) / przerwa.
+
+Przed zamknięciem plastra i przed commitem usuń komentarze `TEMP` oraz pytania użytkownika, na które padła zaakceptowana odpowiedź, i sprawdź wyszukiwaniem, że żaden nie został. Jeśli wyjaśnienie ma zostać w kodzie na stałe, uzgodnij to i zapisz je jako zwykły komentarz. W dzienniku odnotuj tylko, że była runda komentarzy.
 
 ## Wejście
 
