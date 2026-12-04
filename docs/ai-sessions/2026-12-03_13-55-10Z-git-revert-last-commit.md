@@ -75,7 +75,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 13:55:13Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/git.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\git.md`
 
 ```text
 1	# Zasady git

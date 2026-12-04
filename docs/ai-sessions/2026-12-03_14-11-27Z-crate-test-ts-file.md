@@ -97,7 +97,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 14:11:37Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/definition-of-done.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\definition-of-done.md`
 
 ```text
 1	# Definition of Done
@@ -181,7 +181,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 14:12:41Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./src/test.ts`
+ `c:\Projects\sages-ai-code-open-1226\src\test.ts`
 
 ```text
 1	export const test: string = 'test'
@@ -274,7 +274,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 14:13:58Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/settings.json`
+ `c:\Projects\sages-ai-code-open-1226\.claude\settings.json`
 
 ```text
 1	{
@@ -354,7 +354,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 14:14:02Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/hooks/format-file.mjs`
+ `c:\Projects\sages-ai-code-open-1226\.claude\hooks\format-file.mjs`
 
 ```text
 1	// PostToolUse hook: format and lint the file the agent has just edited.
@@ -419,7 +419,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 14:14:03Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/hooks/verify-done.mjs`
+ `c:\Projects\sages-ai-code-open-1226\.claude\hooks\verify-done.mjs`
 
 ```text
 1	// Stop hook: enforce the automatable part of the Definition of Done.
@@ -709,7 +709,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 15:00:50Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.mcp.json`
+ `c:\Projects\sages-ai-code-open-1226\.mcp.json`
 
 ```text
 1	{

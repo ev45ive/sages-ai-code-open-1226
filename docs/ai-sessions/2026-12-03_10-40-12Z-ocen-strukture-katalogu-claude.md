@@ -2042,7 +2042,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 11:21:22Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./CLAUDE.md`
+ `c:\Projects\sages-ai-code-open-1226\CLAUDE.md`
 
 ```text
 1	# CLAUDE.md — easyshop
@@ -2179,7 +2179,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 11:21:22Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/git.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\git.md`
 
 ```text
 1	# Zasady git
@@ -2198,7 +2198,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 11:21:23Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/glossary.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\glossary.md`
 
 ```text
 1	# Słownik domenowy
@@ -2218,7 +2218,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 11:21:23Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/instructions/docs.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\instructions\docs.md`
 
 ```text
 1	# Dokumentacja (`docs/`)
@@ -2256,7 +2256,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 11:21:24Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/rules/backend.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\rules\backend.md`
 
 ```text
 1	---
@@ -2285,7 +2285,7 @@ _**Agent (claude-sonnet-5-5 2026-12-03 11:21:24Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/rules/frontend.md`
+ `c:\Projects\sages-ai-code-open-1226\.claude\rules\frontend.md`
 
 ```text
 1	---
