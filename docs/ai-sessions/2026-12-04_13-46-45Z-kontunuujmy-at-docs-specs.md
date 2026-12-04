@@ -2246,3 +2246,1153 @@ Dopisałem do sekcji „Komentarze w kodzie na życzenie” w [SKILL.md](.claude
 **Dotyczy to też mojej wcześniejszej odpowiedzi o `select`:** Context7 nie miał dokumentacji Prisma 7 i zwrócił bieżącą, ogólną. Komentarz w [cart.ts](lib/actions/cart.ts#L101-L107) nie ma ani tego zastrzeżenia, ani linku. Mogę go uzupełnić według nowej reguły.
 
 Plaster 3 nadal czeka na decyzję. Napisz „dalej”, a usunę komentarze `TEMP`, zamknę go i przygotuję RED plastra 4.
+
+---
+
+_**User (2026-12-04 14:05:29Z)**_
+
+ok, na czym przerwaliśmy koszyk?
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:05:34Z)**_
+
+## Koszyk: stan na teraz
+
+Zakres to K16 i K17 (domknięcie K5), tryb `krok`.
+
+| Plaster | Co | Stan |
+|---|---|---|
+| 1–2 | B2: `break` → `continue` | zamknięte, commit `c26706c` na `main`, bez pusha |
+| **3** | **K17: stan 0 pomija pozycję** | **GREEN (8/8), czeka na Twoją akceptację** |
+| 4 | K16: pozycja na koncie przycinana do min(10, stan) | nierozpoczęty |
+| 5 | K16: nowa pozycja przycinana do min(10, stan) | nierozpoczęty |
+
+## Przerwaliśmy na bramce plastra 3
+- **Zrobione:** [mergeGuestCart](lib/actions/cart.ts#L95-L141) czyta `stock` i przy 0 pomija pozycję; są dwa nowe testy.
+- **W kodzie zostały:** komentarze `TEMP` i Twoje pytanie „co to robi??” z odpowiedzią.
+- **Niezacommitowane:** kod, test, dziennik i dwie zmiany w skillu `implementation`.
+
+## Dalej
+1. Akceptujesz plaster 3 (możesz wcześniej poprosić o uzupełnienie komentarza o źródło).
+2. Usuwam komentarze `TEMP` i zamykam plaster w dzienniku.
+3. RED plastra 4:
+
+| Stan produktu | Konto | Gość | Oczekiwane | Dziś (wg kodu) |
+|---|---|---|---|---|
+| 20 | ×2 | ×15 | ×10 | ×15 |
+| 3 | ×2 | ×5 | ×3 | ×5 |
+
+Po plastrze 5 zostaje aktualizacja statusu K5, K16 i K17. Regresji Playwright nadal nie uruchamialiśmy.
+
+Napisz „dalej”, żeby wykonać kroki 2 i 3.
+
+---
+
+_**User (2026-12-04 14:06:26Z)**_
+
+ok
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:29Z)**_
+
+Przyjmuję to jako akceptację plastra 3. Usuwam komentarze `TEMP`, zamykam plaster i piszę testy RED plastra 4.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:29Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/actions/cart.ts`
+
+```text
+94	
+95	// KOS-02: merge koszyka gościa po zalogowaniu
+96	export async function mergeGuestCart(items: CartCookieItem[]) {
+97	  const user = await getSessionUser()
+98	  if (!user || items.length === 0) return { success: true }
+99	
+100	  // TEMP: each guest item is processed on its own; `continue` skips only the current one
+101	  for (const item of items) {
+102	    // TEMP: step 1 - check whether the product is available at all (K17)
+103	    const product = await db.product.findUnique({
+104	      where: { id: item.productId },
+105	      select: { stock: true }, // <- co to robi??
+106	      // TEMP answer: `select` limits the returned fields. We get only { stock: number },
+107	      // or null when no product has this id. Without it Prisma returns all scalar fields.
+108	    })
+109	    // TEMP: `?.` yields undefined for a missing product, so only a real stock of 0 skips here.
+110	    // A missing product goes on and fails on create below, as before.
+111	    if (product?.stock === 0) continue // out of stock: silently skip
+112	
+113	    // TEMP: step 2 - is this product already in the account cart?
+114	    const existing = await db.cartItem.findUnique({
+115	      where: { userId_productId: { userId: user.id, productId: item.productId } },
+116	    })
+117	
+118	    if (existing) {
+119	      // TEMP: step 3a - same product on both sides: the larger quantity wins (K5).
+120	      // No cap to min(10, stock) yet; that is K16 (slices 4 and 5).
+121	      await db.cartItem.update({
+122	        where: { id: existing.id },
+123	        data: { quantity: Math.max(existing.quantity, item.quantity) },
+124	      })
+125	    } else {
+126	      // TEMP: step 3b - new product: counted again each time, as earlier items may have been added
+127	      const count = await db.cartItem.count({ where: { userId: user.id } })
+128	      if (count >= CART_LIMIT) continue // BR-01: silently skip this item only
+129	
+130	      // TEMP: create the account item with the guest quantity (K2)
+131	      await db.cartItem
+132	        .create({
+133	          data: { userId: user.id, productId: item.productId, quantity: item.quantity },
+134	        })
+135	        .catch(() => null) // ignoruj nieistniejące produkty
+136	    }
+137	  }
+138	
+139	  revalidatePath('/cart')
+140	  return { success: true }
+141	}
+142
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:44Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:44Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:45Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:45Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:46Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:46Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:46Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:47Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:06:47Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:02Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Check format, lint, tests and typecheck
+
+```text
+Checking formatting...
+All matched files use Prettier code style!
+
+✖ 6 problems (4 errors, 2 warnings)
+
+
+ FAIL  tests/integration/merge-guest-cart.test.ts > mergeGuestCart > K16, K5: caps an account item ('p1': account 2, guest 15 -> 10)
+AssertionError: expected { p1: 15 } to deeply equal { p1: 10 }
+
+- Expected
++ Received
+
+  {
+-   "p1": 10,
++   "p1": 15,
+  }
+
+ ❯ tests/integration/merge-guest-cart.test.ts:116:34
+    114|
+    115|       expect(result).toEqual({ success: true })
+    116|       await expect(accountCart()).resolves.toEqual({ [productId]: expe…
+       |                                  ^
+    117|     }
+    118|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/integration/merge-guest-cart.test.ts > mergeGuestCart > K16, K5: caps an account item ('low': account 2, guest 5 -> 3)
+AssertionError: expected { low: 5 } to deeply equal { low: 3 }
+
+- Expected
++ Received
+
+  {
+-   "low": 3,
++   "low": 5,
+  }
+
+ ❯ tests/integration/merge-guest-cart.test.ts:116:34
+    114|
+    115|       expect(result).toEqual({ success: true })
+    116|       await expect(accountCart()).resolves.toEqual({ [productId]: expe…
+       |                                  ^
+    117|     }
+    118|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/integration/merge-guest-cart.test.ts > mergeGuestCart > K16, K5: caps an account item ('low': account 8, guest 2 -> 3)
+AssertionError: expected { low: 8 } to deeply equal { low: 3 }
+
+- Expected
++ Received
+
+  {
+-   "low": 3,
++   "low": 8,
+  }
+
+ ❯ tests/integration/merge-guest-cart.test.ts:116:34
+    114|
+    115|       expect(result).toEqual({ success: true })
+    116|       await expect(accountCart()).resolves.toEqual({ [productId]: expe…
+       |                                  ^
+    117|     }
+    118|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 8 passed (11)
+   Start at  15:06:54
+   Duration  3.59s (transform 48ms, setup 30ms, import 144ms, tests 576ms, environment 0ms)
+
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:04Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./lib` pattern `TEMP|co to robi`
+
+```text
+No matches found
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:09Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:15Z)**_
+
+<think><details><summary>Thought Process</summary>
+Zamknąłem plaster 3, usuwając komentarze TEMP i Twoje pytanie z cart.ts. Dla plastra 4 dodałem test czerwony na ograniczenie ilości do min(10, stan); trzy przypadki padają, więc następnie zaproponuję poprawkę zielonego kroku.
+
+</details></think>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:26Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Plaster 4 (K16), RED: pozycja na koncie nie jest przycinana (stan 20: ×15 zamiast ×10; stan 3: ×5 i ×8 zamiast ×3). Czy akceptujesz GREEN: stała MAX_ITEM_QUANTITY = 10 i quantity = min(max(konto, gość), min(10, stan)) dla istniejącej pozycji?**
+
+Options:
+- **Akceptuję, GREEN (Recommended)** - Zmieniam cart.ts, uruchamiam lint, testy i typecheck, potem zatrzymuję się.
+- **Komentarze w kodzie** - Dodaję komentarze TEMP do testów, odpowiadam na Twoje pytania i wracam do tej bramki.
+- **Popraw testy** - Zostaję przy RED; napisz, który przypadek zmienić, np. konto ×8 przy stanie 3.
+- **Przerwa** - Zostawiam RED w drzewie roboczym i kończę bez dalszych zmian.
+
+
+**Answer:** Akceptuję, GREEN (Recommended)
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:28Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/actions/cart.ts`
+
+```text
+1	'use server'
+2	import { revalidatePath } from 'next/cache'
+3	import { db } from '@/lib/db'
+4	import { getSessionUser } from '@/lib/session'
+5	import type { CartCookieItem } from '@/types'
+6	
+7	const CART_LIMIT = 5 // BR-01: max 5 różnych produktów
+8	
+9	// ─── Odczyt ──────────────────────────────────────────────
+10
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:28Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/actions/cart.ts`
+
+```text
+94	
+95	// KOS-02: merge koszyka gościa po zalogowaniu
+96	export async function mergeGuestCart(items: CartCookieItem[]) {
+97	  const user = await getSessionUser()
+98	  if (!user || items.length === 0) return { success: true }
+99	
+100	  for (const item of items) {
+101	    const product = await db.product.findUnique({
+102	      where: { id: item.productId },
+103	      select: { stock: true },
+104	    })
+105	    if (product?.stock === 0) continue // out of stock: silently skip
+106	
+107	    const existing = await db.cartItem.findUnique({
+108	      where: { userId_productId: { userId: user.id, productId: item.productId } },
+109	    })
+110	
+111	    if (existing) {
+112	      await db.cartItem.update({
+113	        where: { id: existing.id },
+114	        data: { quantity: Math.max(existing.quantity, item.quantity) },
+115	      })
+116	    } else {
+117	      const count = await db.cartItem.count({ where: { userId: user.id } })
+118	      if (count >= CART_LIMIT) continue // BR-01: silently skip this item only
+119	
+120	      await db.cartItem
+121	        .create({
+122	          data: { userId: user.id, productId: item.productId, quantity: item.quantity },
+123	        })
+124	        .catch(() => null) // ignoruj nieistniejące produkty
+125	    }
+126	  }
+127	
+128	  revalidatePath('/cart')
+129	  return { success: true }
+130	}
+131
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:34Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:35Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:36Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:07:57Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Run lint, tests, typecheck and format check
+
+```text
+✖ 6 problems (4 errors, 2 warnings)
+
+
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  15:07:45
+   Duration  5.66s (transform 76ms, setup 46ms, import 222ms, tests 715ms, environment 0ms)
+
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:05Z)**_
+
+<think><details><summary>Thought Process</summary>
+Krok Plaster 4 jest zielony: istniejąca pozycja konta jest teraz przycinana do min(większa ilość, 10, stan), a testy, typecheck i Prettier przechodzą. Nowe pozycje nie są jeszcze przycinane i zrobi to Plaster 5.
+
+</details></think>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:17Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Plaster 4 (K16, pozycja na koncie) jest zielony: npm test 11/11, typecheck przechodzi, lint bez nowych błędów. Proponuję brak refaktoryzacji. Czy zamknąć plaster i napisać testy RED plastra 5 (nowa pozycja: stan 20, gość ×15 → ×10; stan 3, gość ×5 → ×3)?**
+
+Options:
+- **Zamknij, RED 5 (Recommended)** - Piszę same testy plastra 5, uruchamiam je i zatrzymuję się przed zmianą kodu.
+- **Komentarze w kodzie** - Dodaję komentarze TEMP do kodu i testów, odpowiadam na Twoje pytania i wracam do tej bramki.
+- **Refaktoryzacja** - Zostajemy w plastrze 4; napisz, co uporządkować.
+- **Przerwa** - Zamykam plaster 4 w dzienniku i kończę bez dalszych zmian.
+
+
+**Answer:** Zamknij, RED 5 (Recommended)
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:24Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\tests\integration\merge-guest-cart.test.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:25Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:45Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Check format, lint, tests and typecheck
+
+```text
+Checking formatting...
+All matched files use Prettier code style!
+
+✖ 6 problems (4 errors, 2 warnings)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/merge-guest-cart.test.ts > mergeGuestCart > K16: caps a new item ('p1': guest 15 -> 10)
+AssertionError: expected { p1: 15 } to deeply equal { p1: 10 }
+
+- Expected
++ Received
+
+  {
+-   "p1": 10,
++   "p1": 15,
+  }
+
+ ❯ tests/integration/merge-guest-cart.test.ts:129:34
+    127|
+    128|       expect(result).toEqual({ success: true })
+    129|       await expect(accountCart()).resolves.toEqual({ [productId]: expe…
+       |                                  ^
+    130|     }
+    131|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/integration/merge-guest-cart.test.ts > mergeGuestCart > K16: caps a new item ('low': guest 5 -> 3)
+AssertionError: expected { low: 5 } to deeply equal { low: 3 }
+
+- Expected
++ Received
+
+  {
+-   "low": 3,
++   "low": 5,
+  }
+
+ ❯ tests/integration/merge-guest-cart.test.ts:129:34
+    127|
+    128|       expect(result).toEqual({ success: true })
+    129|       await expect(accountCart()).resolves.toEqual({ [productId]: expe…
+       |                                  ^
+    130|     }
+    131|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 11 passed (13)
+   Start at  15:08:36
+   Duration  4.62s (transform 81ms, setup 44ms, import 224ms, tests 743ms, environment 0ms)
+
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:47Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-dziennik-implementacji.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:08:51Z)**_
+
+<think><details><summary>Thought Process</summary>
+Plaster 5 RED: dwa nowe przypadki dla nowej pozycji w merge-guest-cart.test.ts nie przechodzą, bo ilość nie jest ograniczana do stanu konta. Następnie zmienię gałąź nowej pozycji w cart.ts, żeby ilość była ograniczona przez maxQuantity.
+
+</details></think>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:09:22Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Plaster 5 (K16), RED: nowa pozycja nie jest przycinana (stan 20: ×15 zamiast ×10; stan 3: ×5 zamiast ×3). Czy akceptujesz GREEN: przy tworzeniu pozycji quantity = min(ilość gościa, min(10, stan))?**
+
+Options:
+- **Akceptuję, GREEN (Recommended)** - Zmieniam cart.ts, uruchamiam lint, testy i typecheck, potem zatrzymuję się.
+- **Komentarze w kodzie** - Dodaję komentarze TEMP do testów, odpowiadam na Twoje pytania i wracam do tej bramki.
+- **Popraw testy** - Zostaję przy RED; napisz, który przypadek zmienić lub dodać.
+- **Przerwa** - Zostawiam RED w drzewie roboczym i kończę bez dalszych zmian.
+
+
+**Answer:** dokończ wyninek bez pytania mnie, sprawdze na końcu". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:09:29Z)**_
+
+Kończę plaster 5 i etap 6 bez zatrzymywania się. Wszystko będzie do sprawdzenia na końcu.
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:09:33Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\lib\actions\cart.ts has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:09:56Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="PowerShell"><details>
+<summary>Tool use: **PowerShell**</summary>
+Run lint, tests, typecheck and format check
+
+```text
+Exit code 1
+C:\Projects\sages-ai-code-open-1226\.claude\skills\scenario-test-run\references\tracker.js
+   42:74  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+  124:37  warning  't0' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Projects\sages-ai-code-open-1226\tests\e2e\fixtures.ts
+  25:11  error  React Hook "use" is called in function "page" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"         react-hooks/rules-of-hooks
+  28:11  error  React Hook "use" is called in function "header" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"       react-hooks/rules-of-hooks
+  31:11  error  React Hook "use" is called in function "loginPage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"    react-hooks/rules-of-hooks
+  34:11  error  React Hook "use" is called in function "profilePage" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+✖ 6 problems (4 errors, 2 warnings)
+
+
+
+ RUN  v4.1.12 C:/Projects/sages-ai-code-open-1226
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  15:09:43
+   Duration  5.22s (transform 79ms, setup 44ms, import 224ms, tests 744ms, environment 0ms)
+
+
+> shopeasy-devs@0.1.0 typecheck
+> tsc --noEmit
+
+> shopeasy-devs@0.1.0 format:check
+> prettier --check .
+
+Checking formatting...
+[warn] .claude/settings.local.json
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:09:56Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./hooks/useCart.ts`
+
+```text
+1	'use client'
+2	import { useState, useEffect, useCallback } from 'react'
+3	import { useCartStore } from '@/store/cart'
+4	import {
+5	  addToDbCart,
+6	  removeFromDbCart,
+7	  updateDbCartQuantity,
+8	  clearDbCart,
+9	  mergeGuestCart,
+10	} from '@/lib/actions/cart'
+11	import { formatPrice } from '@/lib/format'
+12	
+13	// Kształt pozycji koszyka — wspólny dla gościa i zalogowanego
+14	export type CartLineItem = {
+15	  productId: string
+16	  name: string
+17	  price: number // grosze
+18	  quantity: number
+19	  imageUrl: string
+20	}
+21	
+22	export function useCart() {
+23	  const [isLoggedIn, setIsLoggedIn] = useState(false)
+24	  const [dbItems, setDbItems] = useState<CartLineItem[]>([])
+25	  const [loadingDb, setLoadingDb] = useState(false)
+26	  const [error, setError] = useState<string | null>(null)
+27	
+28	  // Zustand (gość)
+29	  const guestItems = useCartStore((s) => s.items)
+30	  const guestAdd = useCartStore((s) => s.addItem)
+31	  const guestRemove = useCartStore((s) => s.removeItem)
+32	  const guestUpdate = useCartStore((s) => s.updateQuantity)
+33	  const guestClear = useCartStore((s) => s.clearCart)
+34	
+35	  // Hydrate guest cart po mount (skipHydration: true w store)
+36	  useEffect(() => {
+37	    useCartStore.persist.rehydrate()
+38	    let active = true
+39	    fetch('/api/auth/session', { cache: 'no-store' })
+40	      .then((res) => res.json())
+41	      .then((session) => {
+42	        if (active) setIsLoggedIn(!!session.user)
+43	      })
+44	      .catch(() => {
+45	        if (active) setError('Nie udało się sprawdzić sesji. Odśwież stronę.')
+46	      })
+47	    return () => {
+48	      active = false
+49	    }
+50	  }, [])
+51	
+52	  // Pobierz DB koszyk dla zalogowanego
+53	  const fetchDbCart = useCallback(async () => {
+54	    setLoadingDb(true)
+55	    try {
+56	      const res = await fetch('/api/cart')
+57	      if (!res.ok) throw new Error('Nie udało się pobrać koszyka.')
+58	      const rows = await res.json()
+59	      setDbItems(
+60	        rows.map(
+61	          (r: {
+62	            productId: string
+63	            product: { name: string; price: number; imageUrl: string }
+64	            quantity: number
+65	          }) => ({
+66	            productId: r.productId,
+67	            name: r.product.name,
+68	            price: r.product.price,
+69	            quantity: r.quantity,
+70	            imageUrl: r.product.imageUrl,
+71	          })
+72	        )
+73	      )
+74	    } catch {
+75	      setError('Nie udało się pobrać koszyka. Odśwież stronę.')
+76	    } finally {
+77	      setLoadingDb(false)
+78	    }
+79	  }, [])
+80	
+81	  useEffect(() => {
+82	    if (!isLoggedIn) return
+83	    let active = true
+84	    async function load() {
+85	      const guest = useCartStore.getState().items
+86	      if (guest.length) {
+87	        const result = await mergeGuestCart(
+88	          guest.map(({ productId, quantity }) => ({ productId, quantity }))
+89	        )
+90	        if (result.success) useCartStore.getState().clearCart()
+91	      }
+92	      if (active) await fetchDbCart()
+93	    }
+94	    load().catch(() => {
+95	      if (active) setError('Nie udało się połączyć koszyka. Odśwież stronę.')
+96	    })
+97	    return () => {
+98	      active = false
+99	    }
+100	  }, [isLoggedIn, fetchDbCart])
+101	
+102	  // Unifikacja — zwróć właściwe items w zależności od stanu logowania
+103	  const items: CartLineItem[] = isLoggedIn ? dbItems : guestItems
+104	
+105	  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0)
+106	  const count = items.reduce((sum, i) => sum + i.quantity, 0)
+107	
+108	  // ─── Akcje ────────────────────────────────────────────
+109	
+110	  async function addItem(
+111	    product: { id: string; name: string; price: number; stock: number; imageUrl: string },
+112	    quantity = 1
+113	  ): Promise<{ success?: boolean; error?: string }> {
+114	    setError(null)
+115	
+116	    if (isLoggedIn) {
+117	      const result = await addToDbCart(product.id, quantity)
+118	      if (result?.success) await fetchDbCart()
+119	      if (result?.error) setError(result.error)
+120	      return result
+121	    }
+122	
+123	    // Guest — limitacja BR-01 po stronie klienta
+124	    const currentDistinct = new Set(guestItems.map((i) => i.productId))
+125	    if (!currentDistinct.has(product.id) && currentDistinct.size >= 5) {
+126	      const msg =
+127	        'Osiągnięto limit pozycji dla konta standardowego (5). Usuń produkt lub przejdź na konto Premium.'
+128	      setError(msg)
+129	      return { error: msg }
+130	    }
+131	
+132	    guestAdd({
+133	      productId: product.id,
+134	      name: product.name,
+135	      price: product.price,
+136	      quantity,
+137	      imageUrl: product.imageUrl,
+138	    })
+139	    return { success: true }
+140	  }
+141	
+142	  async function removeItem(productId: string) {
+143	    if (isLoggedIn) {
+144	      await removeFromDbCart(productId)
+145	      await fetchDbCart()
+146	    } else {
+147	      guestRemove(productId)
+148	    }
+149	  }
+150	
+151	  async function updateQty(productId: string, quantity: number) {
+152	    if (quantity <= 0) return removeItem(productId)
+153	    if (isLoggedIn) {
+154	      await updateDbCartQuantity(productId, quantity)
+155	      await fetchDbCart()
+156	    } else {
+157	      guestUpdate(productId, quantity)
+158	    }
+159	  }
+160	
+161	  async function clear() {
+162	    if (isLoggedIn) {
+163	      await clearDbCart()
+164	      setDbItems([])
+165	    } else {
+166	      guestClear()
+167	    }
+168	  }
+169	
+170	  return {
+171	    items,
+172	    total,
+173	    count,
+174	    loading: loadingDb,
+175	    error,
+176	    clearError: () => setError(null),
+177	    isLoggedIn,
+178	    addItem,
+179	    removeItem,
+180	    updateQty,
+181	    clear,
+182	    refresh: fetchDbCart,
+183	    // helpers
+184	    formatPrice,
+185	  }
+186	}
+187
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:09:56Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./lib/actions/cart.ts`
+
+```text
+95	
+96	// KOS-02: merge koszyka gościa po zalogowaniu
+97	export async function mergeGuestCart(items: CartCookieItem[]) {
+98	  const user = await getSessionUser()
+99	  if (!user || items.length === 0) return { success: true }
+100	
+101	  for (const item of items) {
+102	    const product = await db.product.findUnique({
+103	      where: { id: item.productId },
+104	      select: { stock: true },
+105	    })
+106	    if (product?.stock === 0) continue // out of stock: silently skip
+107	    const maxQuantity = Math.min(MAX_ITEM_QUANTITY, product?.stock ?? MAX_ITEM_QUANTITY)
+108	
+109	    const existing = await db.cartItem.findUnique({
+110	      where: { userId_productId: { userId: user.id, productId: item.productId } },
+111	    })
+112	
+113	    if (existing) {
+114	      await db.cartItem.update({
+115	        where: { id: existing.id },
+116	        data: { quantity: Math.min(Math.max(existing.quantity, item.quantity), maxQuantity) },
+117	      })
+118	    } else {
+119	      const count = await db.cartItem.count({ where: { userId: user.id } })
+120	      if (count >= CART_LIMIT) continue // BR-01: silently skip this item only
+121	
+122	      await db.cartItem
+123	        .create({
+124	          data: {
+125	            userId: user.id,
+126	            productId: item.productId,
+127	            quantity: Math.min(item.quantity, maxQuantity),
+128	          },
+129	        })
+130	        .catch(() => null) // ignoruj nieistniejące produkty
+131	    }
+132	  }
+133	
+134	  revalidatePath('/cart')
+135	  return { success: true }
+136	}
+137
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:10:13Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Update journal, status and design docs, then show diff
+
+```bash
+cat > "C:/Users/ev45i/AppData/Local/Temp/claude/s/025391708730/scratchpad/docs.py" <<'EOF'
+import io
+def sub(path, old, new):
+    s = io.open(path, encoding='utf-8', newline='').read()
+    assert s.count(old) == 1, (path, old, s.count(old))
+    io.open(path, 'w', encoding='utf-8', newline='').write(s.replace(old, new))
+
+j = 'docs/specs/koszyk-dziennik-implementacji.md'
+sub(j, '- Bramka RED: czeka na decyzję.', '''- Bramka RED: użytkownik polecił dokończyć wycinek bez dalszych pytań i sprawdzić na końcu (2026-12-04).
+- GREEN: nowa pozycja tworzona z min(ilość gościa, 10, stan); `npm test` → 13/13.
+- Zmienione pliki: `lib/actions/cart.ts`, plik testu.
+- REFACTOR: brak.
+- `npm run lint` → te same 4 błędy i 2 ostrzeżenia co w bazie. `npm run typecheck` → przechodzi. `npm run format:check` → tylko `.claude/settings.local.json`.
+- E2E nie uruchamiano.
+- Etap 6: zaktualizowane [koszyk-status-ac.md](koszyk-status-ac.md) (K5, K16, K17) i [koszyk-technical-design.md](koszyk-technical-design.md).
+- Bramka GREEN i etapu 6: czeka na przegląd użytkownika.''')
+sub(j, 'stan 3, gość ×5 → ×3 | jak wyżej | w toku |', 'stan 3, gość ×5 → ×3 | jak wyżej | czeka na przegląd |')
+
+s = 'docs/specs/koszyk-status-ac.md'
+text = io.open(s, encoding='utf-8', newline='').read()
+nl = '\r\n' if '\r\n' in text else '\n'
+rows = {
+ '| K5 |': '| K5 | ten sam produkt przy łączeniu | spełnione | test automatyczny 2026-12-04 | większa z dwóch wartości, przycięta do min(10, stan); przy stanie 0 konto bez zmian ([merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts)) |',
+ '| K16 |': '| K16 | przycięcie ilości przy łączeniu | spełnione | test automatyczny i przegląd kodu 2026-12-04 | pozycja nowa i istniejąca przycinana (test integracyjny); brak komunikatu wg przeglądu [useCart.ts](../../hooks/useCart.ts) |',
+ '| K17 |': '| K17 | produkt niedostępny przy łączeniu | spełnione | test automatyczny i przegląd kodu 2026-12-04 | konto bez zmian (test integracyjny); usunięcie z koszyka gościa i brak komunikatu wg przeglądu `useCart.ts`, nie sprawdzone w przeglądarce |',
+}
+lines = text.split(nl)
+for k, v in rows.items():
+    idx = [i for i, l in enumerate(lines) if l.startswith(k)]
+    assert len(idx) == 1
+    lines[idx[0]] = v
+io.open(s, 'w', encoding='utf-8', newline='').write(nl.join(lines))
+
+t = 'docs/specs/koszyk-technical-design.md'
+sub(t, 'linie 24–61).', 'linie 25–62).')
+sub(t, '(`existing.quantity + quantity`, linia 44)', '(`existing.quantity + quantity`, linia 45)')
+sub(t, 'linie 72–84).', 'linie 73–85).')
+sub(t, 'linie 95–124):', 'linie 97–136):')
+sub(t, 'istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108);', 'produkt ze stanem 0: pozycja gościa pomijana przed zapisem (linia 106);')
+sub(t, 'ani limit 10 szt., ani stan magazynowy nie są sprawdzane, także dla produktu ze stanem 0;', 'istniejąca pozycja konta: `Math.max(konto, gość)`, a nowa: ilość gościa; obie przycinane do min(`MAX_ITEM_QUANTITY` = 10, stan) (linie 107–129);')
+sub(t, '(linie 111–112), więc', '(linie 119–120), więc')
+sub(t, '(linia 118): błędy są połykane.', '(linia 130): błędy są połykane.')
+sub(t, '| `Math.max` bez dalszych ograniczeń | `Math.max` zostaje; wynik ograniczyć wg zasady 8, a stan 0 obsłużyć wg zasady 9 |', '| `Math.max` z przycięciem wg zasady 8; stan 0 wg zasady 9 | brak |')
+sub(t, '| brak przycięcia w `mergeGuestCart` | odczytać stan produktu i zapisać min(wynik, 10, stan), dla pozycji nowej i istniejącej |', '| `mergeGuestCart` zapisuje min(wynik, 10, stan) dla pozycji nowej i istniejącej | brak |')
+sub(t, '| stan nie jest sprawdzany: pozycja nowa trafia na konto, istniejąca dostaje `Math.max` | przy stanie 0 pominąć pozycję (`continue`) przed utworzeniem lub aktualizacją; usunięcie z koszyka gościa zapewnia obecne czyszczenie store po `success` |', '| przy stanie 0 pozycja pomijana przed zapisem; z koszyka gościa usuwa ją czyszczenie store po `success` | brak |')
+sub(t, '| Tylko UI; serwer i store nie walidują |', '| Na serwerze tylko przy łączeniu (`MAX_ITEM_QUANTITY` w [lib/actions/cart.ts](../../lib/actions/cart.ts)); pozostałe akcje i store nie walidują |')
+EOF
+python -I "C:/Users/ev45i/AppData/Local/Temp/claude/s/025391708730/scratchpad/docs.py" && git diff --stat && git diff -- docs/specs/koszyk-status-ac.md docs/specs/koszyk-technical-design.md | head -80 && grep -rnE "TEMP" lib tests/integration || echo "no TEMP"
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-04_13-46-45Z-kontunuujmy-at-docs-specs.md', CRLF will be replaced by LF the next time Git touches it
+ ...26-12-04_13-46-45Z-kontunuujmy-at-docs-specs.md | 940 +++++++++++++++++++++
+ docs/specs/koszyk-dziennik-implementacji.md        |  50 ++
+ docs/specs/koszyk-status-ac.md                     |   6 +-
+ docs/specs/koszyk-technical-design.md              |  24 +-
+ lib/actions/cart.ts                                |  16 +-
+ tests/integration/merge-guest-cart.test.ts         |  54 ++
+ 6 files changed, 1073 insertions(+), 17 deletions(-)
+diff --git a/docs/specs/koszyk-status-ac.md b/docs/specs/koszyk-status-ac.md
+index 31aa98c..fa0035a 100644
+--- a/docs/specs/koszyk-status-ac.md
++++ b/docs/specs/koszyk-status-ac.md
+@@ -11,7 +11,7 @@ Ostatnia aktualizacja: 2026-12-04
+ | K2 | przeniesienie koszyka gościa na konto | nie sprawdzono | — | treść zmieniona 2026-12-04; poprzednio niespełnione (test ręczny 2026-12-03): przy pierwszym łączeniu zniknęły Donica ×2 i Zestaw noży ×1 mimo wolnego limitu; nie powtórzono |
+ | K3 | zapis zmiany ilości po zalogowaniu | spełnione | test ręczny 2026-12-03 | zmienione ilości dwóch pozycji, zgodne w interfejsie i odpowiedzi API |
+ | K4 | wylogowanie a koszyk gościa | spełnione | test ręczny 2026-12-03 | po wylogowaniu koszyk gościa pusty |
+-| K5 | ten sam produkt przy łączeniu | niespełnione | test automatyczny i przegląd kodu 2026-12-04 | większa z dwóch wartości wygrywa, także po pominiętej pozycji ([merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts)); brak ograniczeń z zasad 8 i 9 w `mergeGuestCart` |
++| K5 | ten sam produkt przy łączeniu | spełnione | test automatyczny 2026-12-04 | większa z dwóch wartości, przycięta do min(10, stan); przy stanie 0 konto bez zmian ([merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts)) |
+ | K6 | pozycja ponad limit przy łączeniu | spełnione | test ręczny 2026-12-03 | Ekspres pominięty, usunięty z koszyka gościa, bez komunikatu |
+ | K7 | dodanie produktu przez gościa | spełnione | test ręczny 2026-12-03 | dodany produkt widoczny na `/cart` |
+ | K8 | limit 10 szt. i stan przy zmianie ilości | niespełnione | przegląd kodu 2026-12-04 | brak kontroli stanu magazynowego w koszyku i brak obu kontroli na serwerze |
+@@ -22,8 +22,8 @@ Ostatnia aktualizacja: 2026-12-04
+ | K13 | wybór ilości w karcie produktu | nie sprawdzono | — | — |
+ | K14 | dodanie ponad limit ilości | nie sprawdzono | — | — |
+ | K15 | suma koszyka | nie sprawdzono | — | — |
+-| K16 | przycięcie ilości przy łączeniu | nie sprawdzono | — | — |
+-| K17 | produkt niedostępny przy łączeniu | nie sprawdzono | — | — |
++| K16 | przycięcie ilości przy łączeniu | spełnione | test automatyczny i przegląd kodu 2026-12-04 | pozycja nowa i istniejąca przycinana (test integracyjny); brak komunikatu wg przeglądu [useCart.ts](../../hooks/useCart.ts) |
++| K17 | produkt niedostępny przy łączeniu | spełnione | test automatyczny i przegląd kodu 2026-12-04 | konto bez zmian (test integracyjny); usunięcie z koszyka gościa i brak komunikatu wg przeglądu `useCart.ts`, nie sprawdzone w przeglądarce |
+ 
+ ## Obserwacje i warunki sprawdzenia
+ 
+diff --git a/docs/specs/koszyk-technical-design.md b/docs/specs/koszyk-technical-design.md
+index 90f9f28..8695104 100644
+--- a/docs/specs/koszyk-technical-design.md
++++ b/docs/specs/koszyk-technical-design.md
+@@ -29,19 +29,19 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
+ 
+ ### Zalogowany (serwer)
+ 
+-- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 24–61).
+-- `addToDbCart` nie ogranicza ilości ani przy nowej, ani przy istniejącej pozycji (`existing.quantity + quantity`, linia 44).
+-- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 72–84).
++- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 25–62).
++- `addToDbCart` nie ogranicza ilości ani przy nowej, ani przy istniejącej pozycji (`existing.quantity + quantity`, linia 45).
++- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 73–85).
+ - `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+ 
+ ### Łączenie (KOS-02): stan obecny
+ 
+ - `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+-- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
+-  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108);
+-  - ani limit 10 szt., ani stan magazynowy nie są sprawdzane, także dla produktu ze stanem 0;
+-  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `continue` (linie 111–112), więc pomijana jest tylko ta pozycja (test: [merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts));
+-  - tworzenie pozycji z `.catch(() => null)` (linia 118): błędy są połykane.
++- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 97–136):
++  - produkt ze stanem 0: pozycja gościa pomijana przed zapisem (linia 106);
++  - istniejąca pozycja konta: `Math.max(konto, gość)`, a nowa: ilość gościa; obie przycinane do min(`MAX_ITEM_QUANTITY` = 10, stan) (linie 107–129);
++  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `continue` (linie 119–120), więc pomijana jest tylko ta pozycja (test: [merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts));
++  - tworzenie pozycji z `.catch(() => null)` (linia 130): błędy są połykane.
+ 
+ ## Wymagane zmiany wynikające z zasad
+ 
+@@ -50,12 +50,12 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
+ | 1. Limit 5 różnych produktów (gość i konto) | konto: `CART_LIMIT` w serwerze; gość: tylko klient | gość: egzekwowany także na serwerze (zasada 3) |
+ | 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
+ | 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
+-| 4. Łączenie: większa z dwóch wartości, z zastrzeżeniem zasad 8 i 9 | `Math.max` bez dalszych ograniczeń | `Math.max` zostaje; wynik ograniczyć wg zasady 8, a stan 0 obsłużyć wg zasady 9 |
++| 4. Łączenie: większa z dwóch wartości, z zastrzeżeniem zasad 8 i 9 | `Math.max` z przycięciem wg zasady 8; stan 0 wg zasady 9 | brak |
+ | 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | pozycja ponad limit pomijana pojedynczo; po `success` store gościa jest czyszczony, bez komunikatu | brak |
+ | 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
+ | 7. Dodanie ponad limit ilości: przycięcie bez komunikatu | brak przycięcia w `addToDbCart` i w store gościa | konto: w `addToDbCart` zapisać min(suma, 10, stan); gość: to samo ograniczenie w ścieżce dodawania (`useCart.addItem` ma `product.stock`); bez zwracania błędu |
+-| 8. Łączenie, ilość ponad limit: przycięcie bez komunikatu | brak przycięcia w `mergeGuestCart` | odczytać stan produktu i zapisać min(wynik, 10, stan), dla pozycji nowej i istniejącej |
+-| 9. Łączenie, stan 0: pozycja gościa pominięta, konto bez zmian, bez komunikatu | stan nie jest sprawdzany: pozycja nowa trafia na konto, istniejąca dostaje `Math.max` | przy stanie 0 pominąć pozycję (`continue`) przed utworzeniem lub aktualizacją; usunięcie z koszyka gościa zapewnia obecne czyszczenie store po `success` |
++| 8. Łączenie, ilość ponad limit: przycięcie bez komunikatu | `mergeGuestCart` zapisuje min(wynik, 10, stan) dla pozycji nowej i istniejącej | brak |
++| 9. Łączenie, stan 0: pozycja gościa pominięta, konto bez zmian, bez komunikatu | przy stanie 0 pozycja pomijana przed zapisem; z koszyka gościa usuwa ją czyszczenie store po `success` | brak |
+ 
+ ### Limity: gdzie są zdublowane (Fakt)
+ 
+@@ -63,7 +63,7 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
+ |---|---|---|
+ | 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy |
+ | Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana, zawiera Premium |
+-| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI; serwer i store nie walidują |
++| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Na serwerze tylko przy łączeniu (`MAX_ITEM_QUANTITY` w [lib/actions/cart.ts](../../lib/actions/cart.ts)); pozostałe akcje i store nie walidują |
+ | Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0`) | Brak sprawdzenia przy zmianie ilości |
+ 
+no TEMP
+[This command modified 3 files you've previously read: docs\specs\koszyk-status-ac.md, docs\specs\koszyk-technical-design.md, docs\specs\koszyk-dziennik-implementacji.md. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:10:16Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show branch status and recent commits
+
+`git status -sb && git log -3 --format='%h %an %s'`
+
+```text
+## main...origin/main [ahead 1]
+ M docs/ai-sessions/2026-12-04_13-46-45Z-kontunuujmy-at-docs-specs.md
+ M docs/specs/koszyk-dziennik-implementacji.md
+ M docs/specs/koszyk-status-ac.md
+ M docs/specs/koszyk-technical-design.md
+ M lib/actions/cart.ts
+ M tests/integration/merge-guest-cart.test.ts
+d0c3d73 Mateusz Kulesza skill - dodaj tymczasowe komentarze w kodzie i wyjaśnij co zrobiłes, potem je usuń!
+c26706c Mateusz Kulesza Fix guest cart merge stopping at the first item over the limit
+7734ce0 Mateusz Kulesza Document integration test setup
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-04 14:10:23Z)**_
+
+## Wycinek K16 i K17 dokończony, czeka na Twój przegląd
+
+[mergeGuestCart](lib/actions/cart.ts#L96-L136) obsługuje teraz zasady 8 i 9. W plastrze 5 nowa pozycja dostaje min(ilość gościa, 10, stan).
+
+| Przypadek przy łączeniu | Wynik na koncie |
+|---|---|
+| stan 0, konto ×2, gość ×4 | ×2 |
+| stan 0, nowa pozycja | nie trafia na konto |
+| stan 20, konto ×2, gość ×15 | ×10 |
+| stan 3, konto ×8, gość ×2 | ×3 |
+| nowa pozycja, stan 3, gość ×5 | ×3 |
+
+## Weryfikacja
+
+| Sprawdzenie | Wynik |
+|---|---|
+| `npm test` | 13/13 |
+| `npm run typecheck` | przechodzi |
+| `npm run lint` | tylko wcześniejsze 4 błędy i 2 ostrzeżenia |
+| `npm run format:check` | tylko `.claude/settings.local.json` |
+| Komentarze `TEMP` w `lib/` i testach | brak |
+| E2E / przeglądarka | **nie uruchamiano** |
+
+Definition of done nie jest w pełni spełnione: `lint` i `format:check` nie przechodzą czysto, a E2E po tej zmianie nie było.
+
+## Na co spojrzeć
+1. **Statusy:** w [koszyk-status-ac.md](docs/specs/koszyk-status-ac.md) oznaczyłem K5, K16 i K17 jako `spełnione`. Usunięcie pozycji z koszyka gościa i brak komunikatu (K16, K17) potwierdza tylko przegląd [useCart.ts](hooks/useCart.ts#L81-L100). Jeśli wymagasz sprawdzenia w przeglądarce, cofnij K17 na `nie sprawdzono`.
+2. **Konto ×8 przy stanie 3:** łączenie zmniejsza ilość na koncie do ×3, zgodnie z literalnym odczytem zasady 8.
+3. **Dokumenty:** zaktualizowałem też [projekt techniczny](docs/specs/koszyk-technical-design.md) i [dziennik](docs/specs/koszyk-dziennik-implementacji.md), w którym plaster 5 ma stan „czeka na przegląd”.
+
+## Git
+Nic nie commitowałem. W historii jest nowy commit `d0c3d73` (skill), a `main` jest 1 commit przed `origin/main`. Plik sesji w `docs/ai-sessions/` jest teraz śledzony i zmodyfikowany; nie dodawałbym go do commita z kodem.
+
+Po przeglądzie proponuję commit, a potem regresję Playwright (za Twoją zgodą, bo działa na bazie deweloperskiej).

@@ -13,7 +13,7 @@
 
 ## 2. Plan kroków (ask_user)
 - Zaproponuj kolejne kroki jako `enum` z `oneOf`, z opcją `multi`, własną propozycją i trybem `manual`/`auto`.
-- Zapisz wybór w handoffie.
+- Zapisz wybór w handoffie. Status kroków oznaczaj symbolami postępu z legendy statusów.
 
 ## 3. Tura agenta
 - Przed turą: `window.__tracker.setActor('agent')`.
@@ -31,6 +31,6 @@
 - Gdy stare segmenty nie są już potrzebne, wywołaj `window.__tracker.clearHistory()`. Zostaje tylko bieżący segment.
 
 ## 6. Zamknięcie
-- Dopisz podsumowanie: wynik każdego kryterium akceptacji (spełnione / niespełnione / nie sprawdzono), otwarte pytania, błędy.
+- Dopisz podsumowanie: wynik każdego kryterium akceptacji (✅ / ❌ / ⬜, [legenda statusów](../../../instructions/status-legend.md)), otwarte pytania, błędy.
 - Jeśli run dotyczy specyfikacji z `docs/specs/`, zaproponuj aktualizację `<temat>-status-ac.md` ([specs.md](../../../rules/specs.md)). Nie zmieniaj specyfikacji w ramach testu.
 - Nie zmieniaj kodu aplikacji w trakcie testu. Poprawki to osobne zadanie.

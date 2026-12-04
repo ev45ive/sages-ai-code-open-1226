@@ -52,9 +52,9 @@ Podłączenie: dodaj `.claude/skills/<nazwa>/SKILL.md`, wpisz go w wierszu 5 tab
 ## Zasady spinające
 
 - **Stałe ID kryteriów** (`K1`, `K2`, …) w specyfikacji, planie, nazwach testów, handoffach i statusie. Nie przenumerowuj.
-- **Jeden słownik statusów:** `spełnione` / `niespełnione` / `nie sprawdzono`.
+- **Jeden słownik statusów:** ✅ spełnione / ❌ niespełnione / ⬜ nie sprawdzono; symbole i postęp: [status-legend.md](status-legend.md).
 - **Jedna informacja w jednym miejscu:** specyfikacja mówi, co ma być; projekt, jak; plan, jak sprawdzić; status, gdzie jesteśmy; handoff, co zaobserwowano w danym przebiegu.
-- **Zmiana treści kryterium** cofa jego status do `nie sprawdzono`.
+- **Zmiana treści kryterium** cofa jego status do ⬜.
 - **Decyzje:** o zachowaniu produktu w `otwarte-pytania` (lub typ `decision`); architektoniczne tylko jako ADR (`docs/adr/`).
 
 ## Ścieżki skrócone

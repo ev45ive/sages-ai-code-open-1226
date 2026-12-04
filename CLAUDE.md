@@ -105,6 +105,7 @@ Nie ładuj z góry. Czytaj plik **dopiero, gdy zachodzi warunek**.
 | Commit, gałąź, push, PR | [git.md](.claude/instructions/git.md) |
 | Tworzysz/aktualizujesz dokumentację albo szukasz czegoś w `docs/` | [docs.md](.claude/instructions/docs.md) |
 | Pytanie o terminologię, modele, statusy, reguły biznesowe (np. `BR-NN`) | [glossary.md](.claude/instructions/glossary.md) |
+| Wypełniasz kolumnę statusu lub postępu w dokumencie albo handoffie | [status-legend.md](.claude/instructions/status-legend.md) |
 
 ### Reguły per obszar (`.claude/rules/`, ładowane automatycznie wg `paths:`)
 

@@ -16,12 +16,14 @@
 - [ ] Po zalogowaniu adres e-mail na profilu to test@shopeasy.pl
 
 ## Plan kroków
+Legenda: ✅ zrobione
+
 | Nr | Krok | Aktor (agent/user) | Status |
 |----|------|--------------------|--------|
-| 1  | Wylogowanie przyciskiem „Wyloguj” w nagłówku | agent | done |
-| 2  | Wejście na /account/profile jako gość i obserwacja zachowania | agent | done |
-| 3  | Logowanie test@shopeasy.pl / Test1234! | agent | done |
-| 4  | Odczyt profilu: imię i nazwisko oraz e-mail względem danych testowych | agent | done |
+| 1  | Wylogowanie przyciskiem „Wyloguj” w nagłówku | agent | ✅     |
+| 2  | Wejście na /account/profile jako gość i obserwacja zachowania | agent | ✅     |
+| 3  | Logowanie test@shopeasy.pl / Test1234! | agent | ✅     |
+| 4  | Odczyt profilu: imię i nazwisko oraz e-mail względem danych testowych | agent | ✅     |
 
 ## Log
 Dopisuj po każdej turze.
@@ -39,7 +41,9 @@ Dopisuj po każdej turze.
 - Brak
 
 ## Podsumowanie
-- Kryterium 1: spełnione (wylogowanie przekierowuje na /login, link profilu znika)
-- Kryterium 2: spełnione (gość trafia na /login?next=%2Faccount%2Fprofile, brak danych profilu)
-- Kryterium 3: spełnione (po zalogowaniu profil: „Jan Testowy”)
-- Kryterium 4: spełnione (po zalogowaniu profil: test@shopeasy.pl, zgodne z seedem)
+Legenda: ✅ spełnione · ❌ niespełnione · ⬜ nie sprawdzono
+
+- Kryterium 1: ✅ (wylogowanie przekierowuje na /login, link profilu znika)
+- Kryterium 2: ✅ (gość trafia na /login?next=%2Faccount%2Fprofile, brak danych profilu)
+- Kryterium 3: ✅ (po zalogowaniu profil: „Jan Testowy”)
+- Kryterium 4: ✅ (po zalogowaniu profil: test@shopeasy.pl, zgodne z seedem)

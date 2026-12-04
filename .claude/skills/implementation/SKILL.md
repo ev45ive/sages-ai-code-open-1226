@@ -126,12 +126,14 @@ Prowadź `docs/specs/<temat>-dziennik-implementacji.md` wg [szablonu](assets/jou
 
 Instalacja i konfiguracja narzędzi to osobny temat z własnym dziennikiem. Dziennik funkcji tylko do niego linkuje, a zmiany infrastruktury commituje się oddzielnie.
 
+Kolumnę „Stan” plastrów wypełniaj symbolami postępu z [legendy statusów](../../instructions/status-legend.md); powód ⏸️ lub ❌ zapisz w przebiegu.
+
 Dziennik nie zawiera statusów kryteriów. Te należą do `<temat>-status-ac.md` (etap 6).
 
 ## Wyjście
 
 1. Sprawdź [definition-of-done.md](../../instructions/definition-of-done.md).
 2. Raport: plastry zamknięte i otwarte, komendy i wyniki, czego nie zweryfikowano, założenia, sugestie poza zakresem.
-3. Przekaż do etapu 6. Zielony test plastra to dowód do weryfikacji, a kryterium oznacz `spełnione` dopiero, gdy sprawdzona jest cała jego treść.
+3. Przekaż do etapu 6. Zielony test plastra to dowód do weryfikacji, a kryterium oznacz ✅ dopiero, gdy sprawdzona jest cała jego treść.
 
 Commit i push tylko na prośbę użytkownika ([git.md](../../instructions/git.md)).

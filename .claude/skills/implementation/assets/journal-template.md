@@ -12,9 +12,11 @@ Tryb: [plaster (domyślny) / krok / zakres]
 
 ## Plastry
 
+Legenda: ⬜ do zrobienia · 🔄 w trakcie · 👀 czeka na przegląd · ✅ zrobione · ⏸️ wstrzymane · ❌ nie udało się
+
 | # | ID | Warstwa | Przykład: warunki → wynik | Pliki (przewidywane) | Stan |
 |---|---|---|---|---|---|
-| 1 | [K…] | [warstwa] | [przykład] | [pliki] | [do zrobienia / w toku / zamknięty / zablokowany] |
+| 1 | [K…] | [warstwa] | [przykład] | [pliki] | [⬜ / 🔄 / 👀 / ✅ / ⏸️ / ❌] |
 
 ## Przebieg
 

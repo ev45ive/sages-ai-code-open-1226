@@ -17,7 +17,7 @@ Plik: `docs/analizy/yyyy-mm-dd-<slug>-draft.md`. Uzupełniaj na bieżąco. Zamia
 
 ## Kroki i postęp
 
-Legenda: ⬜ do zrobienia · 🔄 w trakcie · ✅ zrobione · ⏸️ wstrzymane · ❌ nie udało się
+Legenda: ⬜ do zrobienia · 🔄 w trakcie · 👀 czeka na przegląd · ✅ zrobione · ⏸️ wstrzymane · ❌ nie udało się
 
 | # | Krok | Status |
 |---|------|--------|

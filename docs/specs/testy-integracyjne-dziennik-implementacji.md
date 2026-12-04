@@ -15,9 +15,11 @@ Sposób uruchamiania i ograniczenia: [commands.md](../../.claude/instructions/co
 
 ## Plastry
 
+Legenda: ✅ zamknięty
+
 | # | ID | Warstwa | Przykład: warunki → wynik | Pliki | Stan |
 |---|---|---|---|---|---|
-| 1 | — | infrastruktura | `npm test` → test dymny przechodzi na pustej, tymczasowej bazie SQLite | `package.json`, `package-lock.json`, `vitest.config.mts`, `tests/integration/` | zamknięty |
+| 1 | — | infrastruktura | `npm test` → test dymny przechodzi na pustej, tymczasowej bazie SQLite | `package.json`, `package-lock.json`, `vitest.config.mts`, `tests/integration/` | ✅ |
 
 ## Przebieg
 

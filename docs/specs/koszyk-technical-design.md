@@ -29,19 +29,19 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
 
 ### Zalogowany (serwer)
 
-- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 24–61).
-- `addToDbCart` nie ogranicza ilości ani przy nowej, ani przy istniejącej pozycji (`existing.quantity + quantity`, linia 44).
-- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 72–84).
+- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 25–62).
+- `addToDbCart` nie ogranicza ilości ani przy nowej, ani przy istniejącej pozycji (`existing.quantity + quantity`, linia 45).
+- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu 10 i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 73–85).
 - `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
 
 ### Łączenie (KOS-02): stan obecny
 
 - `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
-- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
-  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108);
-  - ani limit 10 szt., ani stan magazynowy nie są sprawdzane, także dla produktu ze stanem 0;
-  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `continue` (linie 111–112), więc pomijana jest tylko ta pozycja (test: [merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts));
-  - tworzenie pozycji z `.catch(() => null)` (linia 118): błędy są połykane.
+- `mergeGuestCart` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 97–136):
+  - produkt ze stanem 0: pozycja gościa pomijana przed zapisem (linia 106);
+  - istniejąca pozycja konta: `Math.max(konto, gość)`, a nowa: ilość gościa; obie przycinane do min(`MAX_ITEM_QUANTITY` = 10, stan) (linie 107–129);
+  - nowa pozycja: przy `count >= CART_LIMIT` wykonuje `continue` (linie 119–120), więc pomijana jest tylko ta pozycja (test: [merge-guest-cart.test.ts](../../tests/integration/merge-guest-cart.test.ts));
+  - tworzenie pozycji z `.catch(() => null)` (linia 130): błędy są połykane.
 
 ## Wymagane zmiany wynikające z zasad
 
@@ -50,12 +50,12 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
 | 1. Limit 5 różnych produktów (gość i konto) | konto: `CART_LIMIT` w serwerze; gość: tylko klient | gość: egzekwowany także na serwerze (zasada 3) |
 | 2. Limit 10 szt. i stan magazynowy przy dodaniu i zmianie | UI: 10 i stan w karcie produktu, 10 w `CartItem`; serwer: tylko `stock === 0` przy dodaniu | walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart` |
 | 3. Limit gościa także na serwerze | brak | mechanizm rozpoznawania koszyka gościa (zob. poniżej) |
-| 4. Łączenie: większa z dwóch wartości, z zastrzeżeniem zasad 8 i 9 | `Math.max` bez dalszych ograniczeń | `Math.max` zostaje; wynik ograniczyć wg zasady 8, a stan 0 obsłużyć wg zasady 9 |
+| 4. Łączenie: większa z dwóch wartości, z zastrzeżeniem zasad 8 i 9 | `Math.max` z przycięciem wg zasady 8; stan 0 wg zasady 9 | brak |
 | 5. Pozycja ponad limit: pominięta, usunięta z koszyka gościa, bez komunikatu | pozycja ponad limit pomijana pojedynczo; po `success` store gościa jest czyszczony, bez komunikatu | brak |
 | 6. Komunikat o limicie bez Premium | tekst zawiera „konto standardowe” i „Premium” w `cart.ts` i `useCart.ts` | zmiana treści w obu miejscach; najlepiej jedno źródło tekstu |
 | 7. Dodanie ponad limit ilości: przycięcie bez komunikatu | brak przycięcia w `addToDbCart` i w store gościa | konto: w `addToDbCart` zapisać min(suma, 10, stan); gość: to samo ograniczenie w ścieżce dodawania (`useCart.addItem` ma `product.stock`); bez zwracania błędu |
-| 8. Łączenie, ilość ponad limit: przycięcie bez komunikatu | brak przycięcia w `mergeGuestCart` | odczytać stan produktu i zapisać min(wynik, 10, stan), dla pozycji nowej i istniejącej |
-| 9. Łączenie, stan 0: pozycja gościa pominięta, konto bez zmian, bez komunikatu | stan nie jest sprawdzany: pozycja nowa trafia na konto, istniejąca dostaje `Math.max` | przy stanie 0 pominąć pozycję (`continue`) przed utworzeniem lub aktualizacją; usunięcie z koszyka gościa zapewnia obecne czyszczenie store po `success` |
+| 8. Łączenie, ilość ponad limit: przycięcie bez komunikatu | `mergeGuestCart` zapisuje min(wynik, 10, stan) dla pozycji nowej i istniejącej | brak |
+| 9. Łączenie, stan 0: pozycja gościa pominięta, konto bez zmian, bez komunikatu | przy stanie 0 pozycja pomijana przed zapisem; z koszyka gościa usuwa ją czyszczenie store po `success` | brak |
 
 ### Limity: gdzie są zdublowane (Fakt)
 
@@ -63,7 +63,7 @@ Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](.
 |---|---|---|
 | 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy |
 | Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana, zawiera Premium |
-| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI; serwer i store nie walidują |
+| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Na serwerze tylko przy łączeniu (`MAX_ITEM_QUANTITY` w [lib/actions/cart.ts](../../lib/actions/cart.ts)); pozostałe akcje i store nie walidują |
 | Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0`) | Brak sprawdzenia przy zmianie ilości |
 
 ### Przypadki nierozstrzygnięte w specyfikacji

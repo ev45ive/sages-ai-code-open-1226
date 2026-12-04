@@ -28,7 +28,7 @@ Etapy, w których powstają te dokumenty: [workflow.md](../instructions/workflow
 
 - Kryteria akceptacji mają stałe ID i są zdefiniowane tylko w specyfikacji. Inne dokumenty odwołują się do ID.
 - Specyfikacja i dokument techniczny nie podają, czy kryterium jest spełnione.
-- Statusy: `spełnione` / `niespełnione` / `nie sprawdzono`.
+- Statusy: ✅ spełnione / ❌ niespełnione / ⬜ nie sprawdzono. Symbole statusów i postępu: [status-legend.md](../instructions/status-legend.md).
 
 ## Decyzje
 

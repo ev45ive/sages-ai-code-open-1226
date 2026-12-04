@@ -17,9 +17,11 @@ Gdy jest specyfikacja, użyj jej ID kryteriów.
 - [ ] <ID>: <warunek 2>
 
 ## Plan kroków
+Legenda: ⬜ do zrobienia · 🔄 w trakcie · 👀 czeka na przegląd · ✅ zrobione · ⏸️ wstrzymane · ❌ nie udało się
+
 | Nr | Krok | Aktor (agent/user) | Status |
 |----|------|--------------------|--------|
-| 1  |      |                    | pending |
+| 1  |      |                    | ⬜      |
 
 ## Log
 Dopisuj po każdej turze.
@@ -32,4 +34,6 @@ Dopisuj po każdej turze.
 - ...
 
 ## Podsumowanie
-- <ID>: spełnione / niespełnione / nie sprawdzono
+Legenda: ✅ spełnione · ❌ niespełnione · ⬜ nie sprawdzono
+
+- <ID>: ✅ / ❌ / ⬜

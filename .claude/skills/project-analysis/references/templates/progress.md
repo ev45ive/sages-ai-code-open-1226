@@ -4,10 +4,13 @@ Używany w sekcji „Kroki i postęp” handoff. Jedna tabela, jeden wiersz na k
 
 ## Legenda
 
+Wspólne źródło symboli: [status-legend.md](../../../../instructions/status-legend.md).
+
 | Emoji | Status | Kiedy |
 |-------|--------|-------|
 | ⬜ | do zrobienia | krok jeszcze nie rozpoczęty |
 | 🔄 | w trakcie | ustaw przed wykonaniem kroku |
+| 👀 | czeka na przegląd | wyniki gotowe, przed akceptacją użytkownika |
 | ✅ | zrobione | wyniki zapisane w handoff |
 | ⏸️ | wstrzymane | czeka na decyzję użytkownika (podaj powód w wynikach) |
 | ❌ | nie udało się | podaj przyczynę i propozycję obejścia |
