@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/session'
 import type { CartCookieItem } from '@/types'
 
 const CART_LIMIT = 5 // BR-01: max 5 różnych produktów
+const MAX_ITEM_QUANTITY = 10
 
 // ─── Odczyt ──────────────────────────────────────────────
 
@@ -98,6 +99,13 @@ export async function mergeGuestCart(items: CartCookieItem[]) {
   if (!user || items.length === 0) return { success: true }
 
   for (const item of items) {
+    const product = await db.product.findUnique({
+      where: { id: item.productId },
+      select: { stock: true },
+    })
+    if (product?.stock === 0) continue // out of stock: silently skip
+    const maxQuantity = Math.min(MAX_ITEM_QUANTITY, product?.stock ?? MAX_ITEM_QUANTITY)
+
     const existing = await db.cartItem.findUnique({
       where: { userId_productId: { userId: user.id, productId: item.productId } },
     })
@@ -105,7 +113,7 @@ export async function mergeGuestCart(items: CartCookieItem[]) {
     if (existing) {
       await db.cartItem.update({
         where: { id: existing.id },
-        data: { quantity: Math.max(existing.quantity, item.quantity) },
+        data: { quantity: Math.min(Math.max(existing.quantity, item.quantity), maxQuantity) },
       })
     } else {
       const count = await db.cartItem.count({ where: { userId: user.id } })
@@ -113,7 +121,11 @@ export async function mergeGuestCart(items: CartCookieItem[]) {
 
       await db.cartItem
         .create({
-          data: { userId: user.id, productId: item.productId, quantity: item.quantity },
+          data: {
+            userId: user.id,
+            productId: item.productId,
+            quantity: Math.min(item.quantity, maxQuantity),
+          },
         })
         .catch(() => null) // ignoruj nieistniejące produkty
     }

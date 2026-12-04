@@ -31,6 +31,12 @@ describe('mergeGuestCart', () => {
         data: { id, name: id, slug: id, price: 100, stock: 20, categoryId: CATEGORY_ID },
       })
     }
+    await db.product.create({
+      data: { id: 'out', name: 'out', slug: 'out', price: 100, stock: 0, categoryId: CATEGORY_ID },
+    })
+    await db.product.create({
+      data: { id: 'low', name: 'low', slug: 'low', price: 100, stock: 3, categoryId: CATEGORY_ID },
+    })
   })
 
   beforeEach(async () => {
@@ -75,6 +81,54 @@ describe('mergeGuestCart', () => {
 
     await expect(accountCart()).resolves.toEqual({ p1: 4, p2: 1, p3: 1, p4: 1, p5: 1 })
   })
+
+  test('K17, K5: leaves an account item unchanged when the product is out of stock', async () => {
+    await givenAccountCart({ out: 2 })
+
+    const result = await mergeGuestCart([{ productId: 'out', quantity: 4 }])
+
+    expect(result).toEqual({ success: true })
+    await expect(accountCart()).resolves.toEqual({ out: 2 })
+  })
+
+  test('K17: skips a new out-of-stock guest item and merges the next one', async () => {
+    const result = await mergeGuestCart([
+      { productId: 'out', quantity: 1 },
+      { productId: 'p1', quantity: 3 },
+    ])
+
+    expect(result).toEqual({ success: true })
+    await expect(accountCart()).resolves.toEqual({ p1: 3 })
+  })
+
+  test.each([
+    { productId: 'p1', account: 2, guest: 15, expected: 10 },
+    { productId: 'low', account: 2, guest: 5, expected: 3 },
+    { productId: 'low', account: 8, guest: 2, expected: 3 },
+  ])(
+    'K16, K5: caps an account item ($productId: account $account, guest $guest -> $expected)',
+    async ({ productId, account, guest, expected }) => {
+      await givenAccountCart({ [productId]: account })
+
+      const result = await mergeGuestCart([{ productId, quantity: guest }])
+
+      expect(result).toEqual({ success: true })
+      await expect(accountCart()).resolves.toEqual({ [productId]: expected })
+    }
+  )
+
+  test.each([
+    { productId: 'p1', guest: 15, expected: 10 },
+    { productId: 'low', guest: 5, expected: 3 },
+  ])(
+    'K16: caps a new item ($productId: guest $guest -> $expected)',
+    async ({ productId, guest, expected }) => {
+      const result = await mergeGuestCart([{ productId, quantity: guest }])
+
+      expect(result).toEqual({ success: true })
+      await expect(accountCart()).resolves.toEqual({ [productId]: expected })
+    }
+  )
 
   test('K6: skips a new guest item above the limit without an error', async () => {
     await givenAccountCart({ p1: 1, p2: 1, p3: 1, p4: 1, p5: 1 })
