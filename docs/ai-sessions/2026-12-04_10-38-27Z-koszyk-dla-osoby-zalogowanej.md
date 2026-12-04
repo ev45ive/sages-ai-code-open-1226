@@ -2,7 +2,7 @@
 
 # 2026-12-04 10:38:27Z
 
-<!-- Claude Code Session 1a430121-fbd7-42ad-9758-a680b7ee529e (2026-12-04 10:38:27Z) -->
+<!-- Claude Code Session 3a39c35f-b8c4-4ffd-84a6-58eb96d07f54 (2026-12-04 10:38:27Z) -->
 
 _**User (2026-12-04 10:38:27Z)**_
 
@@ -1506,7 +1506,7 @@ gdzie możemy dodać zasady które będzie pilnowała tego podziału
 
 ---
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:43:54Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:11Z)**_
 
 Proponuję trzy miejsca, w kolejności od najlepszego:
 
@@ -1524,65 +1524,190 @@ Czy dodać te zmiany? Edytuję pliki konfiguracyjne projektu, więc wolę potwie
 
 ---
 
-_**User (2026-12-04 10:45:16Z)**_
+_**User (2026-12-04 10:49:31Z)**_
 
-ok. dodaj obie zmiany, tak by przy pracy ze skillem było to zachowane
+<browser_instruction># Claude in Chrome browser automation
+
+You have access to browser automation tools (mcp__claude-in-chrome__*) for interacting with web pages in Chrome. Follow these guidelines for effective browser automation.
+
+## Loading deferred tools
+
+If the mcp__claude-in-chrome__* tools are deferred (must be loaded via ToolSearch before use), load every tool you expect to need in ONE ToolSearch call — the select query accepts a comma-separated list — never one call per tool. Start with the core set:
+
+ToolSearch with query "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp"
+
+Add task-specific tools to the same call when the task obviously needs them: read_console_messages / read_network_requests for debugging, form_input for forms, gif_creator for recordings, javascript_tool for page scripting.
+
+## GIF recording
+
+When performing multi-step browser interactions that the user may want to review or share, use mcp__claude-in-chrome__gif_creator to record them.
+
+You must ALWAYS:
+* Capture extra frames before and after taking actions to ensure smooth playback
+* Name the file meaningfully to help the user identify it later (e.g., "login_process.gif")
+
+## Console log debugging
+
+You can use mcp__claude-in-chrome__read_console_messages to read console output. Console output may be verbose. If you are looking for specific log entries, use the 'pattern' parameter with a regex-compatible pattern. This filters results efficiently and avoids overwhelming output. For example, use pattern: "[MyApp]" to filter for application-specific logs rather than reading all console output.
+
+## Alerts and dialogs
+
+IMPORTANT: Do not trigger JavaScript alerts, confirms, prompts, or browser modal dialogs through your actions. These browser dialogs block all further browser events and will prevent the extension from receiving any subsequent commands. Instead, when possible, use console.log for debugging and then use the mcp__claude-in-chrome__read_console_messages tool to read those log messages. If a page has dialog-triggering elements:
+1. Avoid clicking buttons or links that may trigger alerts (e.g., "Delete" buttons with confirmation dialogs)
+2. If you must interact with such elements, warn the user first that this may interrupt the session
+3. Use mcp__claude-in-chrome__javascript_tool to check for and dismiss any existing dialogs before proceeding
+
+If you accidentally trigger a dialog and lose responsiveness, inform the user they need to manually dismiss it in the browser.
+
+## Avoid rabbit holes and loops
+
+When using browser automation tools, stay focused on the specific task. If you encounter any of the following, stop and ask the user for guidance:
+- Unexpected complexity or tangential browser exploration
+- Browser tool calls failing or returning errors after 2-3 attempts
+- No response from the browser extension
+- Page elements not responding to clicks or input
+- Pages not loading or timing out
+- Unable to complete the browser task despite multiple approaches
+
+Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first.
+
+## Tab context and session startup
+
+IMPORTANT: At the start of each browser automation session, call mcp__claude-in-chrome__tabs_context_mcp first to get information about the user's current browser tabs. Use this context to understand what the user might want to work with before creating new tabs.
+
+Never reuse tab IDs from a previous/other session. Follow these guidelines:
+1. Only reuse an existing tab if the user explicitly asks to work with it
+2. Otherwise, create a new tab with mcp__claude-in-chrome__tabs_create_mcp
+3. If a tool returns an error indicating the tab doesn't exist or is invalid, call tabs_context_mcp to get fresh tab IDs
+4. When a tab is closed by the user or a navigation error occurs, call tabs_context_mcp to see what tabs are available</browser_instruction>
+
+załaduj aktualne reguły i podziel pliki zgodnie z regułami
 
 ---
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:45:18Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:36Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ path `./` pattern `.claude/**/*.md`
+
+```text
+.claude\skills\project-analysis\references\templates\handoff.md
+.claude\skills\project-analysis\references\templates\progress.md
+.claude\skills\project-analysis\references\templates\wyniki.md
+.claude\skills\project-analysis\references\analyses\kontekst-mapa.md
+.claude\skills\project-analysis\references\analyses\uruchomienie.md
+.claude\skills\project-analysis\references\analyses\baza-danych.md
+.claude\skills\project-analysis\references\analyses\historia-git.md
+.claude\skills\project-analysis\references\analyses\analiza-statyczna.md
+.claude\skills\project-analysis\references\analyses\przeplywy.md
+.claude\skills\project-analysis\references\analyses\dokumentacja.md
+.claude\skills\project-analysis\references\workflow-steps.md
+.claude\skills\project-analysis\references\analysis-catalog.md
+.claude\skills\project-docs\references\doc-catalog.md
+.claude\skills\project-docs\SKILL.md
+.claude\skills\project-docs\references\templates\readme.md
+.claude\skills\project-docs\references\templates\getting-started.md
+.claude\skills\project-docs\references\templates\env.md
+.claude\skills\project-docs\references\templates\architecture.md
+.claude\skills\project-docs\references\templates\api.md
+.claude\skills\project-docs\references\templates\adr.md
+.claude\skills\project-docs\references\templates\glossary.md
+.claude\skills\project-docs\references\templates\contributing.md
+.claude\skills\project-docs\references\checklists\readme.md
+.claude\skills\project-docs\references\checklists\getting-started.md
+.claude\skills\project-docs\references\checklists\architecture.md
+.claude\skills\project-docs\references\checklists\env.md
+.claude\skills\project-docs\references\checklists\api.md
+.claude\skills\project-docs\references\checklists\adr.md
+.claude\skills\project-docs\references\templates\adr-index.md
+.claude\skills\project-docs\references\checklists\glossary.md
+.claude\skills\project-docs\references\checklists\contributing.md
+.claude\rules\frontend.md
+.claude\instructions\git.md
+.claude\instructions\glossary.md
+.claude\instructions\docs.md
+.claude\rules\backend.md
+.claude\skills\project-analysis\SKILL.md
+.claude\skills\scenario-test-run\references\templates\handoff.md
+.claude\skills\scenario-test-run\references\workflow.md
+.claude\skills\scenario-test-run\references\tools.md
+.claude\instructions\definition-of-done.md
+.claude\instructions\commands.md
+.claude\skills\scenario-test-run\SKILL.md
+.claude\rules\e2e.md
+.claude\rules\database.md
+.claude\skills\evolving-specs\SKILL.md
+.claude\skills\evolving-specs\references\interaction-and-questions.md
+.claude\skills\evolving-specs\references\document-lifecycle.md
+.claude\skills\evolving-specs\catalog\document-types.md
+.claude\skills\evolving-specs\document-types\product-scope\template.md
+.claude\skills\evolving-specs\document-types\product-scope\guide.md
+.claude\skills\evolving-specs\document-types\feature-spec\template.md
+.claude\skills\evolving-specs\document-types\feature-spec\guide.md
+.claude\skills\evolving-specs\document-types\domain-rules\template.md
+.claude\skills\evolving-specs\document-types\domain-rules\guide.md
+.claude\skills\evolving-specs\document-types\cross-cutting\guide.md
+.claude\skills\evolving-specs\document-types\cross-cutting\template.md
+.claude\skills\evolving-specs\document-types\technical-design\template.md
+.claude\skills\evolving-specs\document-types\technical-design\guide.md
+.claude\skills\evolving-specs\document-types\decision\template.md
+.claude\skills\evolving-specs\document-types\decision\guide.md
+.claude\skills\evolving-specs\document-types\open-questions\template.md
+.claude\skills\evolving-specs\document-types\open-questions\guide.md
+.claude\skills\evolving-specs\document-types\verification-plan\template.md
+.claude\skills\evolving-specs\document-types\verification-plan\guide.md
+.claude\skills\evolving-specs\README.md
+.claude\rules\specs.md
+.claude\skills\evolving-specs\references\shared-review-checklist.md
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:38Z)**_
+
+Plik `.claude/rules/specs.md` już istnieje, więc czytam go razem z procedurami typów, których dotyczy podział.
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:38Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/rules/backend.md`
+ `./.claude/rules/specs.md`
 
 ```text
 1	---
 2	paths:
-3	  - "lib/**"
-4	  - "app/api/**"
-5	  - "proxy.ts"
-6	---
+3	  - "docs/specs/**"
+4	---
+5	
+6	# Specyfikacje (`docs/specs/`)
 7	
-8	# Backend
+8	Główne narzędzie do pracy z tym katalogiem: skill [evolving-specs](../skills/evolving-specs/SKILL.md). Jego procedury, szablony i checklisty obowiązują; ta reguła określa tylko podział odpowiedzialności.
 9	
-10	Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
+10	## Cel dokumentów
 11	
-12	- Server Actions: `lib/actions/<domena>.ts` z `'use server'`; wzorzec: [cart.ts](../../lib/actions/cart.ts) (sprawdzenie sesji przez `getSessionUser()`, `revalidatePath` po mutacji).
-13	- Route Handlery: `app/api/<zasób>/route.ts`.
-14	- Dostęp do bazy wyłącznie przez `db` z [lib/db.ts](../../lib/db.ts).
-15	- Walidacja wejścia: zod w `lib/validations/`; stałe w `lib/constants/`.
-16	- Sesja: [session.ts](../../lib/session.ts), [session-token.ts](../../lib/session-token.ts); ochrona tras w [proxy.ts](../../proxy.ts) (`/account`, `/checkout`).
-17	- Reguły oznaczone w komentarzach (`BR-NN` i inne, patrz [glossary.md](../instructions/glossary.md)); zachowuj oznaczenia przy zmianach.
-18	- Nie loguj ani nie zwracaj sekretów i haseł.
-19	- TODO: format błędów API, konwencja kodów statusu.
-20
+12	- **Specyfikacja produktowa** (`<temat>-specyfikacja.md`) opisuje, co system ma robić i dla kogo, w języku zachowania widocznego dla aktorów. Typ: `feature-spec` w skillu.
+13	- **Dokument techniczny** (`<temat>-technical-design.md`) opisuje, jak to jest zrealizowane w tym kodzie. Typ: `technical-design` w skillu.
+14	- **Pytania i założenia** trafiają do osobnego pliku (`<temat>-otwarte-pytania.md`, typ `open-questions`). Specyfikacja zawiera odnośnik do tego pliku.
+15	
+16	## Test przynależności fragmentu
+17	
+18	Jeśli zmiana realizacji, która nie zmienia zachowania widocznego dla aktorów, wymagałaby edycji tego fragmentu, fragment należy do dokumentu technicznego. Pozostałe fragmenty należą do specyfikacji produktowej.
+19	
+20	## Oznaczenia
+21	
+22	Fakt ze źródłem (plik, handoff, komenda) odróżnij od `Założenie:` i od otwartego pytania. Niezatwierdzonej reguły nie przedstawiaj jako wymagania.
+23	
+24	## Odpowiedzialność
+25	
+26	- Specyfikację produktową prowadzi osoba decydująca o zachowaniu (produkt/biznes).
+27	- Dokument techniczny prowadzi zespół deweloperski.
+28	
+29	TODO: konwencja nazw i statusów dla dokumentów technicznych.
+30
 ```
 </details></tool-use>
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:45:18Z)**_
-
-<tool-use data-tool-type="read" data-tool-name="Read"><details>
-<summary>Tool use: **Read**</summary>
- `./.claude/skills/evolving-specs/references/shared-review-checklist.md`
-
-```text
-1	# Wspólna checklista
-2	
-3	- [ ] Zakres i odbiorca są zrozumiali; nie powstały dokumenty ani puste sekcje wyłącznie dla szablonu.
-4	- [ ] Fakty mają adekwatne źródła; stan obecny, cel, decyzje, propozycje i pytania są rozróżnione.
-5	- [ ] Wymagania są jednoznaczne, istotne i weryfikowalne; przykłady nie udają zatwierdzonych reguł.
-6	- [ ] Przejrzano istotne sytuacje alternatywne, błędy i zależności w zakresie zadania.
-7	- [ ] Nie pozostawiono znanych sprzeczności bez oznaczenia; linki w dodanych lub zmienionych materiałach prowadzą do właściwych miejsc.
-8	- [ ] Nie wprowadzono sekretów ani niepotrzebnych danych; zachowano konwencje i ograniczenia dostępu.
-9	- [ ] Zakres wykonanej weryfikacji i pozostałe pytania zostały uczciwie podane.
-10	
-11	Punkty nieadekwatne pomiń; nie zamieniaj ich w puste sekcje dokumentu.
-12
-```
-</details></tool-use>
-
-_**Agent (claude-haiku-5-5 2026-12-04 10:45:18Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:39Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
@@ -1600,221 +1725,519 @@ _**Agent (claude-haiku-5-5 2026-12-04 10:45:18Z)**_
 ```
 </details></tool-use>
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:45:25Z)**_
-
-<tool-use data-tool-type="write" data-tool-name="Write"><details>
-<summary>Tool use: **Write**</summary>
-
-```markdown
----
-paths:
-  - "docs/specs/**"
----
-
-# Specyfikacje (`docs/specs/`)
-
-Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
-
-- Podział: specyfikacja produktowa (`<temat>-specyfikacja.md`) opisuje cel, aktorów, scenariusze, reguły i kryteria akceptacji. Szczegóły realizacji (ścieżki plików, numery linii, nazwy stałych, mechanizmy storage) idą do dokumentu technicznego (`<temat>-technical-design.md`).
-- Pytania i założenia: osobny plik `<temat>-otwarte-pytania.md`; w specyfikacji odnośnik do niego.
-- Oznaczaj: fakt ze źródłem (plik, handoff, komenda) vs `Założenie:` vs otwarte pytanie. Nie przedstawiaj niezatwierdzonej reguły jako wymagania.
-- Nie wpisuj do specyfikacji produktowej ścieżek ani numerów linii z kodu. Odnośniki do kodu zostają w dokumencie technicznym.
-- Szablony i procedury: [feature-spec](../skills/evolving-specs/document-types/feature-spec/template.md), [open-questions](../skills/evolving-specs/document-types/open-questions/template.md).
-- TODO: konwencja nazw dla dokumentów technicznych, status dokumentu (szkic/uzgodniona).
-
-```
-
-```text
-File created successfully at: c:\Projects\sages-ai-code-open-1226\.claude\rules\specs.md (file state is current in your context — no need to Read it back)
-```
-</details></tool-use>
-
-_**Agent (claude-haiku-5-5 2026-12-04 10:45:25Z)**_
-
-<tool-use data-tool-type="write" data-tool-name="Edit"><details>
-<summary>Tool use: **Edit**</summary>
-
-```text
-The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\references\shared-review-checklist.md has been updated successfully. (file state is current in your context — no need to Read it back)
-```
-</details></tool-use>
-
-_**Agent (claude-haiku-5-5 2026-12-04 10:45:30Z)**_
-
-Zrobione dwie zmiany. Nie dodałem trzeciej, opcjonalnej (`docs.md`), bo wcześniej zaznaczyłem ją jako dodatkową.
-
-1. **Nowy plik [.claude/rules/specs.md](.claude/rules/specs.md)** z `paths: docs/specs/**`. Ładuje się automatycznie przy odczycie lub edycji plików w `docs/specs/`. Zawiera zasadę podziału na dokument produktowy i techniczny, zakaz ścieżek i numerów linii w specyfikacji produktowej, oddzielny plik pytań i rozróżnianie faktów od założeń.
-
-2. **Punkt w [shared-review-checklist.md](.claude/skills/evolving-specs/references/shared-review-checklist.md)** skilla `evolving-specs`: „Specyfikacja produktowa nie zawiera ścieżek plików…”. Skill czyta tę checklistę przy każdym przeglądzie, więc kontrola działa także wtedy, gdy plik reguły nie został załadowany.
-
-Ograniczenie: reguła z `paths:` ładuje się dopiero przy pracy z plikami w `docs/specs/`. Jeśli skill tylko przeanalizuje dokument bez dotykania tego katalogu, pilnuje go wyłącznie checklista.
-
-Nie uruchamiałem żadnych testów. Sprawdziłem tylko, że linki względne wskazują na istniejące pliki. Obecne pliki w `docs/specs/` jeszcze nie są rozdzielone. Chcesz, żebym teraz wydzielił dokument techniczny `koszyk-technical-design.md` i oczyścił specyfikację produktową?
-
----
-
-_**User (2026-12-04 10:46:12Z)**_
-
-czy jest zasada która rozgranicza cele tych dokumentów aby podział ttesci, odpowiedzialności jasno z niej wynikał bez wypisywania wyjątków jw.
-
----
-
-_**Agent (claude-haiku-5-5 2026-12-04 10:46:18Z)**_
-
-Nie, obecna zasada nie spełnia tego celu. Wypisuje przykłady (ścieżki, numery linii, nazwy stałych, mechanizmy storage), a to prowadzi do listy wyjątków, którą trzeba stale uzupełniać.
-
-Brakuje jednego kryterium, z którego wynika każdy przypadek. Proponuję oprzeć zasadę na pytaniu o zmianę:
-
-> **Specyfikacja produktowa** opisuje, **co** system ma robić i **dla kogo**, w języku zachowania widocznego dla aktorów. **Dokument techniczny** opisuje, **jak** to jest zrealizowane w tym kodzie.
->
-> Test: jeśli zmiana realizacji, która nie zmienia zachowania widocznego dla aktorów, wymagałaby edycji dokumentu, to ten fragment należy do dokumentu technicznego.
-
-Przy tym kryterium nie potrzeba listy wyjątków. Pozostałe reguły wynikają z niego:
-
-- **Właściciel:** specyfikacja produktowa należy do osoby decydującej o zachowaniu (produkt/biznes), dokument techniczny do zespołu dev.
-- **Język:** w specyfikacji produktowej opisujemy zachowanie i wyniki, w technicznym mechanizmy i miejsca w kodzie.
-- **Pytania:** pytania o zachowanie idą do pliku pytań i trafiają do specyfikacji produktowej po odpowiedzi; pytania o realizację zostają w dokumencie technicznym.
-
-Obecny [.claude/rules/specs.md](.claude/rules/specs.md) warto zmienić: zastąpić listę przykładów tym kryterium i zostawić przykłady tylko jako ilustrację. Czy zaktualizować plik i zaktualizować punkt w checklistce w ten sam sposób?
-
----
-
-_**User (2026-12-04 10:47:07Z)**_
-
-uspójnij rules ze skillem, możemy wskazywać skill jako główne narzędzie do pracy ze specs w rules
-
----
-
-_**Agent (claude-haiku-5-5 2026-12-04 10:47:09Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:39Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/rules/specs.md`
+ `./.claude/skills/evolving-specs/document-types/technical-design/guide.md`
 
 ```text
-1	---
-2	paths:
-3	  - "docs/specs/**"
-4	---
-5	
-6	# Specyfikacje (`docs/specs/`)
-7	
-8	Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
-9	
-10	- Podział: specyfikacja produktowa (`<temat>-specyfikacja.md`) opisuje cel, aktorów, scenariusze, reguły i kryteria akceptacji. Szczegóły realizacji (ścieżki plików, numery linii, nazwy stałych, mechanizmy storage) idą do dokumentu technicznego (`<temat>-technical-design.md`).
-11	- Pytania i założenia: osobny plik `<temat>-otwarte-pytania.md`; w specyfikacji odnośnik do niego.
-12	- Oznaczaj: fakt ze źródłem (plik, handoff, komenda) vs `Założenie:` vs otwarte pytanie. Nie przedstawiaj niezatwierdzonej reguły jako wymagania.
-13	- Nie wpisuj do specyfikacji produktowej ścieżek ani numerów linii z kodu. Odnośniki do kodu zostają w dokumencie technicznym.
-14	- Szablony i procedury: [feature-spec](../skills/evolving-specs/document-types/feature-spec/template.md), [open-questions](../skills/evolving-specs/document-types/open-questions/template.md).
-15	- TODO: konwencja nazw dla dokumentów technicznych, status dokumentu (szkic/uzgodniona).
-16
+1	# Projekt techniczny — procedura i checklista
+2	
+3	Oprzyj projekt na ustalonych wymaganiach i jawnym kontekście istniejącego systemu. Porównaj istotne warianty; opisz konsekwencje, granice modułów, kontrakty i migrację tylko, gdy dotyczą. Oznacz decyzje oczekujące na zatwierdzenie.
+4	
+5	- [ ] Projekt odróżnia wymagane zachowanie od wyborów implementacyjnych.
+6	- [ ] Uwzględniono istotne błędy, współbieżność, ponowienia i spójność danych, jeśli dotyczą.
+7	- [ ] Podano zależności, ryzyka, migrację i weryfikację stosownie do zmiany.
+8
 ```
 </details></tool-use>
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:47:10Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:39Z)**_
 
 <tool-use data-tool-type="read" data-tool-name="Read"><details>
 <summary>Tool use: **Read**</summary>
- `./.claude/skills/evolving-specs/SKILL.md`
+ `./.claude/skills/evolving-specs/references/shared-review-checklist.md`
 
 ```text
-1	---
-2	name: evolving-specs
-3	description: Prowadź interaktywne tworzenie, rozwój i weryfikację specyfikacji produktu oraz powiązanych decyzji podczas pracy nad projektem. Użyj przy doprecyzowaniu zachowania, reguł i kryteriów akceptacji lub porządkowaniu tych dokumentów; nie zastępuj zwykłej dokumentacji technicznej projektu.
-4	---
-5	
-6	# Evolving specs
-7	
-8	Pomagaj stopniowo budować dokumentację potrzebną do bieżącego zadania. Nie twórz kompletnej struktury na zapas ani nie uruchamiaj przeglądu całego projektu przy każdej zmianie. Respektuj zakres, instrukcje projektu, granice dostępu i polecenie pracy bez edycji.
-9	
-10	## Zasady
+1	# Wspólna checklista
+2	
+3	- [ ] Zakres i odbiorca są zrozumiali; nie powstały dokumenty ani puste sekcje wyłącznie dla szablonu.
+4	- [ ] Fakty mają adekwatne źródła; stan obecny, cel, decyzje, propozycje i pytania są rozróżnione.
+5	- [ ] Wymagania są jednoznaczne, istotne i weryfikowalne; przykłady nie udają zatwierdzonych reguł.
+6	- [ ] Przejrzano istotne sytuacje alternatywne, błędy i zależności w zakresie zadania.
+7	- [ ] Nie pozostawiono znanych sprzeczności bez oznaczenia; linki w dodanych lub zmienionych materiałach prowadzą do właściwych miejsc.
+8	- [ ] Każdy fragment należy do właściwego dokumentu zgodnie z testem przynależności: zmiana realizacji bez zmiany zachowania dla aktorów nie wymaga edycji specyfikacji produktowej (zob. [.claude/rules/specs.md](../../../rules/specs.md)).
+9	- [ ] Nie wprowadzono sekretów ani niepotrzebnych danych; zachowano konwencje i ograniczenia dostępu.
+10	- [ ] Zakres wykonanej weryfikacji i pozostałe pytania zostały uczciwie podane.
 11	
-12	- Oddzielaj cel biznesowy, potwierdzony stan obecny, wymaganie lub decyzję, propozycję, założenie i otwarte pytanie. Podawaj istotne źródła; implementacja nie jest automatycznie zatwierdzonym wymaganiem.
-13	- Wykorzystuj istniejące dokumenty i konwencje projektu. Nie czytaj obszarów wyłączonych instrukcjami ani nie nadpisuj niepowiązanych treści. Nie zapisuj sekretów.
-14	- Katalog [typów dokumentów](catalog/document-types.md) jest otwarty i pomocniczy, nie jest listą obowiązkowych ani jedynych dozwolonych dokumentów. Sekcje szablonów dobieraj do zadania; nie twórz pustych nagłówków dla kompletności.
-15	- W ramach autoryzowanego zadania wykonuj odpowiednie edycje; przy zleceniu analizy raportuj bez zmian. Proponuj usunięcie, scalenie lub archiwizację istotnych treści, opisując skutki i linki; nie usuwaj ich samodzielnie bez wyraźnego zlecenia. Punktowe usunięcie powtórzenia w zakresie zleconej edycji jest dopuszczalne.
-16	- Nie traktuj projektu technicznego ani szkicu jako uzgodnionego wymagania. Nie rozstrzygaj za użytkownika kwestii biznesowej, dla której brak podstaw; dopuszczalne propozycje oznaczaj jako propozycje.
-17	- Stosuj inne właściwe instrukcje projektu. Jeżeli inny skill obejmuje dany dokument, nie nadpisuj jego zakresu ani nie uruchamiaj sprzecznych procedur: wykorzystaj właściwe zasady w zakresie zadania i pierwszeństwo instrukcji użytkownika.
-18	
-19	## Przebieg
-20	
-21	1. Rozpoznaj cel, zakres, odbiorcę, tryb (odkrywanie, specyfikacja, aktualizacja, weryfikacja lub porządkowanie) i uprawnione źródła. Nie pytaj o informacje dostępne w kontekście.
-22	2. Przeczytaj [katalog](catalog/document-types.md), wybierz istniejące lub potrzebne rodzaje dokumentów i wczytaj tylko ich podlinkowane zasoby. Jeśli brak odpowiedniego typu, zastosuj rozsądną strukturę lub zaproponuj rozszerzenie katalogu; nie blokuj zadania.
-23	3. Sprawdź materiały istotne dla zmiany w dozwolonym zakresie. Wybierz istniejącą sekcję, nową sekcję, nowy dokument albo brak zmian dokumentacyjnych. Rozróżnij istniejący stan od zamierzonego.
-24	4. W kwestiach istotnych i nierozstrzygniętych zastosuj [procedurę pytań](references/interaction-and-questions.md). Kontynuuj niezależną pracę; nie przedstawiaj odłożonego pytania ani zaproponowanej wartości jako decyzji.
-25	5. Zrealizuj uzgodniony zakres, stosując odpowiednie materiały typu. Szablon dostosuj do sytuacji. Aktualizuj inne dokumenty tylko, gdy jest to potrzebne dla spójności i mieści się w zadaniu.
-26	6. Zastosuj [wspólną checklistę](references/shared-review-checklist.md) i właściwą checklistę typu. Przy zmianach strukturalnych użyj [cyklu życia](references/document-lifecycle.md).
-27	7. Podsumuj zmiany albo ustalenia, źródła, otwarte kwestie oraz faktycznie wykonane i niewykonane weryfikacje. Nie nazywaj przeglądu kodu testem działania.
-28	
-29	Instrukcja użytkownika i rozszerzania: [README.md](README.md).
-30
+12	Punkty nieadekwatne pomiń; nie zamieniaj ich w puste sekcje dokumentu.
+13
 ```
 </details></tool-use>
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:47:15Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:45Z)**_
+
+Reguła `specs.md` już obowiązuje i określa podział: specyfikacja produktowa opisuje zachowanie widoczne dla aktorów, a realizację w kodzie przenosimy do dokumentu technicznego. Zanim przepiszę pliki, odczytam aktualną specyfikację.
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:45Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-specyfikacja.md`
+
+```text
+1	# Koszyk: gość i zalogowany użytkownik
+2	
+3	Status: szkic (opis stanu obecnego, bez uzgodnionych zmian)  
+4	Źródła i data: kod z 2026-12-04; handoffy testowe z 2026-12-03 ([niezalogowany-koszyk](../testy/handoffs/2026-12-03-niezalogowany-koszyk.md), [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md)).
+5	
+6	Legenda: **Fakt** = potwierdzone w kodzie lub handoffie (źródło w nawiasie). **Założenie** = niepotwierdzone. Nieuzgodnione kwestie: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+7	
+8	## Cel i zakres
+9	
+10	Klient może dodać produkty do koszyka jako gość albo zalogowany, zmieniać ilości i zobaczyć sumę. Po zalogowaniu koszyk gościa jest łączony z koszykiem konta.
+11	
+12	- Aktorzy: gość, zalogowany użytkownik.
+13	- Poza zakresem tego dokumentu: checkout, płatność, zamówienia, licznik koszyka w nawigacji (brak w kodzie, zob. handoff).
+14	
+15	## Stan obecny: gdzie przechowywany jest koszyk
+16	
+17	| Stan | Przechowywanie | Źródło |
+18	|---|---|---|
+19	| Gość | `localStorage`, klucz `shopeasy-guest-cart` | [store/cart.ts](../../store/cart.ts) |
+20	| Zalogowany | tabela `CartItem`, unikat `userId + productId` | [prisma/schema.prisma](../../prisma/schema.prisma) |
+21	
+22	Wybór źródła: `isLoggedIn` z `/api/auth/session` ([hooks/useCart.ts](../../hooks/useCart.ts), linia 103).
+23	
+24	## Scenariusze i reguły
+25	
+26	### Gość
+27	
+28	1. Dodanie produktu zapisuje pozycję w `localStorage` (Fakt: [hooks/useCart.ts](../../hooks/useCart.ts), linie 132–139).
+29	2. Dodanie produktu już obecnego zwiększa ilość (Fakt: [store/cart.ts](../../store/cart.ts), `addItem`).
+30	3. Limit 5 różnych produktów jest sprawdzany **w kliencie** i daje komunikat po polsku (Fakt: [hooks/useCart.ts](../../hooks/useCart.ts), linie 123–130; handoff: AK1 spełnione).
+31	4. Zmiana ilości i usunięcie działają lokalnie (Fakt: [store/cart.ts](../../store/cart.ts)). Brak limitu ilości w store.
+32	
+33	### Zalogowany użytkownik
+34	
+35	1. Dodanie produktu zapisuje pozycję w bazie (Fakt: [lib/actions/cart.ts](../../lib/actions/cart.ts), `addToDbCart`).
+36	2. Produkt z `stock === 0` nie może być dodany, komunikat „Produkt jest chwilowo niedostępny.” (Fakt: tamże, KAT-05).
+37	3. Limit 5 różnych produktów po stronie serwera, komunikat z sugestią „Premium” (Fakt: tamże, `CART_LIMIT = 5`, BR-01).
+38	4. Zmiana ilości zapisuje się w bazie (Fakt: `updateDbCartQuantity`; handoff: AK3 spełnione).
+39	5. Wylogowanie nie przenosi koszyka konta do gościa (Fakt: handoff: AK4 spełnione).
+40	6. Odczyt koszyka: `GET /api/cart` zwraca pozycje konta (Fakt: [app/api/cart/route.ts](../../app/api/cart/route.ts)).
+41	
+42	### Łączenie koszyka gościa z kontem (KOS-02)
+43	
+44	1. Po zalogowaniu, jeśli w `localStorage` są pozycje, wywoływany jest `mergeGuestCart` i po sukcesie koszyk gościa jest czyszczony (Fakt: [hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+45	2. Produkt już obecny na koncie: ilość = `max(konto, gość)` (Fakt: [lib/actions/cart.ts](../../lib/actions/cart.ts), linia 108).
+46	3. Nowy produkt przy osiągniętym limicie: pętla przerywana (`break`), bez komunikatu (Fakt: tamże, linia 112; handoff B3).
+47	4. Błędy tworzenia pozycji są połykane (`.catch(() => null)`) (Fakt: tamże, linia 118).
+48	
+49	### Ilość na pozycję
+50	
+51	| Miejsce | Ograniczenie | Źródło |
+52	|---|---|---|
+53	| Karta produktu | wybór 1…min(10, stock) | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 |
+54	| Pozycja w koszyku, „+” | wyłączone przy ilości ≥ 10 | [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 |
+55	| Serwer (`addToDbCart`, `updateDbCartQuantity`) | brak limitu 10, brak sprawdzenia `stock` | [lib/actions/cart.ts](../../lib/actions/cart.ts) |
+56	| Gość (store) | brak limitu | [store/cart.ts](../../store/cart.ts) |
+57	
+58	## Kryteria akceptacji (stan obecny)
+59	
+60	| # | Kryterium | Stan | Źródło |
+61	|---|---|---|---|
+62	| K1 | Gość może mieć max 5 różnych produktów; szósty jest odrzucony z komunikatem | spełnione (test ręczny) | handoff łączenie, AK1 |
+63	| K2 | Po zalogowaniu koszyk gościa trafia do konta z tymi samymi ilościami | **niespełnione** (B1: zniknęły 2 pozycje; przyczyna niepotwierdzona) | handoff łączenie, AK2 |
+64	| K3 | Zmiana ilości po zalogowaniu zapisuje się | spełnione | handoff łączenie, AK3 |
+65	| K4 | Wylogowanie nie przenosi koszyka konta do gościa | spełnione | handoff łączenie, AK4 |
+66	| K5 | Przy łączeniu ilość = `max(konto, gość)` | **niespełnione** (B2: wynik zależy od kolejności, `break`) | handoff łączenie, AK5 |
+67	| K6 | Przy łączeniu użytkownik wie o pominiętych pozycjach | **niespełnione** (B3) | handoff łączenie, AK6 |
+68	| K7 | Gość dodaje produkt i widzi zawartość `/cart` | spełnione; licznik w nawigacji niewidoczny | handoff niezalogowany, krok 2 |
+69	
+70	Uwaga: wyniki pochodzą z ręcznych testów opisanych w handoffach. Nie uruchamiałem testów automatycznych ani nie sprawdzałem ich w tej sesji.
+71	
+72	## Zależności i kwestie otwarte
+73	
+74	- Pytania i założenia: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+75	- Powiązane pliki: [lib/actions/cart.ts](../../lib/actions/cart.ts), [hooks/useCart.ts](../../hooks/useCart.ts), [store/cart.ts](../../store/cart.ts), [app/api/cart/route.ts](../../app/api/cart/route.ts).
+76	- Założenie: „Premium” w komunikacie to planowana funkcja. W repo nie ma jej implementacji.
+77	- Założenie: B1 wynika z nieaktualnych `productId` po ponownym seedzie. Nieprzetestowane.
+78
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:52Z)**_
+
+Plan podziału: w specyfikacji zostają zachowania i kryteria, a nazwy plików, linie kodu, mechanizmy (`break`, `max`, `localStorage`) i hipotezy o przyczynach trafiają do dokumentu technicznego. Najpierw odczytam pytania, bo będę je aktualizować.
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:52Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./docs/specs/koszyk-otwarte-pytania.md`
+
+```text
+1	# Otwarte pytania: koszyk
+2	
+3	Powiązany dokument: [koszyk-specyfikacja.md](koszyk-specyfikacja.md).
+4	
+5	## Q1: Czy limit 5 różnych produktów i 10 szt. na pozycję to reguły biznesowe?
+6	
+7	- Status: otwarte
+8	- Kontekst i źródło: limit 5 (BR-01) w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts); limit 10 w [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx) i [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx). Glosariusza `BR-01` nie sprawdzono w tej sesji.
+9	- Opcje i konsekwencje: (a) reguła biznesowa, wtedy trzeba ujednolicić wartości w jednym miejscu i dodać walidację na serwerze; (b) wartość techniczna, wtedy można ją zmienić bez wpływu na biznes.
+10	- Wpływ na pracę: bez odpowiedzi nie da się uzgodnić kryteriów K1 i K5 oraz zasady limitu ilości.
+11	- Właściciel: nieznany.
+12	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Ilość na pozycję”.
+13	- Odpowiedź i data: —
+14	
+15	## Q2: Przy łączeniu koszyków: `max` czy suma ilości?
+16	
+17	- Status: otwarte
+18	- Kontekst i źródło: kod stosuje `max(konto, gość)` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linia 108). Handoff pyta, czy ma być suma (docs/testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md).
+19	- Opcje i konsekwencje: `max` (obecne) nie powiela ilości; suma zwiększa łączną liczbę sztuk i może przekroczyć stan magazynowy.
+20	- Wpływ na pracę: blokuje kryteria K5.
+21	- Właściciel: nieznany.
+22	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Łączenie”.
+23	- Odpowiedź i data: —
+24	
+25	## Q3: Co ma się dziać z pozycjami ponad limit przy łączeniu?
+26	
+27	- Status: otwarte
+28	- Kontekst i źródło: obecnie pozycja jest pomijana i usuwana z koszyka gościa bez komunikatu ([hooks/useCart.ts](../../hooks/useCart.ts), linie 90 i 81–100; handoff B3). Pytanie z handoffu: czy ma zostać w koszyku gościa, czy użytkownik ma dostać komunikat.
+29	- Opcje i konsekwencje: (a) zostawić w koszyku gościa i pokazać informację; (b) pokazać listę pominiętych po zalogowaniu bez zmiany koszyka gościa; (c) obecne zachowanie (cicho usunąć).
+30	- Wpływ na pracę: blokuje K6.
+31	- Właściciel: nieznany.
+32	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Łączenie”.
+33	- Odpowiedź i data: —
+34	
+35	## Q4: Czy limit ilości (10 szt.) i kontrola stanu mają obowiązywać także na serwerze?
+36	
+37	- Status: otwarte
+38	- Kontekst i źródło: UI pokazuje limit 10 i ograniczenie do `stock` tylko przy pierwszym wyborze ilości. Serwer (`addToDbCart`, `updateDbCartQuantity`) i store gościa nie sprawdzają ani limitu, ani stanu przy zmianie ilości ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+39	- Opcje i konsekwencje: dodać walidację po stronie serwera (większe bezpieczeństwo, osobna zmiana) lub pozostawić jako wyłącznie UI (ryzyko obejścia).
+40	- Wpływ na pracę: decyduje o zakresie zmiany w koszyku.
+41	- Właściciel: nieznany.
+42	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Ilość na pozycję”.
+43	- Odpowiedź i data: —
+44	
+45	## Q5: Czy limit dla gościa ma być sprawdzany także na serwerze?
+46	
+47	- Status: otwarte
+48	- Kontekst i źródło: limit 5 dla gościa działa tylko w przeglądarce ([hooks/useCart.ts](../../hooks/useCart.ts), linie 123–130). Gość nie ma konta, więc serwer nie ma tu danych.
+49	- Opcje i konsekwencje: zaakceptować limit tylko po stronie klienta (obecne) albo nie traktować go jako twardej reguły.
+50	- Wpływ na pracę: wpływa na zakres walidacji i na treść komunikatu.
+51	- Właściciel: nieznany.
+52	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md).
+53	- Odpowiedź i data: —
+54	
+55	## Q6: Czy komunikat o limicie ma wspominać „Premium” i „konto standardowe”?
+56	
+57	- Status: otwarte
+58	- Kontekst i źródło: komunikat w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) mówi o koncie standardowym i o przejściu na Premium. W repo nie ma implementacji Premium. Handoff zwraca uwagę, że gość też widzi ten tekst.
+59	- Opcje i konsekwencje: zostawić obecny tekst (plan na przyszłość) albo uprościć komunikat do treści bez planu Premium.
+60	- Wpływ na pracę: wpływa na treść UI.
+61	- Właściciel: nieznany.
+62	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md).
+63	- Odpowiedź i data: —
+64	
+65	## Q7: Czy licznik koszyka ma być w nawigacji?
+66	
+67	- Status: otwarte
+68	- Kontekst i źródło: handoff (niezalogowany-koszyk) zauważa brak licznika przy linku „Koszyk”. Kod nie wyświetla liczby w nagłówku, choć hook `useCart` zwraca `count`.
+69	- Opcje i konsekwencje: dodać licznik (zmiana UI) albo pozostawić bez licznika.
+70	- Wpływ na pracę: wpływa na K7.
+71	- Właściciel: nieznany.
+72	- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md).
+73	- Odpowiedź i data: —
+74	
+75	## Założenia do weryfikacji
+76	
+77	- Założenie: B1 (zniknięcie pozycji gościa przy pierwszym łączeniu) wynika z nieaktualnych `productId` po ponownym seedzie. Nie potwierdzono; do sprawdzenia na czystej bazie.
+78	- Założenie: „Premium” to planowana funkcja, a nie pozostałość. Do potwierdzenia przez właściciela produktu.
+79
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:49:54Z)**_
+
+Najpierw tworzę dokument techniczny, w którym trafiają wszystkie szczegóły realizacji.
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:50:05Z)**_
 
 <tool-use data-tool-type="write" data-tool-name="Write"><details>
 <summary>Tool use: **Write**</summary>
 
 ```markdown
----
-paths:
-  - "docs/specs/**"
----
+# Koszyk: realizacja techniczna
 
-# Specyfikacje (`docs/specs/`)
+Status: szkic (opis obecnej realizacji; propozycje nie są zatwierdzone)  
+Źródła i data: kod z 2026-12-04; handoffy testowe z 2026-12-03 ([niezalogowany-koszyk](../testy/handoffs/2026-12-03-niezalogowany-koszyk.md), [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md)).
 
-Główne narzędzie do pracy z tym katalogiem: skill [evolving-specs](../skills/evolving-specs/SKILL.md). Jego procedury, szablony i checklisty obowiązują; ta reguła określa tylko podział odpowiedzialności.
+Zachowanie widoczne dla użytkownika: [koszyk-specyfikacja.md](koszyk-specyfikacja.md). Pytania: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
 
-## Cel dokumentów
+Legenda: **Fakt** = potwierdzone w kodzie lub handoffie (źródło w nawiasie). **Założenie** = niepotwierdzone. **Propozycja** = zmiana do rozważenia, nie decyzja.
 
-- **Specyfikacja produktowa** (`<temat>-specyfikacja.md`) opisuje, co system ma robić i dla kogo, w języku zachowania widocznego dla aktorów. Typ: `feature-spec` w skillu.
-- **Dokument techniczny** (`<temat>-technical-design.md`) opisuje, jak to jest zrealizowane w tym kodzie. Typ: `technical-design` w skillu.
-- **Pytania i założenia** trafiają do osobnego pliku (`<temat>-otwarte-pytania.md`, typ `open-questions`). Specyfikacja zawiera odnośnik do tego pliku.
+## Miejsca przechowywania
 
-## Test przynależności fragmentu
+| Stan | Mechanizm | Źródło |
+|---|---|---|
+| Gość | `localStorage`, klucz `shopeasy-guest-cart`, store zustand z `skipHydration` | [store/cart.ts](../../store/cart.ts) |
+| Zalogowany | tabela `CartItem`, unikat `userId + productId`, kaskada przy usunięciu użytkownika | [prisma/schema.prisma](../../prisma/schema.prisma) |
 
-Jeśli zmiana realizacji, która nie zmienia zachowania widocznego dla aktorów, wymagałaby edycji tego fragmentu, fragment należy do dokumentu technicznego. Pozostałe fragmenty należą do specyfikacji produktowej.
+Wybór źródła: `useCart` odczytuje `isLoggedIn` z `/api/auth/session` i zwraca `dbItems` albo `guestItems` ([hooks/useCart.ts](../../hooks/useCart.ts), linia 103).
 
-## Oznaczenia
+Odczyt koszyka konta: `GET /api/cart` → `getDbCart` ([app/api/cart/route.ts](../../app/api/cart/route.ts), [lib/actions/cart.ts](../../lib/actions/cart.ts)).
 
-Fakt ze źródłem (plik, handoff, komenda) odróżnij od `Założenie:` i od otwartego pytania. Niezatwierdzonej reguły nie przedstawiaj jako wymagania.
+## Mutacje
 
-## Odpowiedzialność
+### Gość (klient)
 
-- Specyfikację produktową prowadzi osoba decydująca o zachowaniu (produkt/biznes).
-- Dokument techniczny prowadzi zespół deweloperski.
+- `addItem` w store: przy istniejącym `productId` zwiększa ilość, inaczej dopisuje pozycję ([store/cart.ts](../../store/cart.ts), `addItem`).
+- Limit 5 różnych produktów sprawdzany w `useCart.addItem` przed wywołaniem store, z hardkodowanym komunikatem ([hooks/useCart.ts](../../hooks/useCart.ts), linie 123–130).
+- `updateQuantity` i `removeItem` działają bez walidacji ilości ([store/cart.ts](../../store/cart.ts)).
 
-TODO: konwencja nazw i statusów dla dokumentów technicznych.
+### Zalogowany (serwer)
+
+- `addToDbCart`: sprawdza sesję, istnienie produktu, `stock === 0` (KAT-05), istniejącą pozycję (zwiększa ilość) i limit `CART_LIMIT = 5` (BR-01) dla nowej pozycji ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 24–61).
+- `updateDbCartQuantity`: `quantity <= 0` kończy się usunięciem; brak limitu ilości i brak sprawdzenia `stock` ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 72–84).
+- `removeFromDbCart`, `clearDbCart`: usuwanie po `userId` ([lib/actions/cart.ts](../../lib/actions/cart.ts)).
+
+### Łączenie (KOS-02)
+
+- `useCart` po zalogowaniu wywołuje `mergeGuestCart` z pozycjami z `localStorage`; po `success` czyści store gościa ([hooks/useCart.ts](../../hooks/useCart.ts), linie 81–100).
+- `mergeGuestCart`, dla każdej pozycji gościa ([lib/actions/cart.ts](../../lib/actions/cart.ts), linie 95–124):
+  - istniejąca pozycja konta: `quantity = Math.max(konto, gość)` (linia 108);
+  - nowa pozycja: liczy pozycje konta i przy `count >= CART_LIMIT` wykonuje `break` bez komunikatu (linie 111–112);
+  - tworzenie pozycji z `.catch(() => null)`, błędy są połykane (linia 118).
+
+## Limity: gdzie są zdublowane
+
+| Limit | Miejsca | Uwagi |
+|---|---|---|
+| 5 różnych produktów | `CART_LIMIT` w [lib/actions/cart.ts](../../lib/actions/cart.ts); literał `5` i tekst komunikatu w [hooks/useCart.ts](../../hooks/useCart.ts) | Dwa źródła prawdy, zmiana wymaga edycji w obu miejscach |
+| Komunikat o limicie | tekst w [lib/actions/cart.ts](../../lib/actions/cart.ts) i [hooks/useCart.ts](../../hooks/useCart.ts) | Treść zduplikowana |
+| 10 szt. na pozycję | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx), linia 55 (`Math.min(10, stock)`); [components/cart/CartItem.tsx](../../components/cart/CartItem.tsx), linia 52 | Tylko UI, serwer nie waliduje |
+| Stan magazynowy | [components/products/AddToCartButton.tsx](../../components/products/AddToCartButton.tsx) (wybór ilości); [lib/actions/cart.ts](../../lib/actions/cart.ts) (tylko `stock === 0` przy dodaniu) | Brak sprawdzenia `stock` przy zmianie ilości ani przy zwiększaniu istniejącej pozycji |
+
+## Znane wady (z handoffów testowych)
+
+Źródło: [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md), sekcja „Błędy”.
+
+| ID | Opis | Stan |
+|---|---|---|
+| B1 | Przy pierwszym łączeniu zniknęły 2 pozycje gościa (mimo wolnego limitu) | nieprzetestowane ponownie |
+| B2 | Ilość przy łączeniu zależy od kolejności, bo `break` przerywa pętlę | potwierdzone ręcznie (Świeca: 2 zamiast max) |
+| B3 | Pozycja ponad limit znika bez komunikatu | potwierdzone ręcznie |
+
+- Założenie: przyczyną B1 są nieaktualne `productId` po ponownym seedzie, a `.catch(() => null)` ukrywa błąd zapisu. Do sprawdzenia na czystej bazie z logami błędów.
+- Fakt: gość nie ma konta, więc serwer nie zna jego limitu; limit dla gościa działa tylko w kliencie.
+
+## Propozycje (nie decyzje)
+
+1. Jeden źródłowy plik dla limitów (np. `lib/constants/`) i import po obu stronach.
+2. Walidacja ilości i `stock` w `updateDbCartQuantity` oraz przy zwiększaniu pozycji w `addToDbCart`.
+3. Zastąpienie `break` w `mergeGuestCart` kontynuacją pętli z listą pominiętych pozycji w odpowiedzi.
+4. Przy `.catch(() => null)` zwracać błąd lub zbierać go w odpowiedzi zamiast cichego pominięcia.
+
+Decyzje biznesowe (`max` czy suma, komunikaty, Premium) są w [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+
+## Weryfikacja
+
+- Wykonano: przegląd kodu i odczyt dwóch handoffów testów ręcznych (2026-12-03).
+- Nie wykonano: testów automatycznych, testów E2E, uruchomienia aplikacji w tej sesji.
 
 ```
 
 ```text
-The file c:\Projects\sages-ai-code-open-1226\.claude\rules\specs.md has been updated successfully. (file state is current in your context — no need to Read it back)
+File created successfully at: c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-technical-design.md (file state is current in your context — no need to Read it back)
 ```
 </details></tool-use>
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:47:16Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:50:07Z)**_
 
-<tool-use data-tool-type="write" data-tool-name="Edit"><details>
-<summary>Tool use: **Edit**</summary>
+Teraz przepisuję specyfikację produktową, zostawiając w niej tylko zachowanie i kryteria.
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:50:14Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Koszyk: gość i zalogowany użytkownik
+
+Status: szkic (opis zachowania obecnego, bez uzgodnionych zmian)  
+Źródła i data: kod z 2026-12-04; ręczne testy z 2026-12-03 ([niezalogowany-koszyk](../testy/handoffs/2026-12-03-niezalogowany-koszyk.md), [łączenie koszyków](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md)).
+
+Legenda: **Fakt** = potwierdzone w kodzie lub testach ręcznych (źródło w nawiasie). **Założenie** = niepotwierdzone. Nieuzgodnione kwestie: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md). Realizacja w kodzie: [koszyk-technical-design.md](koszyk-technical-design.md).
+
+## Cel i zakres
+
+Klient może dodać produkty do koszyka jako gość albo zalogowany, zmieniać ilości i zobaczyć sumę. Po zalogowaniu koszyk gościa jest łączony z koszykiem konta.
+
+- Aktorzy: gość, zalogowany użytkownik.
+- Poza zakresem: checkout, płatność, zamówienia, licznik koszyka w nawigacji (brak, zob. Q7).
+
+## Scenariusze i reguły
+
+### Gość
+
+1. Koszyk gościa jest zapisany w przeglądarce i nie jest widoczny na innym urządzeniu (Fakt: realizacja w [koszyk-technical-design.md](koszyk-technical-design.md)).
+2. Dodanie produktu już obecnego w koszyku zwiększa jego ilość (Fakt: kod).
+3. Koszyk może zawierać najwyżej 5 różnych produktów. Szósty produkt jest odrzucony z komunikatem po polsku (Fakt: handoff łączenie, AK1). Treść komunikatu: Q6.
+4. Ilość można zmienić; usunięcie pozycji działa (Fakt: kod; brak limitu ilości, zob. Q1).
+
+### Zalogowany użytkownik
+
+1. Dodanie produktu zapisuje pozycję na koncie (Fakt: kod).
+2. Produktu niedostępnego w magazynie nie da się dodać (Fakt: kod, komunikat „Produkt jest chwilowo niedostępny.”).
+3. Koszyk konta może zawierać najwyżej 5 różnych produktów (Fakt: kod, BR-01; Q1).
+4. Zmiana ilości zapisuje się i jest widoczna po ponownym wejściu na `/cart` (Fakt: handoff łączenie, AK3).
+5. Wylogowanie nie przenosi koszyka konta do koszyka gościa (Fakt: handoff łączenie, AK4).
+
+### Łączenie koszyka gościa z kontem
+
+1. Po zalogowaniu pozycje z koszyka gościa trafiają do koszyka konta (Fakt: kod; handoff AK2 — **niespełnione**, zob. K2).
+2. Produkt obecny już na koncie: obecnie wynikowa ilość to większa z dwóch wartości, nie suma (Fakt: kod; Q2).
+3. Nowy produkt, gdy koszyk konta ma już 5 różnych pozycji: pozycja jest pomijana i znika z koszyka gościa bez komunikatu (Fakt: handoff łączenie, B3; Q3).
+
+### Ilość na pozycję
+
+- W karcie produktu użytkownik wybiera ilość od 1 do 10 lub do stanu magazynowego, jeśli jest mniejszy (Fakt: UI).
+- W koszyku przycisk zwiększania ilości jest nieaktywny od 10 szt. (Fakt: UI).
+- Czy limit 10 szt. i kontrola stanu mają obowiązywać także przy zmianie ilości w koszyku — Q4.
+
+## Kryteria akceptacji (stan obecny)
+
+| # | Kryterium | Stan | Źródło |
+|---|---|---|---|
+| K1 | Gość może mieć max 5 różnych produktów; szósty jest odrzucony z komunikatem | spełnione (test ręczny) | handoff łączenie, AK1 |
+| K2 | Po zalogowaniu koszyk gościa trafia do konta z tymi samymi ilościami | **niespełnione** (utrata 2 pozycji przy pierwszym łączeniu) | handoff łączenie, AK2, B1 |
+| K3 | Zmiana ilości po zalogowaniu zapisuje się | spełnione | handoff łączenie, AK3 |
+| K4 | Wylogowanie nie przenosi koszyka konta do gościa | spełnione | handoff łączenie, AK4 |
+| K5 | Przy łączeniu ilość produktu wynosi większą z wartości (konto, gość) | **niespełnione** (wynik zależy od kolejności pozycji) | handoff łączenie, AK5, B2 |
+| K6 | Przy łączeniu użytkownik wie o pominiętych pozycjach | **niespełnione** (brak informacji) | handoff łączenie, AK6, B3 |
+| K7 | Gość dodaje produkt i widzi zawartość `/cart` | spełnione; licznik w nawigacji niewidoczny | handoff niezalogowany, krok 2 |
+
+Uwaga: wyniki pochodzą z ręcznych testów opisanych w handoffach. Testów automatycznych nie uruchamiałem.
+
+## Zależności i kwestie otwarte
+
+- Pytania i założenia dotyczące zachowania: [koszyk-otwarte-pytania.md](koszyk-otwarte-pytania.md).
+- Realizacja i znane wady: [koszyk-technical-design.md](koszyk-technical-design.md).
+- Założenie: „Premium” w komunikacie to planowana funkcja. Brak implementacji w repo (Q6).
+
+```
 
 ```text
-The file c:\Projects\sages-ai-code-open-1226\.claude\skills\evolving-specs\references\shared-review-checklist.md has been updated successfully. (file state is current in your context — no need to Read it back)
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-specyfikacja.md has been updated successfully. (file state is current in your context — no need to Read it back)
 ```
 </details></tool-use>
 
-_**Agent (claude-haiku-5-5 2026-12-04 10:47:19Z)**_
+_**Agent (claude-haiku-5-5 2026-12-04 10:50:16Z)**_
 
-Zaktualizowałem obie strony, żeby mówiły to samo.
+Ostatni krok: w pliku pytań usuwam nazwy plików z opisów kontekstu tam, gdzie to tylko realizacja, i dodaję odnośniki do dokumentu technicznego. Założenie o B1 przenoszę do dokumentu technicznego.
 
-**[.claude/rules/specs.md](.claude/rules/specs.md)**
-- Wskazuje skill `evolving-specs` jako główne narzędzie do pracy z `docs/specs/`. Jego procedury, szablony i checklisty obowiązują.
-- Podział opiera się na kryterium: specyfikacja produktowa opisuje zachowanie widoczne dla aktorów, dokument techniczny opisuje realizację w kodzie.
-- Test przynależności: jeśli zmiana realizacji bez zmiany zachowania wymagałaby edycji fragmentu, fragment należy do dokumentu technicznego.
-- Usunąłem listę przykładów (ścieżki, numery linii, stałe). Dodałem odpowiedzialność: specyfikację produktową prowadzi osoba decydująca o zachowaniu, dokument techniczny zespół deweloperski.
+_**Agent (claude-haiku-5-5 2026-12-04 10:50:24Z)**_
 
-**[shared-review-checklist.md](.claude/skills/evolving-specs/references/shared-review-checklist.md)**
-- Punkt kontrolny używa tego samego testu, bez listy wyjątków, i odsyła do reguły.
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
 
-Nie uruchamiałem żadnych testów. Sprawdziłem tylko treść plików. Obecne pliki w `docs/specs/` nadal nie są rozdzielone na dokument produktowy i techniczny.
+```markdown
+# Otwarte pytania: koszyk
+
+Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md) (zachowanie), [koszyk-technical-design.md](koszyk-technical-design.md) (realizacja).
+
+## Q1: Czy limit 5 różnych produktów i 10 szt. na pozycję to reguły biznesowe?
+
+- Status: otwarte
+- Kontekst i źródło: limit 5 (BR-01) występuje w kodzie zarówno po stronie serwera, jak i klienta; limit 10 sztuk występuje w UI. Szczegóły: [koszyk-technical-design.md](koszyk-technical-design.md), sekcja „Limity”. Glosariusza `BR-01` nie sprawdzono w tej sesji.
+- Opcje i konsekwencje: (a) reguła biznesowa, wtedy trzeba ją uzgodnić i opisać w specyfikacji jako wymaganie; (b) wartość techniczna, wtedy można ją zmienić bez wpływu na biznes.
+- Wpływ na pracę: bez odpowiedzi nie da się uzgodnić K1, K5 i zasady limitu ilości.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Ilość na pozycję”.
+- Odpowiedź i data: —
+
+## Q2: Przy łączeniu koszyków: większa z wartości czy suma ilości?
+
+- Status: otwarte
+- Kontekst i źródło: obecnie wynik to większa z dwóch wartości. Handoff pyta, czy ma być suma ([handoff łączenie](../testy/handoffs/2026-12-03-laczenie-koszykow-gosc-konto.md)).
+- Opcje i konsekwencje: większa wartość (obecne) nie powiela ilości; suma zwiększa łączną liczbę sztuk i może przekroczyć stan magazynowy.
+- Wpływ na pracę: blokuje K5.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Łączenie”.
+- Odpowiedź i data: —
+
+## Q3: Co ma się dziać z pozycjami ponad limit przy łączeniu?
+
+- Status: otwarte
+- Kontekst i źródło: obecnie pozycja jest pomijana i znika z koszyka gościa bez komunikatu (handoff, B3).
+- Opcje i konsekwencje: (a) zostawić w koszyku gościa i pokazać informację; (b) pokazać listę pominiętych po zalogowaniu bez zmiany koszyka gościa; (c) obecne zachowanie (cicho usunąć).
+- Wpływ na pracę: blokuje K6.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Łączenie”; [koszyk-technical-design.md](koszyk-technical-design.md), sekcja „Znane wady”.
+- Odpowiedź i data: —
+
+## Q4: Czy limit ilości (10 szt.) i stan magazynowy mają obowiązywać przy zmianie ilości w koszyku?
+
+- Status: otwarte
+- Kontekst i źródło: obecnie ograniczenie działa w karcie produktu, a przy zmianie ilości w koszyku już nie. Szczegóły: [koszyk-technical-design.md](koszyk-technical-design.md), sekcja „Limity”.
+- Opcje i konsekwencje: (a) egzekwować limit i stan przy każdej zmianie ilości; (b) zostawić obecne zachowanie.
+- Wpływ na pracę: zakres zmiany i kryteria dla ilości.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Ilość na pozycję”.
+- Odpowiedź i data: —
+
+## Q5: Czy limit dla gościa ma być egzekwowany także poza przeglądarką?
+
+- Status: otwarte
+- Kontekst i źródło: gość nie ma konta, więc serwer nie zna jego koszyka. Realizacja: [koszyk-technical-design.md](koszyk-technical-design.md), sekcja „Miejsca przechowywania”.
+- Opcje i konsekwencje: (a) zaakceptować limit tylko w przeglądarce (obecne); (b) nie traktować limitu gościa jako twardej reguły.
+- Wpływ na pracę: wpływa na zakres walidacji i na treść komunikatu.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Gość”.
+- Odpowiedź i data: —
+
+## Q6: Czy komunikat o limicie ma wspominać „Premium” i „konto standardowe”?
+
+- Status: otwarte
+- Kontekst i źródło: komunikat mówi o koncie standardowym i o przejściu na Premium. W repo nie ma implementacji Premium. Handoff zwraca uwagę, że gość też widzi ten tekst.
+- Opcje i konsekwencje: zostawić obecny tekst (plan na przyszłość) albo uprościć go do treści bez planu Premium.
+- Wpływ na pracę: treść UI.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md), sekcja „Gość”.
+- Odpowiedź i data: —
+
+## Q7: Czy licznik koszyka ma być w nawigacji?
+
+- Status: otwarte
+- Kontekst i źródło: handoff (niezalogowany-koszyk) zauważa brak licznika przy linku „Koszyk”.
+- Opcje i konsekwencje: dodać licznik (zmiana UI) albo pozostawić bez licznika.
+- Wpływ na pracę: K7.
+- Właściciel: nieznany.
+- Powiązane dokumenty: [koszyk-specyfikacja.md](koszyk-specyfikacja.md).
+- Odpowiedź i data: —
+
+## Założenia do weryfikacji
+
+- Założenie: „Premium” to planowana funkcja, a nie pozostałość. Do potwierdzenia przez właściciela produktu (Q6).
+- Założenie o przyczynie B1 (utrata pozycji gościa przy łączeniu) jest w [koszyk-technical-design.md](koszyk-technical-design.md), bo to kwestia realizacji.
+
+```
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\docs\specs\koszyk-otwarte-pytania.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-haiku-5-5 2026-12-04 10:50:28Z)**_
+
+Podzieliłem pliki zgodnie z regułą [.claude/rules/specs.md](.claude/rules/specs.md): test przynależności mówi, że fragment, którego zmiana realizacji nie zmienia zachowania dla aktorów, należy do dokumentu technicznego.
+
+**Pliki w `docs/specs/`:**
+
+| Plik | Zawartość |
+|---|---|
+| [koszyk-specyfikacja.md](docs/specs/koszyk-specyfikacja.md) | zachowanie dla gościa i zalogowanego, łączenie, ilość na pozycję, kryteria K1–K7 |
+| [koszyk-technical-design.md](docs/specs/koszyk-technical-design.md) | nowy: miejsca przechowywania, mutacje w kodzie z liniami, zdublowane limity, wady B1–B3, propozycje |
+| [koszyk-otwarte-pytania.md](docs/specs/koszyk-otwarte-pytania.md) | pytania Q1–Q7 i założenia, odnośniki do obu dokumentów |
+
+**Co przeniosłem:** nazwy plików, numery linii, `localStorage`, `CART_LIMIT`, `break`, `max(...)`, `.catch`, hipotezę o przyczynie B1 oraz sekcje o zdublowanych limitach i propozycje zmian.
+
+**Co zostało w specyfikacji:** zachowania widoczne dla aktorów, np. „szósty produkt jest odrzucony z komunikatem” czy „po zalogowaniu pozycje trafiają na konto”, oraz kryteria akceptacji. Wszystkie odwołania do kodu zastąpiłem odnośnikiem do dokumentu technicznego.
+
+**Otwarte kwestie:** Q4 (czy limit ilości ma działać przy zmianie w koszyku) i Q5 (czy limit gościa ma być po stronie serwera) są na granicy: zależą od decyzji biznesowej, więc zostają w pytaniach. Szczegóły realizacji są w dokumencie technicznym.
+
+**Nie wykonałem:** nie zmieniałem kodu, nie uruchamiałem testów. Pliki reguł i checklist w skillu pozostały bez zmian. Pozostaje pytanie z poprzedniej wiadomości, czy dopisać punkt o podziale do checklisty `feature-spec`, bo `shared-review-checklist.md` już wskazuje na `.claude/rules/specs.md`.
