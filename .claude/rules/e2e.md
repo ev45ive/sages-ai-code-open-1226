@@ -8,7 +8,7 @@ paths:
 
 Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
 
-- Konfiguracja: [playwright.config.ts](../../playwright.config.ts): `testDir: ./tests/e2e`, `workers: 1`, `baseURL` `http://localhost:3000`, przeglądarka Chromium (bundled, `headless: false`), serwer `npm run dev` (`reuseExistingServer: true`).
+- Konfiguracja: [playwright.config.ts](../../playwright.config.ts): `testDir: ./tests/e2e`, `workers: 1`, `baseURL` `http://localhost:${PORT}` (domyślnie 3000; `PORT` z `.env` workspace'u lub powłoki), przeglądarka Chromium (bundled, `headless: false`, `E2E_HEADLESS=1` włącza headless), serwer `npm run dev` (`reuseExistingServer: true`).
 - Wyniki: `.workshop/e2e-results.json`; ślady i zrzuty przy błędach (`test-results/`, `playwright-report/` są w `.gitignore`).
 - Fakt: skrypt `test` w `package.json` uruchamia tylko testy integracyjne (Vitest, `tests/integration/`, [commands.md](../instructions/commands.md)); E2E uruchamiasz `npx playwright test <ścieżka>`.
 - Struktura: [tests/e2e/](../../tests/e2e/) zawiera `*.spec.ts`, [fixtures.ts](../../tests/e2e/fixtures.ts) (`test`, `expect`, stałe `TEST_USER`, `PRODUCT_NAME`) i `pages/` (page objects / harnessy).
