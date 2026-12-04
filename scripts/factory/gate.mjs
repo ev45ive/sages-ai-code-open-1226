@@ -165,7 +165,14 @@ export async function runGate({
     const production = changed
       .filter((line) => !/\t(tests|prisma|docs)\//.test(line))
       .map((line) => ({ status: line[0], file: line.split('\t').at(-1) }))
-    if (!production.length) add('mutation', false, 'no production change to mutate')
+    // Behaviour already delivered by an earlier slice: a test-only slice is valid; the verifier
+    // judges whether the test proves the criterion.
+    if (!production.length)
+      add(
+        'mutation',
+        true,
+        'skipped: test-only slice (no production change; behaviour already present)'
+      )
     else {
       for (const { status, file } of production) {
         // Added files are restored by the reset below because they are tracked at HEAD.

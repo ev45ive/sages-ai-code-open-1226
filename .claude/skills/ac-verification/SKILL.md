@@ -40,4 +40,6 @@ Uwagi: <ustalenia z przeglądu; poza zakresem jako sugestie>
 | Luka w macierzy, test nietrafny, naruszenie reguły, zmiana poza zakresem | `REJECT` + `feedback`: co, gdzie, jaki przypadek dopisać |
 | Kryterium niejednoznaczne lub sprzeczne z istniejącym zachowaniem | `BLOCKED` + `escalation` (pytanie, opcje, rekomendacja) |
 
+Plaster tylko z testem (bramka: `mutation: skipped`): mutacja nie zadziałała, więc wskaż kod, który zapewnia zachowanie (`plik:linia`), i oceń, czy test padłby bez niego. Jeśli nie, REJECT.
+
 Drobne uwagi stylistyczne nie są powodem REJECT; wpisz je jako sugestie. Nie zmieniaj kodu ani testów.

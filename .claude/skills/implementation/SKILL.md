@@ -64,8 +64,9 @@ Ustawiany przez fabrykę ([factory.md](../../instructions/factory.md)); nadpisuj
 | E2E | przed uruchomieniem: `node scripts/factory/db-sync.mjs . --seed-only`; testy `npx playwright test --grep "<K>:"` |
 | Commit | nie commituj; fabryka commituje po wyniku `GREEN` |
 | Ponowna próba | prompt zawiera uwagi bramki lub weryfikatora; zacznij od testu, który je wykazuje |
+| Test przechodzi przed zmianą | sprawdź trafność testu (czy na pewno sprawdza treść kryterium); jeśli zachowanie już istnieje (wcześniejszy plaster lub kod sprzed funkcji), zostaw test jako regresyjny, nie dopisuj kodu i zwróć `GREEN` z dopiskiem „zachowanie istniało, plaster tylko z testem” w `evidence` |
 
-Wynik `GREEN` tylko wtedy, gdy test kryterium był czerwony z powodu brakującego zachowania i jest zielony po zmianie, a lint i typecheck nie mają nowych błędów.
+Wynik `GREEN` tylko wtedy, gdy test kryterium był czerwony z powodu brakującego zachowania i jest zielony po zmianie (albo zachowanie już istniało, patrz wiersz wyżej), a lint i typecheck nie mają nowych błędów.
 
 ## Wejście
 
