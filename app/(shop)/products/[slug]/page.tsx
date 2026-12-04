@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation'
 import { getProduct, formatPrice } from '@/lib/products'
 import { AddToCartButton } from '@/components/products/AddToCartButton'
+import { FavoriteButton } from '@/components/products/FavoriteButton'
+import { getFavoriteProductIds } from '@/lib/actions/favorites'
+import { getSessionUser } from '@/lib/session'
 import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
@@ -23,6 +26,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params
   const product = await getProduct(slug)
   if (!product) notFound()
+
+  const [user, favoriteIds] = await Promise.all([getSessionUser(), getFavoriteProductIds()])
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -67,7 +72,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <p className="text-sm text-gray-500 mb-6">
             {product.stock > 0 ? `W magazynie: ${product.stock} szt.` : 'Produkt niedostępny'}
           </p>
-          <AddToCartButton product={product} />
+          <div className="flex items-end gap-3">
+            <div className="flex-1">
+              <AddToCartButton product={product} />
+            </div>
+            <FavoriteButton
+              productId={product.id}
+              initialFavorite={favoriteIds.includes(product.id)}
+              isLoggedIn={!!user}
+            />
+          </div>
         </div>
       </div>
     </div>
