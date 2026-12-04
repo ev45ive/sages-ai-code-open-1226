@@ -1,12 +1,14 @@
 {
-    "mcpServers": {
-        "playwright": {
-            "type": "stdio",
-            "command": "npx",
-            "args": [
-                "-y",
-                "@playwright/mcp"
-            ]
-        }
+  "mcpServers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp"]
+    },
+    "dbhub": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--no-install", "dbhub", "--transport", "stdio", "--config", "./dbhub.toml"]
     }
+  }
 }

@@ -191,3 +191,184 @@ Baza ma 11 tabel w schemacie `main`. Dane pochodzą z narzędzia `mcp__dbhub__se
 Dane są tylko w tabelach z produktami (`Product`, `ProductVariant`, `Category`), w koszyku (`CartItem`) i w `User`. Wszystkie tabele zamówień są puste.
 
 Mogę pokazać kolumny wybranej tabeli.
+
+---
+
+_**User (2026-12-04 07:23:39Z)**_
+
+dopisz do instrukcji .claude\rules\database.md krótkie informacje jak może przeglądać baze uzywając tego mcp oraz gdzie znajdzie schemat, seed, polecania itp przydatne informacje
+
+---
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:40Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/rules/database.md`
+
+```text
+1	---
+2	paths:
+3	  - "prisma/**"
+4	---
+5	
+6	# Baza danych
+7	
+8	Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
+9	
+10	- Prisma 7 + SQLite przez `@prisma/adapter-better-sqlite3`; klient jako singleton w [lib/db.ts](../../lib/db.ts). Schemat: [schema.prisma](../../prisma/schema.prisma), konfiguracja CLI: [prisma.config.ts](../../prisma.config.ts).
+11	- Baza lokalna `workshop.db` (`DATABASE_URL` w `.env`, nie w gicie). Nie czytaj ani nie modyfikuj pliku bazy bezpośrednio.
+12	- Dane testowe: `npm run seed` ([seed.ts](../../prisma/seed.ts)). Setup: `npm run workshop:setup`.
+13	- Zmiana schematu = aktualizacja `seed.ts` oraz (wg triggerów skilla `project-docs`) `docs/glossary.md`, `docs/architecture.md`.
+14	- Komendy `prisma db push`, reset i seed tylko za zgodą użytkownika.
+15	- TODO: strategia migracji (obecnie katalog `prisma/migrations` nie istnieje, setup używa `db push`).
+16
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:40Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./.claude/instructions/commands.md`
+
+```text
+1	# Komendy, build, testy
+2	
+3	Źródło: [package.json](../../package.json).
+4	
+5	| Cel | Komenda |
+6	|-----|---------|
+7	| Przygotowanie środowiska i bazy (idempotentne) | `npm run workshop:setup` |
+8	| Dev (domyślnie port 3000, `-- --port N` nadpisuje) | `npm run dev` |
+9	| Build / start | `npm run build` / `npm run start` |
+10	| Lint | `npm run lint` (poprawki: `npm run lint:fix`) |
+11	| Format (Prettier) | `npm run format` / `npm run format:check` |
+12	| Typy | `npm run typecheck` |
+13	| Dane testowe | `npm run seed` |
+14	
+15	- Hooki ([.claude/settings.json](../settings.json), skrypty w [.claude/hooks/](../hooks)): działają tylko dla `ts`, `tsx`, `html`, `css`. Po edycji pliku: Prettier (i ESLint dla `ts`/`tsx`). Na końcu pracy, gdy kod zmienił się od ostatniej udanej weryfikacji: lint, typecheck, Prettier na zmienionych plikach i przypomnienie o dokumentacji.
+16	- Komendy modyfikujące środowisko lub bazę (`install`, `seed`, `workshop:setup`, `prisma db push`) tylko za zgodą użytkownika.
+17	- Testy E2E: Playwright ([playwright.config.ts](../../playwright.config.ts), `testDir: ./tests/e2e`). Fakt: katalog `tests/` obecnie nie istnieje; brak skryptu `test` w `package.json`.
+18
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:41Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./dbhub.toml`
+
+```text
+1	# DBHub MCP server config — https://dbhub.ai/config/toml
+2	# Local dev database only (workshop.db is gitignored, created by `npm run workshop:setup`).
+3	
+4	[[sources]]
+5	id = "workshop"
+6	description = "Local SQLite dev database (Prisma, ShopEasy)"
+7	dsn = "sqlite:///./workshop.db" # relative to this config file
+8	
+9	[[tools]]
+10	name = "execute_sql"
+11	source = "workshop"
+12	readonly = true
+13	max_rows = 1000
+14	
+15	[[tools]]
+16	name = "search_objects"
+17	source = "workshop"
+18
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:44Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./` pattern `prisma|seed|workshop|db:|dbhub`
+
+```text
+.mcp.json:8:    "dbhub": {
+.mcp.json:11:      "args": ["--no-install", "dbhub", "--transport", "stdio", "--config", "./dbhub.toml"]
+package.json:13:    "seed": "tsx prisma/seed.ts",
+package.json:14:    "workshop:setup": "node scripts/workshop-setup.mjs",
+package.json:17:  "prisma": {
+package.json:18:    "seed": "tsx prisma/seed.ts"
+package.json:23:    "@prisma/adapter-better-sqlite3": "^7.8.0",
+package.json:24:    "@prisma/client": "^7.8.0",
+package.json:43:    "@bytebase/dbhub": "^2.1.0",
+package.json:58:    "prisma": "^7.8.0",
+package.json:64:    "@prisma/engines@7.8.0": true,
+package.json:67:    "prisma@7.8.0": true,
+prisma.config.ts:2:// npm install --save-dev prisma dotenv
+prisma.config.ts:4:import { defineConfig } from 'prisma/config'
+prisma.config.ts:7:  schema: 'prisma/schema.prisma',
+prisma.config.ts:9:    path: 'prisma/migrations',
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:53Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\rules\database.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:54Z)**_
+
+Let me verify the db export and password column names to drop the TODO.
+
+_**Agent (claude-opus-5-5 2026-12-04 07:23:57Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Grep"><details>
+<summary>Tool use: **Grep**</summary>
+ path `./` pattern `export|password|token`
+
+```text
+lib\db.ts:16:export const db = globalForPrisma.prisma ?? createClient()
+prisma\schema.prisma:37:  passwordHash        String
+prisma\schema.prisma:39:  verificationToken   String?
+prisma\schema.prisma:49:  resetTokens         PasswordResetToken[]
+prisma\schema.prisma:52:model PasswordResetToken {
+prisma\schema.prisma:54:  token     String   @unique
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:24:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\rules\database.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:24:00Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-ai-code-open-1226\.claude\rules\database.md has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-opus-5-5 2026-12-04 07:24:07Z)**_
+
+Dopisałem do [.claude/rules/database.md](.claude/rules/database.md) dwie nowe sekcje.
+
+**Przeglądanie bazy (MCP `dbhub`)**
+- Gdzie jest skonfigurowany: [.mcp.json](.mcp.json) i [dbhub.toml](dbhub.toml). Działa tylko do odczytu i zwraca najwyżej 1000 wierszy.
+- Tabelka „co chcesz zrobić → którego narzędzia użyć”: `search_objects` pokazuje tabele, kolumny i indeksy, a `execute_sql` wykonuje zapytania `SELECT`. Jest też uwaga, że nazwę `"Order"` trzeba wziąć w cudzysłów, bo to słowo zastrzeżone w SQL.
+- Strukturę bazy lepiej sprawdzać w `schema.prisma`. MCP służy do podglądu samych danych.
+- Zakaz wypisywania wrażliwych kolumn: `User.passwordHash`, `User.verificationToken`, `PasswordResetToken.token`. Nazwy sprawdziłem w [schema.prisma](prisma/schema.prisma).
+
+**Pliki i komendy**
+- Tabelka: schemat, seed (`npm run seed`), setup (`npm run workshop:setup`), konfiguracja Prisma i klient `db` z [lib/db.ts:16](lib/db.ts#L16).
+
+**Do decyzji (nic nie zmieniałem):** ta reguła ładuje się tylko przy pracy na plikach `prisma/**`. Gdy ktoś zapyta po prostu o dane w bazie, jak w poprzednim pytaniu, agent tej wiedzy nie dostanie. Mogę dodać `dbhub.toml` do `paths:` albo wpisać w [CLAUDE.md](CLAUDE.md) jedną linię z odnośnikiem do tej reguły.

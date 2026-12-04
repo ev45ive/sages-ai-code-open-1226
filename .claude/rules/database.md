@@ -13,3 +13,27 @@ Szkielet do rozszerzania. Fakty ze źródłem; reszta = `TODO`.
 - Zmiana schematu = aktualizacja `seed.ts` oraz (wg triggerów skilla `project-docs`) `docs/glossary.md`, `docs/architecture.md`.
 - Komendy `prisma db push`, reset i seed tylko za zgodą użytkownika.
 - TODO: strategia migracji (obecnie katalog `prisma/migrations` nie istnieje, setup używa `db push`).
+
+## Przeglądanie bazy (MCP `dbhub`)
+
+Serwer `dbhub` z [.mcp.json](../../.mcp.json), konfiguracja w [dbhub.toml](../../dbhub.toml): źródło `workshop` → `./workshop.db`, tryb **read-only**, max 1000 wierszy.
+
+| Cel | Narzędzie |
+|-----|-----------|
+| Lista tabel + liczba wierszy | `search_objects` (`object_type: table`, `detail_level: summary`) |
+| Kolumny / indeksy tabeli | `search_objects` (`object_type: column` lub `index`, `schema: main`, `table: <Nazwa>`) |
+| Zapytanie | `execute_sql` (tylko `SELECT`; tabele mają nazwy modeli w PascalCase, np. `"Order"` w cudzysłowie) |
+
+- Struktura: preferuj [schema.prisma](../../prisma/schema.prisma) (relacje, enumy); MCP do sprawdzenia stanu danych.
+- Brak bazy → `npm run workshop:setup` (za zgodą użytkownika).
+- Nie wypisuj wrażliwych kolumn (`User.passwordHash`, `User.verificationToken`, `PasswordResetToken.token`); pokazuj liczby/agregaty lub kolumny jawne.
+
+## Pliki i komendy
+
+| Co | Gdzie |
+|----|-------|
+| Schemat | [prisma/schema.prisma](../../prisma/schema.prisma) |
+| Seed | [prisma/seed.ts](../../prisma/seed.ts) → `npm run seed` |
+| Setup bazy + env | [scripts/workshop-setup.mjs](../../scripts/workshop-setup.mjs) → `npm run workshop:setup` |
+| Config Prisma CLI | [prisma.config.ts](../../prisma.config.ts) |
+| Klient w kodzie | [lib/db.ts](../../lib/db.ts) (`import { db } from '@/lib/db'`) |
