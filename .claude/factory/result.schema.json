@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "result": {
+      "type": "string",
+      "enum": ["DONE", "GREEN", "PASS", "REJECT", "BLOCKED", "FAILED"],
+      "description": "DONE: document work finished; GREEN: implementer slice done; PASS/REJECT: verifier verdict; BLOCKED: needs a human decision; FAILED: technical failure"
+    },
+    "k": {
+      "type": "string",
+      "description": "Criterion ID (K1, K2, ...) or empty for document roles"
+    },
+    "summary": {
+      "type": "string",
+      "description": "One line in English, imperative mood; used as the commit message subject"
+    },
+    "evidence": {
+      "type": "string",
+      "description": "Commands run and their results, or the document sections written"
+    },
+    "feedback": {
+      "type": "string",
+      "description": "REJECT/FAILED: concrete findings the implementer must address"
+    },
+    "escalation": {
+      "type": "string",
+      "description": "BLOCKED: the question or decision for the human, in Polish; empty otherwise"
+    },
+    "files": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["result", "k", "summary", "evidence", "feedback", "escalation", "files"],
+  "additionalProperties": false
+}

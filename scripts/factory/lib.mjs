@@ -1,7 +1,15 @@
 // Shared helpers for the feature-factory scripts (paths, process runs, ports, events).
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const isWindows = process.platform === 'win32'
 
@@ -117,3 +125,62 @@ export function parseArgs(argv) {
   }
   return { positional, options }
 }
+
+// ── Run state ────────────────────────────────────────────────────────────────
+
+export const runDir = (run) => path.join(factoryHome(), 'runs', run)
+
+export function readManifest(run) {
+  const manifest = readJson(path.join(runDir(run), 'manifest.json'), null)
+  if (!manifest) throw new Error(`No manifest for run ${run}; start with run.mjs init`)
+  return manifest
+}
+
+export function isStopped(run) {
+  return (
+    existsSync(path.join(factoryHome(), 'runs', 'STOP')) ||
+    existsSync(path.join(runDir(run), 'STOP'))
+  )
+}
+
+export function spentUsd(run) {
+  const dir = path.join(runDir(run), 'results')
+  if (!existsSync(dir)) return 0
+  return readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .reduce((sum, file) => sum + (readJson(path.join(dir, file), {}).costUsd ?? 0), 0)
+}
+
+export const wtPathOf = (name) => path.join(worktreesDir(), name)
+
+// Runs a command and captures the result instead of throwing (for gates).
+export function attempt(commandLine, { cwd, env } = {}) {
+  const started = Date.now()
+  const result = spawnSync(commandLine, {
+    cwd,
+    env: { ...process.env, ...env },
+    shell: true,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  return {
+    ok: result.status === 0,
+    code: result.status,
+    ms: Date.now() - started,
+    stdout: result.stdout ?? '',
+    tail: `${result.stdout ?? ''}${result.stderr ?? ''}`.slice(-3000),
+  }
+}
+
+const TRAILER = 'Co-Authored-By: Claude (feature factory) <noreply@anthropic.com>'
+
+// Commits every change in the worktree; returns the new sha or null when nothing changed.
+export function commitAll(cwd, message) {
+  git(['add', '-A'], cwd)
+  if (spawnSync('git', ['diff', '--cached', '--quiet'], { cwd }).status === 0) return null
+  git(['commit', '-q', '-m', `${message}\n\n${TRAILER}`], cwd)
+  return git(['rev-parse', '--short', 'HEAD'], cwd)
+}
+
+export const isMain = (metaUrl) =>
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(metaUrl))
