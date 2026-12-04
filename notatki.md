@@ -51,8 +51,9 @@ https://github.com/ev45ive/sages-ai-code-open-1226.git
 ```
 Na podstawie notatkek, slajdów i comitów z prykładami z tego projektu (szkolenie ai code) oraz zasobów online interaktywnie wraz z użytownikiem przygotuj listę skills które warto dodać do konkretnego projektu nad którym pracuje użytkownik
 
-- https://github.com/mattpocock/skills/tree/main/skills
+- https://github.com/obra/superpowers#the-basic-workflow
 - https://github.com/cursor/plugins/tree/main/pstack/skills
+- https://github.com/mattpocock/skills/tree/main/skills
 
 Optionally if project may really benefit from those:  
 - https://github.com/Fission-AI/OpenSpec/tree/main/skills 
