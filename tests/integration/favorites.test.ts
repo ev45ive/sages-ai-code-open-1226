@@ -7,6 +7,7 @@ import {
 } from '@/lib/actions/favorites'
 import { db } from '@/lib/db'
 
+const USER_ID = 'fav-user'
 const OTHER_USER_ID = 'fav-other'
 const CATEGORY_ID = 'fav-category'
 const PRODUCT_IDS = ['fa', 'fb']
@@ -23,14 +24,11 @@ async function allFavorites() {
 
 describe('favorites actions', () => {
   beforeAll(async () => {
-    await db.user.create({
-      data: {
-        id: OTHER_USER_ID,
-        email: 'fav-other@example.test',
-        name: 'Fav Other',
-        passwordHash: 'unused',
-      },
-    })
+    for (const id of [USER_ID, OTHER_USER_ID]) {
+      await db.user.create({
+        data: { id, email: `${id}@example.test`, name: id, passwordHash: 'unused' },
+      })
+    }
     await db.category.create({ data: { id: CATEGORY_ID, name: 'Fav', slug: 'fav' } })
     for (const id of PRODUCT_IDS) {
       await db.product.create({
@@ -83,5 +81,26 @@ describe('favorites actions', () => {
     await expect(allFavorites()).resolves.toEqual([{ userId: OTHER_USER_ID, productId: 'fb' }])
     await expect(getFavoriteProductIds()).resolves.toEqual(['fb'])
     await expect(getFavorites()).resolves.toMatchObject([{ product: { id: 'fb' } }])
+  })
+
+  test('K12: adding a product that is already a favorite succeeds without a duplicate', async () => {
+    sessionUser = { id: USER_ID }
+    await expect(addFavorite('fa')).resolves.toStrictEqual({ success: true })
+
+    await expect(addFavorite('fa')).resolves.toStrictEqual({ success: true })
+
+    // getFavorites() is what /account/favorites renders
+    await expect(getFavorites()).resolves.toMatchObject([{ productId: 'fa' }])
+    await expect(db.favorite.count({ where: { userId: USER_ID } })).resolves.toBe(1)
+  })
+
+  test('K12: concurrent adds of the same product both succeed and keep one favorite', async () => {
+    sessionUser = { id: USER_ID }
+
+    const results = await Promise.all([addFavorite('fa'), addFavorite('fa')])
+
+    expect(results).toStrictEqual([{ success: true }, { success: true }])
+    await expect(getFavorites()).resolves.toMatchObject([{ productId: 'fa' }])
+    await expect(db.favorite.count({ where: { userId: USER_ID } })).resolves.toBe(1)
   })
 })
